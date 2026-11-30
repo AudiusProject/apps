@@ -599,6 +599,99 @@ describe('audius mcp server', () => {
       await client.close()
     })
 
+    it('drops HTML error pages and explains 401s', async () => {
+      const { tokens } = await signIn(server.baseUrl)
+      const { client } = await connectMcpClient(
+        server.baseUrl,
+        tokens.access_token
+      )
+      const sdk = server.sessions[0]!.sdk
+      sdk.tracks.searchTracks.mockRejectedValueOnce(
+        Object.assign(new Error('Response returned an error code'), {
+          response: new Response('<!DOCTYPE html><title>Cloudflare</title>', {
+            status: 520
+          })
+        })
+      )
+      const html = await client.callTool({
+        name: 'search_tracks',
+        arguments: { query: 'x' }
+      })
+      expect(html.isError).toBe(true)
+      expect(textOf(html)).toBe('Audius API error 520')
+
+      sdk.tracks.favoriteTrack.mockRejectedValueOnce(
+        Object.assign(new Error('Response returned an error code'), {
+          response: new Response('{}', { status: 401 })
+        })
+      )
+      const unauthorized = await client.callTool({
+        name: 'favorite_track',
+        arguments: { track_id: 't1' }
+      })
+      expect(textOf(unauthorized)).toContain('Reconnect the Audius connector')
+      await client.close()
+    })
+
+    it('rejects malformed IDs and inputs before calling Audius', async () => {
+      const { tokens } = await signIn(server.baseUrl)
+      const { client } = await connectMcpClient(
+        server.baseUrl,
+        tokens.access_token
+      )
+      const sdk = server.sessions[0]!.sdk
+      const bad: Array<[string, Record<string, unknown>]> = [
+        ['get_track', { track_id: '../users/abc' }],
+        ['get_track', { track_id: '' }],
+        ['get_track_play_count', { track_id: 'a/b' }],
+        ['get_playlist', { playlist_id: '..' }],
+        ['get_user', { user_id: 'x?y=1' }],
+        ['get_user', { handle: '../tracks/trending' }],
+        ['get_user', { handle: '..' }],
+        ['favorite_track', { track_id: '../../users/me' }],
+        ['repost_track', { track_id: 't1#' }],
+        ['create_playlist', { name: 'x', track_ids: ['ok', '../no'] }],
+        ['create_playlist', { name: '' }],
+        ['create_playlist', { name: 'x'.repeat(65) }],
+        ['add_track_to_playlist', { playlist_id: 'pl1', track_id: '%2e%2e' }],
+        ['remove_track_from_playlist', { playlist_id: 'p/l', track_id: 't1' }],
+        ['update_track_metadata', { track_id: '../x', title: 'y' }],
+        ['update_track_metadata', { track_id: 't1', mood: 'Grumpy' }],
+        ['update_track_metadata', { track_id: 't1', tags: ['a,b'] }],
+        [
+          'update_track_metadata',
+          { track_id: 't1', tags: Array(11).fill('a') }
+        ],
+        ['get_top_fans', { track_id: 't1/..' }],
+        ['search_tracks', { query: '   ' }],
+        ['search_tracks', { query: 'x'.repeat(201) }],
+        ['search_users', { query: 'x', offset: 1001 }],
+        ['search_playlists', { query: 'x', limit: 51 }],
+        ['get_my_tracks', { sort: 'random' }],
+        ['get_trending_tracks', { time: 'day' }],
+        ['upload_track', { audio_url: 'not a url', title: 'x', genre: 'y' }]
+      ]
+      for (const [name, args] of bad) {
+        const result = await client.callTool({ name, arguments: args })
+        expect(result.isError, `${name} ${JSON.stringify(args)}`).toBe(true)
+      }
+      for (const group of Object.values(sdk)) {
+        for (const fn of Object.values(group)) {
+          expect(fn).not.toHaveBeenCalled()
+        }
+      }
+
+      const ok = await client.callTool({
+        name: 'get_user',
+        arguments: { handle: '@dj.some_one' }
+      })
+      expect(ok.isError).toBeFalsy()
+      expect(sdk.users.getUserByHandle).toHaveBeenCalledWith(
+        expect.objectContaining({ handle: 'dj.some_one' })
+      )
+      await client.close()
+    })
+
     it("keeps one user's MCP session out of reach of another user's token", async () => {
       const first = await signIn(server.baseUrl)
       const second = await signIn(server.baseUrl)

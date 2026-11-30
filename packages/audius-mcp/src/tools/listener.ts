@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import {
   ADDITIVE_WRITE,
+  audiusId,
   DESTRUCTIVE_WRITE,
   READ_ONLY,
   pagination,
@@ -11,15 +12,26 @@ import {
 } from './context.js'
 import { formatPlaylist, formatTrack, formatUser } from './format.js'
 
-const trackId = z
-  .string()
-  .min(1)
-  .describe('Audius track ID, e.g. "D7KyD" (the `id` returned by other tools)')
+const trackId = audiusId(
+  'Audius track ID, e.g. "D7KyD" (the `id` returned by other tools)'
+)
 
-const playlistId = z
-  .string()
-  .min(1)
-  .describe('Audius playlist ID (the `id` returned by other tools)')
+const playlistId = audiusId(
+  'Audius playlist ID (the `id` returned by other tools)'
+)
+
+const searchQuery = z.string().trim().min(1).max(200).describe('Search text')
+
+const searchPagination = {
+  ...pagination,
+  offset: z
+    .number()
+    .int()
+    .min(0)
+    .max(1000)
+    .default(0)
+    .describe('Number of results to skip, for paging (up to 1000)')
+}
 
 const getOwnedPlaylist = async ({ sdk, userId }: ToolContext, id: string) => {
   const { data } = await sdk.playlists.getPlaylist({ playlistId: id, userId })
@@ -42,7 +54,7 @@ export const registerListenerTools = (tool: RegisterTool) => {
       description:
         'Search Audius for tracks by title, artist or keyword. Returns track IDs that other tools accept.',
       inputSchema: {
-        query: z.string().min(1).describe('Search text'),
+        query: searchQuery,
         genre: z
           .string()
           .optional()
@@ -51,7 +63,7 @@ export const registerListenerTools = (tool: RegisterTool) => {
           .enum(['relevant', 'popular', 'recent'])
           .default('relevant')
           .describe('Result ordering'),
-        ...pagination
+        ...searchPagination
       },
       annotations: READ_ONLY
     },
@@ -73,8 +85,8 @@ export const registerListenerTools = (tool: RegisterTool) => {
       title: 'Search users',
       description: 'Search Audius for artists and listeners by name or handle.',
       inputSchema: {
-        query: z.string().min(1).describe('Search text'),
-        ...pagination
+        query: searchQuery,
+        ...searchPagination
       },
       annotations: READ_ONLY
     },
@@ -90,8 +102,8 @@ export const registerListenerTools = (tool: RegisterTool) => {
       title: 'Search playlists',
       description: 'Search Audius for public playlists by name.',
       inputSchema: {
-        query: z.string().min(1).describe('Search text'),
-        ...pagination
+        query: searchQuery,
+        ...searchPagination
       },
       annotations: READ_ONLY
     },
@@ -158,10 +170,11 @@ export const registerListenerTools = (tool: RegisterTool) => {
       description:
         'Get an Audius user profile by user ID or by handle. Provide exactly one of the two.',
       inputSchema: {
-        user_id: z.string().min(1).optional().describe('Audius user ID'),
+        user_id: audiusId('Audius user ID').optional(),
         handle: z
           .string()
-          .min(1)
+          .regex(/^@?(?!\.+$)[\w.]+$/, 'Not a valid Audius handle')
+          .max(64)
           .optional()
           .describe('Audius handle, with or without a leading @')
       },

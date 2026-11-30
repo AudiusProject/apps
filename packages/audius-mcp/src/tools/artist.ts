@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import {
   ADDITIVE_WRITE,
+  audiusId,
   DESTRUCTIVE_WRITE,
   READ_ONLY,
   pagination,
@@ -16,10 +17,7 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 const MOODS = Object.values(Mood) as [Mood, ...Mood[]]
 
-const trackId = z
-  .string()
-  .min(1)
-  .describe('Audius track ID (the `id` returned by other tools)')
+const trackId = audiusId('Audius track ID (the `id` returned by other tools)')
 
 const title = z.string().min(1).max(200).describe('Track title')
 const description = z.string().max(2500).describe('Track description')

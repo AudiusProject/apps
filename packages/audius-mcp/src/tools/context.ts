@@ -31,6 +31,13 @@ export const DESTRUCTIVE_WRITE: ToolAnnotations = {
   openWorldHint: true
 }
 
+export const audiusId = (description: string) =>
+  z
+    .string()
+    .regex(/^[A-Za-z0-9]+$/, 'IDs contain only letters and numbers')
+    .max(32)
+    .describe(description)
+
 export const pagination = {
   limit: z
     .number()
@@ -58,7 +65,7 @@ const describeError = async (error: unknown) => {
       .clone()
       .text()
       .catch(() => '')
-    let detail = body.slice(0, 500)
+    let detail = body.trimStart().startsWith('<') ? '' : body.slice(0, 500)
     try {
       const parsed = JSON.parse(body)
       detail =
