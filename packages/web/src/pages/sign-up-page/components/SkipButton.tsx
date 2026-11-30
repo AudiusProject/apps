@@ -3,21 +3,20 @@ import { useCallback } from 'react'
 import { skipButtonMessages } from '@audius/common/messages'
 import { route } from '@audius/common/utils'
 import { Button } from '@audius/harmony'
-import { useDispatch } from 'react-redux'
 
-import { signUp } from 'common/store/pages/signon/actions'
 import { useNavigateToPage } from 'hooks/useNavigateToPage'
 
-const { SIGN_UP_APP_CTA_PAGE } = route
+const { SIGN_UP_ARTISTS_PAGE } = route
 
+// Skipping genres still shows the artists step (its Featured tab needs no
+// genres). Following artists is what gives a new account's feed something
+// to work with.
 export const SkipButton = () => {
   const navigate = useNavigateToPage()
-  const dispatch = useDispatch()
 
   const handleSkip = useCallback(() => {
-    dispatch(signUp())
-    navigate(SIGN_UP_APP_CTA_PAGE)
-  }, [navigate, dispatch])
+    navigate(SIGN_UP_ARTISTS_PAGE)
+  }, [navigate])
 
   return (
     <Button variant='secondary' fullWidth onClick={handleSkip}>

@@ -704,6 +704,7 @@ export interface GetUserForYouFeedRequest {
     limit?: number;
     offset?: number;
     maxPerArtist?: number;
+    genre?: Array<string>;
     userId?: string;
 }
 
@@ -4272,6 +4273,10 @@ export class UsersApi extends runtime.BaseAPI {
 
         if (params.maxPerArtist !== undefined) {
             queryParameters['max_per_artist'] = params.maxPerArtist;
+        }
+
+        if (params.genre) {
+            queryParameters['genre'] = params.genre;
         }
 
         if (params.userId !== undefined) {
