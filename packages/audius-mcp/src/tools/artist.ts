@@ -38,6 +38,26 @@ const tags = z
   .max(10)
   .describe('Up to 10 tags')
 
+export const MAX_CONCURRENT_UPLOADS = 4
+const uploading = new Set<string>()
+
+const withUploadSlot = async <T>(userId: string, run: () => Promise<T>) => {
+  if (uploading.has(userId)) {
+    throw new Error(
+      'Another upload for this account is still running. Try again when it finishes.'
+    )
+  }
+  if (uploading.size >= MAX_CONCURRENT_UPLOADS) {
+    throw new Error('The server is busy with other uploads. Try again shortly.')
+  }
+  uploading.add(userId)
+  try {
+    return await run()
+  } finally {
+    uploading.delete(userId)
+  }
+}
+
 const TOP_FANS_TRACK_SAMPLE = 25
 const TOP_FANS_LISTENERS_PER_TRACK = 100
 
@@ -284,57 +304,58 @@ export const registerArtistTools = (tool: RegisterTool) => {
       },
       annotations: ADDITIVE_WRITE
     },
-    async (
+    (
       { audio_url, cover_art_url, tags: newTags, is_unlisted, ...fields },
       { sdk, userId, config }
-    ) => {
-      const [audioFile, coverFile] = await Promise.all([
-        fetchRemoteFile({
-          url: audio_url,
-          maxBytes: config.maxUploadBytes,
-          accept: (type) =>
-            type.startsWith('audio/') || type === 'application/octet-stream'
-        }),
-        cover_art_url
-          ? fetchRemoteFile({
-              url: cover_art_url,
-              maxBytes: MAX_IMAGE_BYTES,
-              accept: (type) => IMAGE_TYPES.includes(type)
-            })
-          : undefined
-      ])
+    ) =>
+      withUploadSlot(userId, async () => {
+        const [audioFile, coverFile] = await Promise.all([
+          fetchRemoteFile({
+            url: audio_url,
+            maxBytes: config.maxUploadBytes,
+            accept: (type) =>
+              type.startsWith('audio/') || type === 'application/octet-stream'
+          }),
+          cover_art_url
+            ? fetchRemoteFile({
+                url: cover_art_url,
+                maxBytes: MAX_IMAGE_BYTES,
+                accept: (type) => IMAGE_TYPES.includes(type)
+              })
+            : undefined
+        ])
 
-      const [audio, coverArtSizes] = await Promise.all([
-        sdk.uploads.createAudioUpload({ file: audioFile, userId }).start(),
-        coverFile
-          ? sdk.uploads.createImageUpload({ file: coverFile }).start()
-          : undefined
-      ])
-      if (!audio.trackCid) {
-        throw new Error('Audio processing did not produce a playable file')
-      }
+        const [audio, coverArtSizes] = await Promise.all([
+          sdk.uploads.createAudioUpload({ file: audioFile, userId }).start(),
+          coverFile
+            ? sdk.uploads.createImageUpload({ file: coverFile }).start()
+            : undefined
+        ])
+        if (!audio.trackCid) {
+          throw new Error('Audio processing did not produce a playable file')
+        }
 
-      const result = await sdk.tracks.createTrack({
-        userId,
-        metadata: {
-          ...fields,
-          tags: newTags?.join(','),
-          isUnlisted: is_unlisted,
-          trackCid: audio.trackCid,
-          origFileCid: audio.origFileCid,
-          origFilename: audio.origFilename,
-          duration: audio.duration,
-          bpm: audio.bpm,
-          musicalKey: audio.musicalKey,
-          coverArtSizes
+        const result = await sdk.tracks.createTrack({
+          userId,
+          metadata: {
+            ...fields,
+            tags: newTags?.join(','),
+            isUnlisted: is_unlisted,
+            trackCid: audio.trackCid,
+            origFileCid: audio.origFileCid,
+            origFilename: audio.origFilename,
+            duration: audio.duration,
+            bpm: audio.bpm,
+            musicalKey: audio.musicalKey,
+            coverArtSizes
+          }
+        })
+        return {
+          track_id: result.trackId,
+          title: fields.title,
+          duration_seconds: audio.duration,
+          is_unlisted
         }
       })
-      return {
-        track_id: result.trackId,
-        title: fields.title,
-        duration_seconds: audio.duration,
-        is_unlisted
-      }
-    }
   )
 }

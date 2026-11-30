@@ -240,6 +240,39 @@ describe('tools', () => {
       })
     })
 
+    it('runs one upload per account at a time', async () => {
+      let finish: () => void = () => {}
+      remote.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = () =>
+              resolve({
+                buffer: Buffer.from('x'),
+                name: 'a.mp3',
+                type: 'audio/mpeg'
+              })
+          })
+      )
+      sdk.uploads.createAudioUpload.mockReturnValue(startWith(audio))
+      const args = {
+        audio_url: 'https://files.example/a.mp3',
+        title: 'x',
+        genre: 'House'
+      }
+      const first = call('upload_track', args)
+      await vi.waitFor(() => expect(remote).toHaveBeenCalled())
+      const second = await call('upload_track', args)
+      expect(textOf(second)).toContain('Another upload for this account')
+      finish()
+      expect((await first).isError).toBeFalsy()
+      remote.mockResolvedValue({
+        buffer: Buffer.from('x'),
+        name: 'a.mp3',
+        type: 'audio/mpeg'
+      })
+      expect((await call('upload_track', args)).isError).toBeFalsy()
+    })
+
     it('does not create a track when the download fails', async () => {
       remote.mockRejectedValue(
         new Error('File URLs must point to a public host')
