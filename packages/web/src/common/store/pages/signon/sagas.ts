@@ -206,7 +206,6 @@ function* validateHandle(
       ) ?? DEFAULT_HANDLE_VERIFICATION_TIMEOUT_MILLIS
 
     if (ENVIRONMENT === 'production') {
-      // Object form keeps each lookup's result type separate.
       const {
         twitter: twitterResult,
         instagram: instagramResult,
@@ -241,8 +240,6 @@ function* validateHandle(
         isOauthVerified,
         // @ts-ignore
         lookedUpTwitterUser: twitterUserQuery?.profile?.[0] ?? null,
-        // The Instagram and TikTok lookups are currently stubs that resolve
-        // null, so only the Twitter check can reserve a handle today.
         lookedUpInstagramUser: instagramUser ?? null,
         lookedUpTikTokUser: tikTokUser ?? null
       })
