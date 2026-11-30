@@ -24,6 +24,7 @@ import { useNavigation } from 'app/hooks/useNavigation'
 import { makeStyles } from 'app/styles'
 import { isDarkTheme, useThemeColors, useThemeVariant } from 'app/utils/theme'
 
+import { COVER_PHOTO_CONTENT_HEIGHT } from './ProfileCoverPhoto'
 import { useProfileScrollY } from './ProfileScrollContext'
 
 const { requestOpen: requestOpenShareModal } = shareModalUIActions
@@ -33,7 +34,14 @@ const AnimatedBlurView = Animated.createAnimatedComponent(BlurView)
 
 export const PROFILE_NAV_CONTROLS_HEIGHT = 56
 
-export const PROFILE_NAV_SCROLL_FADE_PX = 60
+const BLUR_FADE_PX = 60
+
+export const PROFILE_NAV_SCROLL_FADE_PX = COVER_PHOTO_CONTENT_HEIGHT
+
+const CONTENT_FADE_RANGE = [
+  COVER_PHOTO_CONTENT_HEIGHT - PROFILE_NAV_CONTROLS_HEIGHT / 2,
+  COVER_PHOTO_CONTENT_HEIGHT
+]
 
 const useStyles = makeStyles(({ spacing }) => ({
   root: {
@@ -89,7 +97,7 @@ export const ProfileNavOverlay = () => {
 
   const blurBackgroundStyle = useAnimatedStyle(() => ({
     opacity: scrollY
-      ? interpolate(scrollY.value, [0, PROFILE_NAV_SCROLL_FADE_PX], [0, 1], {
+      ? interpolate(scrollY.value, [0, BLUR_FADE_PX], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp'
         })
@@ -98,7 +106,7 @@ export const ProfileNavOverlay = () => {
 
   const whiteIconsStyle = useAnimatedStyle(() => ({
     opacity: scrollY
-      ? interpolate(scrollY.value, [0, PROFILE_NAV_SCROLL_FADE_PX], [1, 0], {
+      ? interpolate(scrollY.value, CONTENT_FADE_RANGE, [1, 0], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp'
         })
@@ -107,7 +115,7 @@ export const ProfileNavOverlay = () => {
 
   const neutralIconsStyle = useAnimatedStyle(() => ({
     opacity: scrollY
-      ? interpolate(scrollY.value, [0, PROFILE_NAV_SCROLL_FADE_PX], [0, 1], {
+      ? interpolate(scrollY.value, CONTENT_FADE_RANGE, [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp'
         })
@@ -116,7 +124,7 @@ export const ProfileNavOverlay = () => {
 
   const titleStyle = useAnimatedStyle(() => ({
     opacity: scrollY
-      ? interpolate(scrollY.value, [0, PROFILE_NAV_SCROLL_FADE_PX], [0, 1], {
+      ? interpolate(scrollY.value, CONTENT_FADE_RANGE, [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp'
         })
