@@ -9,6 +9,8 @@ import {
   useState
 } from 'react'
 
+import { useFeatureFlag } from '@audius/common/hooks'
+import { FeatureFlags } from '@audius/common/services'
 import { playbackSelectors } from '@audius/common/store'
 import { useNavigationState } from '@react-navigation/native'
 import type {
@@ -44,6 +46,13 @@ import Drawer, {
   DrawerAnimationStyle,
   useFullDrawerHeight
 } from 'app/components/drawer'
+import {
+  ImmersiveBackdrop,
+  ImmersiveTheme,
+  UNPLAYED_WAVEFORM_COLOR,
+  useArtworkPulse,
+  useVisualizerPreference
+} from 'app/components/now-playing-panel/ImmersiveBackdrop'
 import { Scrubber } from 'app/components/scrubber'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { useNavigation } from 'app/hooks/useNavigation'
@@ -290,6 +299,14 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
     [timestampedComments, trackDuration]
   )
 
+  const { isEnabled: isVisualizerEnabled } = useFeatureFlag(
+    FeatureFlags.NOW_PLAYING_VISUALIZER
+  )
+  const [isVisualizerOn, toggleVisualizer] = useVisualizerPreference()
+  const showVisualizer =
+    !!isVisualizerEnabled && isVisualizerOn && isOpen && !!trackId
+  const { pulseStyle, handlePulse } = useArtworkPulse()
+
   const onPressScrubberIn = useCallback(() => {
     setIsGestureEnabled(false)
   }, [setIsGestureEnabled])
@@ -372,63 +389,86 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
             floating ? { opacity: fullPlayerOpacity } : null
           ]}
         >
-          {floating ? null : playBar}
-          <Logo translationAnim={translationAnim} />
-          <View style={styles.titleBarContainer}>
-            <TitleBar onClose={onClose} />
-          </View>
-          <Pressable onPress={handlePressTitle} style={styles.artworkContainer}>
-            <Artwork track={track} isOpen={isOpen} />
-          </Pressable>
-          <View style={styles.trackInfoContainer}>
-            <TrackInfo
-              onPressTitle={handlePressTitle}
+          {showVisualizer && trackId ? (
+            <ImmersiveBackdrop
               track={track}
-              user={user}
-            />
-          </View>
-          <View style={styles.scrubberContainer}>
-            {isWaveformEnabled && trackId ? (
-              <WaveformScrubber
-                trackId={trackId}
-                duration={trackDuration}
-                mediaKey={mediaKey}
-                isOpen={isOpen}
-                isPlaying={isPlaying && !isBuffering}
-                comments={timestampedComments}
-                onPressIn={onPressScrubberIn}
-                onPressOut={onPressScrubberOut}
-              />
-            ) : (
-              <Scrubber
-                mediaKey={mediaKey}
-                isPlaying={isPlaying && !isBuffering}
-                onPressIn={onPressScrubberIn}
-                onPressOut={onPressScrubberOut}
-                duration={trackDuration}
-                markers={commentMarkers}
-              />
-            )}
-          </View>
-          {isNowPlayingCommentsEnabled && trackId ? (
-            <CommentBubble
               trackId={trackId}
-              comments={timestampedComments}
-              isActive={isOpen && isPlaying && !isBuffering}
+              duration={trackDuration}
               mediaKey={mediaKey}
+              isPlaying={isPlaying && !isBuffering}
+              onPulse={handlePulse}
             />
           ) : null}
-          {isWaveformEnabled ? (
-            <View style={styles.commentBubbleSpace} />
-          ) : null}
-          <View style={styles.controlsContainer}>
-            <AudioControls
-              onNext={onNext}
-              onPrevious={onPrevious}
-              isLongFormContent={isLongFormContent}
-            />
-            <ActionsBar track={track} />
-          </View>
+          <ImmersiveTheme enabled={showVisualizer}>
+            {floating ? null : playBar}
+            <Logo translationAnim={translationAnim} />
+            <View style={styles.titleBarContainer}>
+              <TitleBar
+                onClose={onClose}
+                isVisualizerOn={isVisualizerOn}
+                onToggleVisualizer={
+                  isVisualizerEnabled ? toggleVisualizer : undefined
+                }
+              />
+            </View>
+            <Reanimated.View style={[styles.artworkContainer, pulseStyle]}>
+              <Pressable onPress={handlePressTitle}>
+                <Artwork track={track} isOpen={isOpen} />
+              </Pressable>
+            </Reanimated.View>
+            <View style={styles.trackInfoContainer}>
+              <TrackInfo
+                onPressTitle={handlePressTitle}
+                track={track}
+                user={user}
+              />
+            </View>
+            <View style={styles.scrubberContainer}>
+              {isWaveformEnabled && trackId ? (
+                <WaveformScrubber
+                  trackId={trackId}
+                  duration={trackDuration}
+                  mediaKey={mediaKey}
+                  isOpen={isOpen}
+                  isPlaying={isPlaying && !isBuffering}
+                  comments={timestampedComments}
+                  onPressIn={onPressScrubberIn}
+                  onPressOut={onPressScrubberOut}
+                  unplayedColor={
+                    showVisualizer ? UNPLAYED_WAVEFORM_COLOR : undefined
+                  }
+                />
+              ) : (
+                <Scrubber
+                  mediaKey={mediaKey}
+                  isPlaying={isPlaying && !isBuffering}
+                  onPressIn={onPressScrubberIn}
+                  onPressOut={onPressScrubberOut}
+                  duration={trackDuration}
+                  markers={commentMarkers}
+                />
+              )}
+            </View>
+            {isNowPlayingCommentsEnabled && trackId ? (
+              <CommentBubble
+                trackId={trackId}
+                comments={timestampedComments}
+                isActive={isOpen && isPlaying && !isBuffering}
+                mediaKey={mediaKey}
+              />
+            ) : null}
+            {isWaveformEnabled ? (
+              <View style={styles.commentBubbleSpace} />
+            ) : null}
+            <View style={styles.controlsContainer}>
+              <AudioControls
+                onNext={onNext}
+                onPrevious={onPrevious}
+                isLongFormContent={isLongFormContent}
+              />
+              <ActionsBar track={track} />
+            </View>
+          </ImmersiveTheme>
         </Animated.View>
       </Drawer>
     </Reanimated.View>
