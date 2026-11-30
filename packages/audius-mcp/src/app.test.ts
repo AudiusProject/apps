@@ -693,6 +693,22 @@ describe('audius mcp server', () => {
       await client.close()
     })
 
+    it('pages the tracks of a playlist', async () => {
+      const { tokens } = await signIn(server.baseUrl)
+      const { client } = await connectMcpClient(
+        server.baseUrl,
+        tokens.access_token
+      )
+      const result = await client.callTool({
+        name: 'get_playlist',
+        arguments: { playlist_id: 'pl1', limit: 1, offset: 1 }
+      })
+      const body = JSON.parse(textOf(result))
+      expect(body.playlist.track_count).toBe(2)
+      expect(body.tracks.map((t: { id: string }) => t.id)).toEqual(['t2'])
+      await client.close()
+    })
+
     it('caps open MCP sessions per sign-in and closes the oldest', async () => {
       const { tokens } = await signIn(server.baseUrl)
       const clients = []

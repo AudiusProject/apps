@@ -201,11 +201,21 @@ export const registerListenerTools = (tool: RegisterTool) => {
     {
       title: 'Get playlist',
       description:
-        'Get an Audius playlist or album by ID, including its tracks in order.',
-      inputSchema: { playlist_id: playlistId },
+        'Get an Audius playlist or album by ID, including its tracks in order. Long playlists are paged with limit and offset.',
+      inputSchema: {
+        playlist_id: playlistId,
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .default(100)
+          .describe('Maximum number of tracks to return (1-200)'),
+        offset: pagination.offset
+      },
       annotations: READ_ONLY
     },
-    async ({ playlist_id }, { sdk, userId }) => {
+    async ({ playlist_id, limit, offset }, { sdk, userId }) => {
       const { data } = await sdk.playlists.getPlaylist({
         playlistId: playlist_id,
         userId
@@ -221,7 +231,7 @@ export const registerListenerTools = (tool: RegisterTool) => {
       }
       return {
         playlist: formatPlaylist(playlist),
-        tracks: tracks.map(formatTrack)
+        tracks: tracks.slice(offset, offset + limit).map(formatTrack)
       }
     }
   )

@@ -12,7 +12,7 @@ A remote [Model Context Protocol](https://modelcontextprotocol.io) server that l
 | `get_trending_tracks` | Trending tracks, by genre and time range | read-only |
 | `get_track` | One track by ID | read-only |
 | `get_user` | One profile by ID or handle | read-only |
-| `get_playlist` | One playlist by ID, with its tracks | read-only |
+| `get_playlist` | One playlist by ID, with its tracks (paged) | read-only |
 | `get_my_favorites` | The signed-in user's favorite tracks | read-only |
 | `get_my_reposts` | The signed-in user's reposts | read-only |
 | `get_my_tracks` | The signed-in user's uploads | read-only |
