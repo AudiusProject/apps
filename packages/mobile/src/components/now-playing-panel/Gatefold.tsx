@@ -1,7 +1,15 @@
-import { useCallback, useContext, useEffect, useMemo, useRef } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 
 import { useUser } from '@audius/common/api'
 import type { TimestampedComment } from '@audius/common/api'
+import type { LayoutChangeEvent } from 'react-native'
 import { FlatList, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -28,6 +36,7 @@ import { UpNext } from './NowPlayingPanel'
 
 const HINGE_GUTTER = 32
 const COMMENT_ROW_HEIGHT = 64
+const ARTWORK_MARGIN = 24
 
 const messages = {
   comments: 'Comments',
@@ -50,6 +59,8 @@ type GatefoldProps = {
 export const Gatefold = ({ width, onClose }: GatefoldProps) => {
   const { color, spacing } = useTheme()
   const insets = useSafeAreaInsets()
+  const [measuredWidth, setMeasuredWidth] = useState(width)
+  const [artworkBox, setArtworkBox] = useState({ width: 0, height: 0 })
   const {
     track,
     trackId,
@@ -67,7 +78,20 @@ export const Gatefold = ({ width, onClose }: GatefoldProps) => {
   } = useNowPlayingControls(true)
   const { navigation: tabNavigation } = useContext(AppTabNavigationContext)
   const navigation = useNavigation({ customNavigation: tabNavigation })
-  const pageWidth = width / 2
+  const pageWidth = measuredWidth / 2
+  const artworkSize = Math.max(
+    0,
+    Math.min(artworkBox.width - ARTWORK_MARGIN * 2, artworkBox.height)
+  )
+
+  const handleLayout = useCallback((e: LayoutChangeEvent) => {
+    setMeasuredWidth(e.nativeEvent.layout.width)
+  }, [])
+
+  const handleArtworkLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout
+    setArtworkBox({ width, height })
+  }, [])
 
   const handlePressTitle = useCallback(() => {
     if (!trackId) return
@@ -77,6 +101,7 @@ export const Gatefold = ({ width, onClose }: GatefoldProps) => {
 
   return (
     <View
+      onLayout={handleLayout}
       style={{
         flex: 1,
         flexDirection: 'row',
@@ -86,22 +111,24 @@ export const Gatefold = ({ width, onClose }: GatefoldProps) => {
       <ContentWidthContext.Provider value={pageWidth}>
         <View
           style={{
-            width: pageWidth,
+            flex: 1,
             paddingTop: insets.top + spacing.l,
             paddingBottom: insets.bottom + spacing.l,
-            paddingLeft: spacing.xl,
+            paddingLeft: insets.left + spacing.xl,
             paddingRight: HINGE_GUTTER,
-            justifyContent: 'center',
             backgroundColor: color.background.surface1
           }}
         >
-          <Pressable onPress={handlePressTitle}>
-            <Artwork
-              track={track}
-              isOpen
-              maxSize={pageWidth - spacing.xl - HINGE_GUTTER}
-            />
-          </Pressable>
+          <View
+            onLayout={handleArtworkLayout}
+            style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}
+          >
+            {artworkSize > 0 ? (
+              <Pressable onPress={handlePressTitle}>
+                <Artwork track={track} isOpen maxSize={artworkSize} />
+              </Pressable>
+            ) : null}
+          </View>
           <Flex pt='xl' pb='m'>
             <TrackInfo
               onPressTitle={handlePressTitle}
@@ -138,10 +165,10 @@ export const Gatefold = ({ width, onClose }: GatefoldProps) => {
         </View>
         <View
           style={{
-            width: pageWidth,
+            flex: 1,
             paddingTop: insets.top + spacing.l,
             paddingLeft: HINGE_GUTTER,
-            paddingRight: spacing.xl
+            paddingRight: insets.right + spacing.xl
           }}
         >
           <Flex row alignItems='flex-start' justifyContent='space-between'>

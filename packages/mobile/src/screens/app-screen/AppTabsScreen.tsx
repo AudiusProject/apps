@@ -5,6 +5,7 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import type { NavigatorScreenParams } from '@react-navigation/native'
 import { Modal, StyleSheet, View } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useSelector } from 'react-redux'
 
 import { BottomBarInsetProvider } from 'app/components/core/BottomBarInsetProvider'
@@ -113,7 +114,9 @@ const SplitLayout = () => {
         presentationStyle='fullScreen'
         onRequestClose={handleCloseGatefold}
       >
-        <Gatefold width={windowWidth} onClose={handleCloseGatefold} />
+        <SafeAreaProvider>
+          <Gatefold width={windowWidth} onClose={handleCloseGatefold} />
+        </SafeAreaProvider>
       </Modal>
     </View>
   )

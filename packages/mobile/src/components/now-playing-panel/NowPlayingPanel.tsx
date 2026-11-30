@@ -1,6 +1,7 @@
-import { useCallback, useContext } from 'react'
+import { useCallback, useContext, useState } from 'react'
 
 import { playbackActions, playbackSelectors } from '@audius/common/store'
+import type { LayoutChangeEvent } from 'react-native'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDispatch, useSelector } from 'react-redux'
@@ -37,6 +38,12 @@ type NowPlayingPanelProps = {
 export const NowPlayingPanel = ({ width }: NowPlayingPanelProps) => {
   const { color, spacing } = useTheme()
   const insets = useSafeAreaInsets()
+  const [panelHeight, setPanelHeight] = useState(0)
+  const [artworkBox, setArtworkBox] = useState({ width: 0, height: 0 })
+  const artworkSize = Math.max(
+    0,
+    Math.min(artworkBox.width - ARTWORK_GUTTER, artworkBox.height)
+  )
   const controls = useNowPlayingControls(true)
   const {
     track,
@@ -60,9 +67,19 @@ export const NowPlayingPanel = ({ width }: NowPlayingPanelProps) => {
     if (trackId) navigation?.push('Track', { trackId })
   }, [navigation, trackId])
 
+  const handlePanelLayout = useCallback((e: LayoutChangeEvent) => {
+    setPanelHeight(e.nativeEvent.layout.height)
+  }, [])
+
+  const handleArtworkLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout
+    setArtworkBox({ width, height })
+  }, [])
+
   return (
     <ContentWidthContext.Provider value={width}>
       <View
+        onLayout={handlePanelLayout}
         style={{
           width,
           borderLeftWidth: 1,
@@ -72,64 +89,79 @@ export const NowPlayingPanel = ({ width }: NowPlayingPanelProps) => {
       >
         <ScrollView
           contentContainerStyle={{
-            paddingTop: insets.top + spacing.l,
-            paddingBottom: insets.bottom + spacing.xl
+            paddingBottom: insets.bottom + spacing.xl,
+            paddingRight: insets.right
           }}
           showsVerticalScrollIndicator={false}
         >
-          <Flex ph='xl' pb='l'>
-            <Text variant='label' size='s' color='subdued'>
-              {messages.nowPlaying}
-            </Text>
-          </Flex>
-          <Pressable onPress={handlePressTitle}>
-            <Artwork track={track} isOpen maxSize={width - ARTWORK_GUTTER} />
-          </Pressable>
-          <Flex ph='xl' pt='xl' pb='m'>
-            <TrackInfo
-              onPressTitle={handlePressTitle}
-              track={track}
-              user={user}
-            />
-          </Flex>
-          <View style={{ marginHorizontal: spacing.xl }}>
-            {isWaveformEnabled && trackId ? (
-              <WaveformScrubber
+          <View
+            style={{
+              minHeight: panelHeight,
+              paddingTop: insets.top + spacing.l,
+              paddingBottom: insets.bottom + spacing.xl
+            }}
+          >
+            <Flex ph='xl' pb='l'>
+              <Text variant='label' size='s' color='subdued'>
+                {messages.nowPlaying}
+              </Text>
+            </Flex>
+            <View
+              onLayout={handleArtworkLayout}
+              style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}
+            >
+              {artworkSize > 0 ? (
+                <Pressable onPress={handlePressTitle}>
+                  <Artwork track={track} isOpen maxSize={artworkSize} />
+                </Pressable>
+              ) : null}
+            </View>
+            <Flex ph='xl' pt='xl' pb='m'>
+              <TrackInfo
+                onPressTitle={handlePressTitle}
+                track={track}
+                user={user}
+              />
+            </Flex>
+            <View style={{ marginHorizontal: spacing.xl }}>
+              {isWaveformEnabled && trackId ? (
+                <WaveformScrubber
+                  trackId={trackId}
+                  duration={trackDuration}
+                  mediaKey={mediaKey}
+                  isOpen
+                  isPlaying={isPlaying && !isBuffering}
+                  comments={timestampedComments}
+                  onPressIn={noop}
+                  onPressOut={noop}
+                />
+              ) : (
+                <Scrubber
+                  mediaKey={mediaKey}
+                  isPlaying={isPlaying && !isBuffering}
+                  onPressIn={noop}
+                  onPressOut={noop}
+                  duration={trackDuration}
+                />
+              )}
+            </View>
+            {isNowPlayingCommentsEnabled && trackId ? (
+              <CommentBubble
                 trackId={trackId}
-                duration={trackDuration}
-                mediaKey={mediaKey}
-                isOpen
-                isPlaying={isPlaying && !isBuffering}
                 comments={timestampedComments}
-                onPressIn={noop}
-                onPressOut={noop}
-              />
-            ) : (
-              <Scrubber
+                isActive={isPlaying && !isBuffering}
                 mediaKey={mediaKey}
-                isPlaying={isPlaying && !isBuffering}
-                onPressIn={noop}
-                onPressOut={noop}
-                duration={trackDuration}
               />
-            )}
-          </View>
-          {isNowPlayingCommentsEnabled && trackId ? (
-            <CommentBubble
-              trackId={trackId}
-              comments={timestampedComments}
-              isActive={isPlaying && !isBuffering}
-              mediaKey={mediaKey}
-            />
-          ) : null}
-          <View style={{ height: spacing.xl }} />
-          <View style={{ marginHorizontal: spacing.xl }}>
-            <AudioControls
-              onNext={onNext}
-              onPrevious={onPrevious}
-              isLongFormContent={isLongFormContent}
-            />
-            <ActionsBar track={track} />
+            ) : null}
+            <View style={{ height: spacing.xl }} />
+            <View style={{ marginHorizontal: spacing.xl }}>
+              <AudioControls
+                onNext={onNext}
+                onPrevious={onPrevious}
+                isLongFormContent={isLongFormContent}
+              />
+              <ActionsBar track={track} />
+            </View>
           </View>
           <UpNext />
         </ScrollView>
