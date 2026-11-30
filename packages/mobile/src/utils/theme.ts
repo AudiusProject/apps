@@ -1,3 +1,5 @@
+import { createContext, useContext } from 'react'
+
 import {
   Theme,
   ThemeMode,
@@ -241,12 +243,20 @@ const resolveThemeName = (
     : 'classic-light'
 }
 
+export const ThemeOverrideContext = createContext<ResolvedThemeName | null>(
+  null
+)
+
 export const useResolvedThemeName = (): ResolvedThemeName => {
+  const override = useContext(ThemeOverrideContext)
   const theme = useSelector(getTheme)
   const themePalette = useSelector(getThemePalette)
   const themeMode = useSelector(getThemeMode)
   const systemAppearance = useSelector(getSystemAppearance)
-  return resolveThemeName(themePalette, themeMode, theme, systemAppearance)
+  return (
+    override ??
+    resolveThemeName(themePalette, themeMode, theme, systemAppearance)
+  )
 }
 
 export const useThemeVariant = (): ResolvedThemeName => {

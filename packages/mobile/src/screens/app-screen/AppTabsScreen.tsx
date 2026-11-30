@@ -76,9 +76,17 @@ const SplitLayout = () => {
     setIsGatefoldDismissed(true)
   }, [])
 
+  const [isPanelExpanded, setIsPanelExpanded] = useState(false)
+  const handleTogglePanelExpanded = useCallback(() => {
+    setIsPanelExpanded((expanded) => !expanded)
+  }, [])
+
   const showPanel = isWide && hasTrack
-  const panelWidth =
-    posture === 'book'
+  const isImmersive = posture === 'open'
+  const isExpanded = showPanel && isImmersive && isPanelExpanded
+  const panelWidth = isExpanded
+    ? windowWidth
+    : posture === 'book'
       ? Math.round(windowWidth / 2)
       : Math.min(PANEL_MAX_WIDTH, Math.round(windowWidth * PANEL_WIDTH_RATIO))
   const showGatefold = posture === 'book' && hasTrack && !isGatefoldDismissed
@@ -88,7 +96,7 @@ const SplitLayout = () => {
       <ContentWidthContext.Provider
         value={showPanel ? windowWidth - panelWidth : null}
       >
-        <View style={styles.content}>
+        <View style={[styles.content, isExpanded ? styles.hidden : null]}>
           <Tab.Navigator
             tabBar={tabBar}
             screenOptions={screenOptions}
@@ -106,7 +114,12 @@ const SplitLayout = () => {
         </View>
       </ContentWidthContext.Provider>
       {showPanel && !showGatefold ? (
-        <NowPlayingPanel width={panelWidth} />
+        <NowPlayingPanel
+          width={panelWidth}
+          immersive={isImmersive}
+          isExpanded={isExpanded}
+          onToggleExpanded={isImmersive ? handleTogglePanelExpanded : undefined}
+        />
       ) : null}
       <Modal
         visible={showGatefold}
@@ -130,5 +143,8 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     overflow: 'hidden'
+  },
+  hidden: {
+    display: 'none'
   }
 })
