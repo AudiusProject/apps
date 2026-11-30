@@ -12,6 +12,7 @@ import { registerTools } from './tools/index.js'
 export const SERVER_NAME = 'audius'
 export const SERVER_VERSION = '0.1.0'
 const SESSION_IDLE_TTL_MS = 60 * 60 * 1000
+export const MAX_SESSIONS_PER_GRANT = 10
 
 const INSTRUCTIONS = `Audius is a music streaming platform. These tools act on behalf of the signed-in Audius user, both as a listener (search, favorites, reposts, playlists) and as an artist (their uploads, stats, followers, track metadata, uploading).
 
@@ -50,6 +51,16 @@ export const createMcpHandler = ({
   const closeSessionsForGrant = (grantId: string) => {
     for (const [sessionId, session] of sessions) {
       if (session.grantId === grantId) closeSession(sessionId)
+    }
+  }
+
+  const makeRoomForGrant = (grantId: string) => {
+    const owned = [...sessions]
+      .filter(([, session]) => session.grantId === grantId)
+      .sort(([, a], [, b]) => a.lastSeenAt - b.lastSeenAt)
+    const excess = owned.length - MAX_SESSIONS_PER_GRANT + 1
+    for (const [sessionId] of owned.slice(0, Math.max(0, excess))) {
+      closeSession(sessionId)
     }
   }
 
@@ -117,6 +128,7 @@ export const createMcpHandler = ({
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
       onsessioninitialized: (id) => {
+        makeRoomForGrant(grantId)
         sessions.set(id, { transport, grantId, lastSeenAt: Date.now() })
       }
     })

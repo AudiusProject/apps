@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { MAX_SESSIONS_PER_GRANT } from './mcp.js'
 import {
   CLIENT_REDIRECT,
   beginAuthorization,
@@ -690,6 +691,25 @@ describe('audius mcp server', () => {
         expect.objectContaining({ handle: 'dj.some_one' })
       )
       await client.close()
+    })
+
+    it('caps open MCP sessions per sign-in and closes the oldest', async () => {
+      const { tokens } = await signIn(server.baseUrl)
+      const clients = []
+      for (let i = 0; i < MAX_SESSIONS_PER_GRANT + 2; i++) {
+        clients.push(
+          await connectMcpClient(server.baseUrl, tokens.access_token)
+        )
+      }
+      expect(server.mcp.sessionCount()).toBe(MAX_SESSIONS_PER_GRANT)
+      await expect(clients[0]!.client.listTools()).rejects.toThrow()
+      const latest = clients[clients.length - 1]!.client
+      expect((await latest.listTools()).tools.length).toBe(20)
+
+      const other = await signIn(server.baseUrl)
+      await connectMcpClient(server.baseUrl, other.tokens.access_token)
+      expect(server.mcp.sessionCount()).toBe(MAX_SESSIONS_PER_GRANT + 1)
+      for (const { client } of clients) await client.close()
     })
 
     it("keeps one user's MCP session out of reach of another user's token", async () => {
