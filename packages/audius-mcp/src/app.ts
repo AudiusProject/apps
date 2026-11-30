@@ -8,7 +8,11 @@ import type { NextFunction, Request, Response } from 'express'
 
 import type { AudiusSessionFactory } from './audius/session.js'
 import { PAGE_HEADERS, renderMessagePage } from './auth/pages.js'
-import { AudiusOAuthProvider, AuthFlowError } from './auth/provider.js'
+import {
+  AudiusOAuthProvider,
+  AuthFlowError,
+  consentCookieName
+} from './auth/provider.js'
 import { type Config, mcpUrl } from './config.js'
 import { createMcpHandler, SERVER_NAME, SERVER_VERSION } from './mcp.js'
 
@@ -38,6 +42,14 @@ const readForm = async (req: Request) => {
     chunks.push(chunk)
   }
   return new URLSearchParams(Buffer.concat(chunks).toString('utf8'))
+}
+
+const readCookie = (req: Request, name: string) => {
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const [key, ...value] = part.trim().split('=')
+    if (key === name) return value.join('=')
+  }
+  return undefined
 }
 
 const sendAuthFlowError = (res: Response, error: unknown) => {
@@ -96,11 +108,15 @@ export const createApp = ({
       if (!requestId) {
         throw new AuthFlowError('The sign-in request is missing.')
       }
+      const browserKey = readCookie(req, consentCookieName(requestId))
       const target =
         form.get('decision') === 'approve'
-          ? await provider.startAudiusLogin(requestId)
-          : provider.denyAuthorization(requestId)
-      res.set('Cache-Control', 'no-store').redirect(303, target)
+          ? await provider.startAudiusLogin(requestId, browserKey)
+          : provider.denyAuthorization(requestId, browserKey)
+      res
+        .clearCookie(consentCookieName(requestId), { path: '/auth' })
+        .set('Cache-Control', 'no-store')
+        .redirect(303, target)
     } catch (error) {
       sendAuthFlowError(res, error)
     }

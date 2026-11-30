@@ -204,6 +204,8 @@ export const registerClient = async (baseUrl: string) => {
   return body.client_id
 }
 
+const consentCookies = new Map<string, string>()
+
 export const beginAuthorization = async (baseUrl: string, clientId: string) => {
   const verifier = randomBytes(32).toString('base64url')
   const challenge = createHash('sha256').update(verifier).digest('base64url')
@@ -219,18 +221,24 @@ export const beginAuthorization = async (baseUrl: string, clientId: string) => {
   const response = await fetch(`${baseUrl}/authorize?${query}`)
   const html = await response.text()
   const requestId = /name="request" value="([^"]+)"/.exec(html)?.[1]
-  return { response, html, requestId, verifier }
+  const cookie = response.headers.get('set-cookie')?.split(';')[0]
+  if (requestId && cookie) consentCookies.set(requestId, cookie)
+  return { response, html, requestId, cookie, verifier }
 }
 
 export const submitConsent = (
   baseUrl: string,
   requestId: string,
-  decision: 'approve' | 'deny'
+  decision: 'approve' | 'deny',
+  cookie = consentCookies.get(requestId)
 ) =>
   fetch(`${baseUrl}/auth`, {
     method: 'POST',
     redirect: 'manual',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      ...(cookie ? { Cookie: cookie } : {})
+    },
     body: new URLSearchParams({ request: requestId, decision })
   })
 

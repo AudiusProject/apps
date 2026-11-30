@@ -114,6 +114,37 @@ describe('audius mcp server', () => {
       expect(requestId).toBeTruthy()
     })
 
+    it('refuses consent submitted from a browser that never saw the page', async () => {
+      const clientId = await registerClient(server.baseUrl)
+      const first = await beginAuthorization(server.baseUrl, clientId)
+      const second = await beginAuthorization(server.baseUrl, clientId)
+      expect(first.cookie).toMatch(/^audius_mcp_/)
+
+      const noCookie = await submitConsent(
+        server.baseUrl,
+        first.requestId!,
+        'approve',
+        ''
+      )
+      expect(noCookie.status).toBe(400)
+      expect(await noCookie.text()).toContain('different browser')
+
+      const wrongCookie = await submitConsent(
+        server.baseUrl,
+        first.requestId!,
+        'approve',
+        `${first.cookie!.split('=')[0]}=${second.cookie!.split('=')[1]}`
+      )
+      expect(wrongCookie.status).toBe(400)
+
+      const ok = await submitConsent(
+        server.baseUrl,
+        first.requestId!,
+        'approve'
+      )
+      expect(ok.status).toBe(303)
+    })
+
     it('escapes the client name on the consent page', async () => {
       const registration = await fetch(`${server.baseUrl}/register`, {
         method: 'POST',

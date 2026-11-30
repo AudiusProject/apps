@@ -47,6 +47,7 @@ type PendingAuthorization = {
   id: string
   client: OAuthClientInformationFull
   params: AuthorizationParams
+  browserKey: string
   expiresAt: number
   session?: AudiusSession
   audiusState?: string
@@ -74,6 +75,9 @@ type TokenRecord = {
 export class AuthFlowError extends Error {}
 
 const randomToken = () => randomBytes(32).toString('base64url')
+
+export const consentCookieName = (requestId: string) =>
+  `audius_mcp_${requestId.slice(0, 16)}`
 
 class InMemoryClientsStore implements OAuthRegisteredClientsStore {
   private readonly clients = new Map<string, OAuthClientInformationFull>()
@@ -125,13 +129,22 @@ export class AudiusOAuthProvider implements OAuthServerProvider {
       if (oldest !== undefined) this.dropPending(oldest)
     }
     const id = randomToken()
+    const browserKey = randomToken()
     this.pending.set(id, {
       id,
       client,
       params,
+      browserKey,
       expiresAt: this.now() + PENDING_TTL_MS
     })
     res
+      .cookie(consentCookieName(id), browserKey, {
+        path: '/auth',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: res.req.secure,
+        maxAge: PENDING_TTL_MS
+      })
       .status(200)
       .set(PAGE_HEADERS)
       .send(
@@ -143,8 +156,8 @@ export class AudiusOAuthProvider implements OAuthServerProvider {
       )
   }
 
-  async startAudiusLogin(requestId: string) {
-    const pending = this.livePending(requestId)
+  async startAudiusLogin(requestId: string, browserKey: string | undefined) {
+    const pending = this.consentPending(requestId, browserKey)
     if (pending.audiusState) {
       this.pendingByAudiusState.delete(pending.audiusState)
     }
@@ -156,8 +169,8 @@ export class AudiusOAuthProvider implements OAuthServerProvider {
     return url
   }
 
-  denyAuthorization(requestId: string) {
-    const pending = this.livePending(requestId)
+  denyAuthorization(requestId: string, browserKey: string | undefined) {
+    const pending = this.consentPending(requestId, browserKey)
     this.dropPending(pending.id)
     return this.clientRedirect(pending, {
       error: 'access_denied',
@@ -378,6 +391,16 @@ export class AudiusOAuthProvider implements OAuthServerProvider {
       if (pending) this.dropPending(requestId)
       throw new AuthFlowError(
         'This sign-in request has expired. Go back to your app and connect again.'
+      )
+    }
+    return pending
+  }
+
+  private consentPending(requestId: string, browserKey: string | undefined) {
+    const pending = this.livePending(requestId)
+    if (!browserKey || browserKey !== pending.browserKey) {
+      throw new AuthFlowError(
+        'This sign-in request was opened in a different browser. Go back to your app and connect again.'
       )
     }
     return pending
