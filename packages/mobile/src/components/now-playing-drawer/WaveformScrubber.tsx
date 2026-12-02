@@ -98,7 +98,7 @@ const buildPath = (
   return d
 }
 
-const usePlaybackSeconds = (isActive: boolean, mediaKey: string) => {
+export const usePlaybackSeconds = (isActive: boolean, mediaKey: string) => {
   const [position, setPosition] = useState(0)
   const seek = useSelector(getSeek)
   const seekCounter = useSelector(getSeekCounter)
@@ -198,6 +198,7 @@ type WaveformScrubberProps = {
   comments: TimestampedComment[]
   onPressIn: () => void
   onPressOut: () => void
+  unplayedColor?: string
 }
 
 export const WaveformScrubber = (props: WaveformScrubberProps) => {
@@ -209,11 +210,14 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
     isPlaying,
     comments,
     onPressIn,
-    onPressOut
+    onPressOut,
+    unplayedColor: unplayedColorOverride
   } = props
   const dispatch = useDispatch()
   const { color, type } = useTheme()
-  const unplayedColor = type === 'day' ? color.neutral.n150 : color.neutral.n300
+  const unplayedColor =
+    unplayedColorOverride ??
+    (type === 'day' ? color.neutral.n150 : color.neutral.n300)
   const [width, setWidth] = useState(0)
   const [dragFraction, setDragFraction] = useState<number | null>(null)
   const position = usePlaybackSeconds(isOpen && isPlaying, mediaKey)
