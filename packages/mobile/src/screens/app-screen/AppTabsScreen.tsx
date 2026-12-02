@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { useFeatureFlag } from '@audius/common/hooks'
+import { FeatureFlags } from '@audius/common/services'
 import { playbackSelectors } from '@audius/common/store'
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
@@ -76,14 +78,21 @@ const SplitLayout = () => {
     setIsGatefoldDismissed(true)
   }, [])
 
-  const [isPanelExpanded, setIsPanelExpanded] = useState(false)
-  const handleTogglePanelExpanded = useCallback(() => {
-    setIsPanelExpanded((expanded) => !expanded)
+  const { isEnabled: isVisualizerEnabled } = useFeatureFlag(
+    FeatureFlags.NOW_PLAYING_VISUALIZER
+  )
+  const [isVisualizerOn, setIsVisualizerOn] = useState(false)
+  const handleToggleVisualizer = useCallback(() => {
+    setIsVisualizerOn((isOn) => !isOn)
   }, [])
 
+  useEffect(() => {
+    if (posture !== 'open') setIsVisualizerOn(false)
+  }, [posture])
+
   const showPanel = isWide && hasTrack
-  const isImmersive = posture === 'open'
-  const isExpanded = showPanel && isImmersive && isPanelExpanded
+  const canShowVisualizer = posture === 'open' && !!isVisualizerEnabled
+  const isExpanded = showPanel && canShowVisualizer && isVisualizerOn
   const panelWidth = isExpanded
     ? windowWidth
     : posture === 'book'
@@ -116,9 +125,10 @@ const SplitLayout = () => {
       {showPanel && !showGatefold ? (
         <NowPlayingPanel
           width={panelWidth}
-          immersive={isImmersive}
-          isExpanded={isExpanded}
-          onToggleExpanded={isImmersive ? handleTogglePanelExpanded : undefined}
+          isVisualizerOn={isExpanded}
+          onToggleVisualizer={
+            canShowVisualizer ? handleToggleVisualizer : undefined
+          }
         />
       ) : null}
       <Modal

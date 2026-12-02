@@ -50,8 +50,7 @@ import {
   ImmersiveBackdrop,
   ImmersiveTheme,
   UNPLAYED_WAVEFORM_COLOR,
-  useArtworkPulse,
-  useVisualizerPreference
+  useArtworkPulse
 } from 'app/components/now-playing-panel/ImmersiveBackdrop'
 import { Scrubber } from 'app/components/scrubber'
 import { useDrawer } from 'app/hooks/useDrawer'
@@ -302,7 +301,10 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
   const { isEnabled: isVisualizerEnabled } = useFeatureFlag(
     FeatureFlags.NOW_PLAYING_VISUALIZER
   )
-  const [isVisualizerOn, toggleVisualizer] = useVisualizerPreference()
+  const [isVisualizerOn, setIsVisualizerOn] = useState(false)
+  const toggleVisualizer = useCallback(() => {
+    setIsVisualizerOn((isOn) => !isOn)
+  }, [])
   const showVisualizer =
     !!isVisualizerEnabled && isVisualizerOn && isOpen && !!trackId
   const { pulseStyle, handlePulse } = useArtworkPulse()

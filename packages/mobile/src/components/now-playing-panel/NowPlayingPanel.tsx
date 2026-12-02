@@ -10,8 +10,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import {
   Flex,
   IconButton,
-  IconCaretLeft,
-  IconCaretRight,
+  IconStars,
   Text,
   useTheme
 } from '@audius/harmony-native'
@@ -46,26 +45,26 @@ const IMMERSIVE_ARTWORK_GUTTER = 24
 
 const messages = {
   nowPlaying: 'Now Playing',
-  expand: 'Full screen',
-  collapse: 'Exit full screen',
+  visualizer: 'Visualizer',
   upNext: 'Up Next'
 }
 
 type NowPlayingPanelProps = {
   width: number
-  immersive?: boolean
-  isExpanded?: boolean
-  onToggleExpanded?: () => void
+  isVisualizerOn?: boolean
+  onToggleVisualizer?: () => void
 }
 
 export const NowPlayingPanel = (props: NowPlayingPanelProps) => (
-  <ImmersiveTheme enabled={!!props.immersive}>
+  <ImmersiveTheme enabled={!!props.isVisualizerOn}>
     <Panel {...props} />
   </ImmersiveTheme>
 )
 
 const Panel = (props: NowPlayingPanelProps) => {
-  const { width, immersive, isExpanded, onToggleExpanded } = props
+  const { width, isVisualizerOn, onToggleVisualizer } = props
+  const immersive = !!isVisualizerOn
+  const isExpanded = immersive
   const { color, spacing } = useTheme()
   const insets = useSafeAreaInsets()
   const [panelHeight, setPanelHeight] = useState(0)
@@ -127,13 +126,14 @@ const Panel = (props: NowPlayingPanelProps) => {
       <Text variant='label' size='s' color='subdued'>
         {messages.nowPlaying}
       </Text>
-      {onToggleExpanded ? (
+      {onToggleVisualizer ? (
         <IconButton
-          icon={isExpanded ? IconCaretRight : IconCaretLeft}
-          color='subdued'
+          icon={IconStars}
+          color={isVisualizerOn ? 'active' : 'subdued'}
           size='m'
-          onPress={onToggleExpanded}
-          accessibilityLabel={isExpanded ? messages.collapse : messages.expand}
+          onPress={onToggleVisualizer}
+          accessibilityLabel={messages.visualizer}
+          accessibilityState={{ selected: immersive }}
         />
       ) : null}
     </Flex>

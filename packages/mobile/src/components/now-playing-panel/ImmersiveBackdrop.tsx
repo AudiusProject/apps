@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import type { Color, ID, Track } from '@audius/common/models'
 import { averageColorSelectors } from '@audius/common/store'
 import type { CommonState } from '@audius/common/store'
 import type { Nullable } from '@audius/common/utils'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { StyleSheet, View } from 'react-native'
 import {
   useAnimatedStyle,
@@ -24,7 +23,6 @@ import { Visualizer } from './Visualizer'
 const { getDominantColorsByTrack } = averageColorSelectors
 
 export const UNPLAYED_WAVEFORM_COLOR = 'rgba(255,255,255,0.45)'
-const VISUALIZER_PREFERENCE_KEY = 'now-playing-visualizer'
 const TINT_COLOR_COUNT = 3
 const MIN_TINT_CHROMA = 40
 const BEAT_SCALE = 0.035
@@ -70,25 +68,6 @@ export const useArtworkPulse = () => {
   }))
 
   return { pulseStyle, handlePulse }
-}
-
-export const useVisualizerPreference = () => {
-  const [isOn, setIsOn] = useState(false)
-
-  useEffect(() => {
-    AsyncStorage.getItem(VISUALIZER_PREFERENCE_KEY).then((value) => {
-      if (value === 'true') setIsOn(true)
-    })
-  }, [])
-
-  const toggle = useCallback(() => {
-    setIsOn((current) => {
-      AsyncStorage.setItem(VISUALIZER_PREFERENCE_KEY, `${!current}`)
-      return !current
-    })
-  }, [])
-
-  return [isOn, toggle] as const
 }
 
 type ImmersiveBackdropProps = {
