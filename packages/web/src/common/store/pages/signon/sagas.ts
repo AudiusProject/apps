@@ -23,7 +23,8 @@ import {
   MAX_HANDLE_LENGTH,
   getCityAndRegion,
   SignInResponse,
-  IS_MOBILE_USER_KEY
+  IS_MOBILE_USER_KEY,
+  SIGN_UP_GENRES_KEY
 } from '@audius/common/services'
 import {
   accountActions,
@@ -925,6 +926,15 @@ function* followArtists(
 
     const signOn = yield* select(getSignOn)
     const referrer = signOn.referrer
+
+    if (signOn.genres?.length) {
+      const localStorage = yield* getContext('localStorage')
+      yield* call(
+        [localStorage, localStorage.setItem],
+        SIGN_UP_GENRES_KEY,
+        JSON.stringify(signOn.genres)
+      )
+    }
 
     const { selectedUserIds } = signOn
     const userIdsToFollow = [

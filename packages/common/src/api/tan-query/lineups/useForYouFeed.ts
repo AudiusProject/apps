@@ -6,6 +6,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { transformAndCleanList, userFeedItemFromSDK } from '~/adapters'
 import { useQueryContext } from '~/api/tan-query/utils'
 import { ID, UserCollectionMetadata, UserTrackMetadata } from '~/models'
+import { SIGN_UP_GENRES_KEY } from '~/services/local-storage/constants'
 
 import { QUERY_KEYS } from '../queryKeys'
 import { LineupData, QueryKey, QueryOptions } from '../types'
@@ -34,7 +35,7 @@ export const useForYouFeed = (
   options?: QueryOptions
 ) => {
   const { data: currentUserId } = useCurrentUserId()
-  const { audiusSdk } = useQueryContext()
+  const { audiusSdk, localStorage } = useQueryContext()
   const queryClient = useQueryClient()
 
   const queryKey = getForYouFeedQueryKey(currentUserId)
@@ -52,12 +53,16 @@ export const useForYouFeed = (
       if (!currentUserId) return []
       const isFirstPage = pageParam === 0
       const currentPageSize = isFirstPage ? initialPageSize : loadMorePageSize
-      const sdk = await audiusSdk()
+      const [sdk, signUpGenres] = await Promise.all([
+        audiusSdk(),
+        localStorage.getJSONValue<string[]>(SIGN_UP_GENRES_KEY)
+      ])
       const { data = [] } = await sdk.users.getUserForYouFeed({
         id: Id.parse(currentUserId),
         userId: Id.parse(currentUserId),
         limit: currentPageSize,
-        offset: pageParam
+        offset: pageParam,
+        genre: signUpGenres?.length ? signUpGenres : undefined
       })
 
       const feed = transformAndCleanList(data, userFeedItemFromSDK).map(
