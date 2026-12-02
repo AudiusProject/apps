@@ -90,7 +90,8 @@ const {
   getPlaybackQueue,
   getCurrentSource: getSource,
   getCollectionId,
-  getRepeat
+  getRepeat,
+  getResume
 } = playbackSelectors
 const { getIsReachable } = reachabilitySelectors
 const { getNftAccessSignatureMap } = gatedContentSelectors
@@ -324,6 +325,13 @@ const useQueueSync = (isAudioSetup: boolean) => {
 
   const queueListRef = useRef<ID[]>([])
 
+  // Set while the queue was restored from another device and not yet played
+  // (cross-device sync). Such a queue is loaded cued-up but paused; the play
+  // saga seeks to the saved position when the user presses play.
+  const resume = useSelector(getResume)
+  const resumeRef = useRef(resume)
+  resumeRef.current = resume
+
   const resetQueue = useCallback(
     async (tracks: QueueableTrack[], startIndex: number) => {
       await TrackPlayer.reset()
@@ -332,7 +340,18 @@ const useQueueSync = (isAudioSetup: boolean) => {
       if (!firstTrack) return
 
       await TrackPlayer.add(await makeTrackData(firstTrack))
-      await TrackPlayer.play()
+      const pendingResume = resumeRef.current
+      if (!pendingResume) {
+        await TrackPlayer.play()
+      } else if (pendingResume.seconds > 0) {
+        // Best effort so the scrubber shows where playback will pick up;
+        // the play saga seeks again when the user actually presses play.
+        try {
+          await TrackPlayer.seekTo(pendingResume.seconds)
+        } catch {
+          // Player not ready to seek yet - fine, see above.
+        }
+      }
 
       if (tracks.length > 1) {
         const remaining = tracks

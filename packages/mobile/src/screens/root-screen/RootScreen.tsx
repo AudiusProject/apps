@@ -6,7 +6,11 @@ import {
   useAccountStatus
 } from '@audius/common/api'
 import { MobileOS, Status } from '@audius/common/models'
-import { chatActions, playbackActions } from '@audius/common/store'
+import {
+  chatActions,
+  playbackActions,
+  setPlaybackDeviceInfo
+} from '@audius/common/store'
 import { route } from '@audius/common/utils'
 import { PortalHost } from '@gorhom/portal'
 import type { NavigatorScreenParams } from '@react-navigation/native'
@@ -46,6 +50,16 @@ import { useResetNotificationBadgeCount } from './useResetNotificationBadgeCount
 const { fetchMoreChats, fetchUnreadMessagesCount, connect, disconnect } =
   chatActions
 const { reset } = playbackActions
+
+// Cross-device playback sync: how this device is labelled to the user's
+// other devices.
+setPlaybackDeviceInfo(
+  Platform.OS === 'ios'
+    ? { type: 'ios', name: Platform.isPad ? 'iPad' : 'iPhone' }
+    : Platform.OS === 'android'
+      ? { type: 'android', name: 'Android' }
+      : { type: 'other', name: 'Mobile app' }
+)
 const { FEED_PAGE } = route
 
 const Stack = createNativeStackNavigator()
@@ -103,7 +117,12 @@ export const RootScreen = () => {
   const linkTo = useLinkTo()
 
   useAppState(
-    () => dispatch(enterForeground()),
+    () => {
+      dispatch(enterForeground())
+      // Cross-device playback sync: pick up anything played elsewhere while
+      // the app was in the background.
+      dispatch(playbackActions.requestSync())
+    },
     () => dispatch(enterBackground())
   )
 

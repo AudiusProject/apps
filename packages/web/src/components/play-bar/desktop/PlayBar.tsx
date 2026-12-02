@@ -34,8 +34,14 @@ import { SocialActions } from './components/SocialActions'
 import { VolumeHoverButton } from './components/VolumeHoverButton'
 
 const { profilePage } = route
-const { getPlaying, getCounter, getTrackId, getBuffering, getPlaybackRate } =
-  playbackSelectors
+const {
+  getPlaying,
+  getCounter,
+  getTrackId,
+  getBuffering,
+  getPlaybackRate,
+  getResume
+} = playbackSelectors
 
 const {
   seekTo: seek,
@@ -64,7 +70,8 @@ const PlayBar = () => {
       track_id: track?.track_id,
       is_unlisted: track?.is_unlisted,
       is_stream_gated: track?.is_stream_gated,
-      genre: track?.genre
+      genre: track?.genre,
+      duration: track?.duration
     })
   })
 
@@ -82,6 +89,19 @@ const PlayBar = () => {
   const isBuffering = useSelector(getBuffering)
   const playingTrackId = useSelector(getTrackId)
   const playbackRate = useSelector(getPlaybackRate)
+  // Queue restored from another device, nothing loaded in the audio element
+  // yet: show where playback will pick up rather than 0:00 / 0:00.
+  const resume = useSelector(getResume)
+  const resumeSeconds = resume ? resume.seconds : null
+  const resumeDuration = resume ? (currentTrack?.duration ?? 0) : null
+  const getResumePosition = useCallback(
+    () => resumeSeconds ?? 0,
+    [resumeSeconds]
+  )
+  const getResumeDuration = useCallback(
+    () => resumeDuration ?? 0,
+    [resumeDuration]
+  )
 
   const [localPlayCounter, setLocalPlayCounter] = useState<number | null>(null)
   const [initialVolume, setInitialVolume] = useState<number | null>(null)
@@ -99,7 +119,8 @@ const PlayBar = () => {
   const artistUserId = currentUser?.user_id || null
   const isVerified = currentUser?.is_verified || false
   const trackId = currentTrack?.track_id || null
-  const duration = timing.duration || audioPlayer?.getDuration() || null
+  const duration =
+    resumeDuration ?? (timing.duration || audioPlayer?.getDuration() || null)
   const isOwner = currentTrack?.owner_id === accountUserId
   const isTrackUnlisted = currentTrack?.is_unlisted || false
   const isStreamGated = currentTrack?.is_stream_gated || false
@@ -291,16 +312,18 @@ const PlayBar = () => {
       <div className={styles.scrubber}>
         {audioPlayer ? (
           <Scrubber
-            mediaKey={`${playingTrackId}${mediaKey}${timing.duration}`}
+            mediaKey={`${playingTrackId}${mediaKey}${timing.duration}${resumeSeconds ?? ''}`}
             isPlaying={isPlaying && !isBuffering}
             isDisabled={!playingTrackId}
             includeTimestamps
-            getAudioPosition={audioPlayer?.getPosition}
-            getTotalTime={audioPlayer?.getDuration}
+            getAudioPosition={
+              resume ? getResumePosition : audioPlayer?.getPosition
+            }
+            getTotalTime={resume ? getResumeDuration : audioPlayer?.getDuration}
             playbackRate={
               isLongFormContent ? playbackRateValueMap[playbackRate] : 1
             }
-            elapsedSeconds={timing.position}
+            elapsedSeconds={resumeSeconds ?? timing.position}
             totalSeconds={duration ?? 0}
             style={{
               railListenedColor: 'var(--track-slider-rail)',
