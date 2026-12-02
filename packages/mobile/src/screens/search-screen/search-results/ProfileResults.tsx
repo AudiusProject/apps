@@ -28,7 +28,9 @@ export const ProfileResults = () => {
   const {
     data: profiles,
     isSuccess,
-    isLoading
+    isLoading,
+    isFetchingNextPage,
+    loadNextPage
   } = useSearchUserResults({
     query,
     ...filters
@@ -65,6 +67,8 @@ export const ProfileResults = () => {
           ListFooterComponent={<Flex h={200} />}
           profiles={profiles}
           isLoading={isLoading}
+          isLoadingMore={isFetchingNextPage}
+          onEndReached={loadNextPage}
           onCardPress={handlePress}
         />
       )}

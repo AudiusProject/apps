@@ -43,7 +43,7 @@ const { SEARCH_PAGE } = route
 const { getSearchHistory } = searchSelectors
 const { removeItem, clearHistory } = searchActions
 
-const DEFAULT_LIMIT = 3
+const DEFAULT_LIMIT = 5
 const DEBOUNCE_MS = 400
 
 const messages = {

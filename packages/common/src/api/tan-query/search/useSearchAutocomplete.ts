@@ -25,14 +25,15 @@ export const getSearchAutocompleteQueryKey = (
   [
     QUERY_KEYS.search,
     currentUserId,
-    query,
+    query.trim(),
     { limit }
   ] as unknown as QueryKey<SearchResults>
 
 export const useSearchAutocomplete = (
-  { query, limit = DEFAULT_LIMIT }: UseSearchAutocompleteArgs,
+  { query: rawQuery, limit = DEFAULT_LIMIT }: UseSearchAutocompleteArgs,
   options?: QueryOptions
 ) => {
+  const query = rawQuery.trim()
   const { audiusSdk } = useQueryContext()
   const { data: currentUserId } = useCurrentUserId()
   const { isEnabled: isUSDCEnabled } = useFeatureFlag(
