@@ -70,6 +70,7 @@ How `packages/common` fetches, caches, paginates and optimistically updates data
 
 ### `api/tan-query/lineups/useForYouFeed.ts`
 
+- useForYouFeed sends the genres picked at sign-up (`SIGN_UP_GENRES_KEY`) as `genre`; the server only uses them while the account has little listening history, and an older server ignores the param.
 - useForYouFeed reports isPending/isLoading as false when the query is disabled (no user or enabled false), because react-query leaves disabled queries pending forever and consumers would show an endless spinner. ([L114](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/common/src/api/tan-query/lineups/useForYouFeed.ts#L114))
 
 ### `api/tan-query/lineups/useTrackPageLineup.ts`

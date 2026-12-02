@@ -120,3 +120,7 @@ Sign-in, sign-up, OAuth, manager mode and privacy handling. These records were m
 - useDetermineAllowedRoute always allows select-genres once past the account phase so users are never redirected to a later step from it. ([L144](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/web/src/pages/sign-up-page/utils/useDetermineAllowedRoutes.ts#L144))
 - useDetermineAllowedRoute redirects to select-genres instead of select-artists when past the account phase and no genres were chosen, so genres always come after finish-profile. ([L162](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/web/src/pages/sign-up-page/utils/useDetermineAllowedRoutes.ts#L162))
 - useDetermineAllowedRoute does not open the post-sign-up welcome modal; SignOnPage does because the success path never renders the SignUpRoute tree. ([L173](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/web/src/pages/sign-up-page/utils/useDetermineAllowedRoutes.ts#L173))
+
+### `src/pages/sign-up-page/components/SkipButton.tsx` (and the mobile SkipButton)
+
+- Skip on the genres step goes to the artists step instead of finishing sign-up. The artists step's Featured tab needs no genres, and following artists is what gives a new account's For You feed something to work with.

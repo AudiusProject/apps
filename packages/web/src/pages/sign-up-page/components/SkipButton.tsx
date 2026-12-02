@@ -8,9 +8,6 @@ import { useNavigateToPage } from 'hooks/useNavigateToPage'
 
 const { SIGN_UP_ARTISTS_PAGE } = route
 
-// Skipping genres still shows the artists step (its Featured tab needs no
-// genres). Following artists is what gives a new account's feed something
-// to work with.
 export const SkipButton = () => {
   const navigate = useNavigateToPage()
 

@@ -62,7 +62,6 @@ export const useForYouFeed = (
         userId: Id.parse(currentUserId),
         limit: currentPageSize,
         offset: pageParam,
-        // Only used by the server until the user has some listening history.
         genre: signUpGenres?.length ? signUpGenres : undefined
       })
 
