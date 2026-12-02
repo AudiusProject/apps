@@ -27,6 +27,11 @@ import {
   PushNotificationSetting,
   PushNotifications
 } from '../../store'
+import type {
+  PlaybackDeviceType,
+  PlaybackSnapshot,
+  RemotePlaybackState
+} from '../../store/playback/snapshot'
 import { getErrorMessage, Maybe, Nullable } from '../../utils'
 import type { LocalStorage } from '../auth/hedgehogLib'
 
@@ -406,6 +411,102 @@ export const audiusBackend = ({
     } catch {
       // Fire-and-forget
     }
+  }
+
+  const PLAYBACK_STATE_SIGNATURE_TTL_MS = 60 * 60 * 1000
+  let playbackStateSignature: {
+    userId: number
+    signedAt: number
+    data: string
+    signature: string
+  } | null = null
+
+  async function signPlaybackStateRequest({
+    sdk,
+    userId
+  }: {
+    sdk: AudiusSdkWithServices
+    userId: number
+  }) {
+    const cached = playbackStateSignature
+    if (
+      cached &&
+      cached.userId === userId &&
+      Date.now() - cached.signedAt < PLAYBACK_STATE_SIGNATURE_TTL_MS
+    ) {
+      return cached
+    }
+    const { data, signature } = await signAPIRequest({ sdk })
+    if (signature) {
+      playbackStateSignature = { userId, signedAt: Date.now(), data, signature }
+    }
+    return { data, signature }
+  }
+
+  async function getPlaybackState({
+    sdk,
+    userId
+  }: {
+    sdk: AudiusSdkWithServices
+    userId: number
+  }): Promise<RemotePlaybackState | null> {
+    const { data, signature } = await signPlaybackStateRequest({ sdk, userId })
+    const encodedUserId = encodeHashId(userId)
+    if (!signature || !encodedUserId) return null
+    const base = env.API_URL.replace(/\/$/, '')
+    const res = await fetch(
+      `${base}/v1/users/${encodedUserId}/playback-state?user_id=${encodedUserId}`,
+      {
+        headers: {
+          [AuthHeaders.Message]: data,
+          [AuthHeaders.Signature]: signature
+        }
+      }
+    )
+    if (!res.ok) throw new Error(`getPlaybackState failed: ${res.status}`)
+    const json = await res.json()
+    return (json?.data as RemotePlaybackState | null) ?? null
+  }
+
+  async function putPlaybackState({
+    sdk,
+    userId,
+    deviceId,
+    deviceName,
+    deviceType,
+    state
+  }: {
+    sdk: AudiusSdkWithServices
+    userId: number
+    deviceId: string
+    deviceName?: string
+    deviceType?: PlaybackDeviceType
+    state: PlaybackSnapshot
+  }): Promise<RemotePlaybackState | null> {
+    const { data, signature } = await signPlaybackStateRequest({ sdk, userId })
+    const encodedUserId = encodeHashId(userId)
+    if (!signature || !encodedUserId) return null
+    const base = env.API_URL.replace(/\/$/, '')
+    const res = await fetch(
+      `${base}/v1/users/${encodedUserId}/playback-state?user_id=${encodedUserId}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          [AuthHeaders.Message]: data,
+          [AuthHeaders.Signature]: signature
+        },
+        body: JSON.stringify({
+          device_id: deviceId,
+          device_name: deviceName,
+          device_type: deviceType,
+          state
+        })
+      }
+    )
+    if (!res.ok) throw new Error(`putPlaybackState failed: ${res.status}`)
+    const json = await res.json()
+    return (json?.data as RemotePlaybackState | null) ?? null
   }
 
   async function signAPIRequest({
@@ -827,6 +928,8 @@ export const audiusBackend = ({
     getWAudioBalance,
     identityServiceUrl,
     pingActivity,
+    getPlaybackState,
+    putPlaybackState,
     registerDeviceToken,
     reportNotificationCampaignPushOpen,
     sendTokens,

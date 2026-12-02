@@ -6,6 +6,7 @@ import { Maybe, Nullable } from '../../utils'
 import {
   PlaybackQuerySource,
   PlaybackRate,
+  PlaybackResumeDevice,
   PlaybackState,
   PlaybackTrack,
   PlayerBehavior,
@@ -31,7 +32,8 @@ export const initialState: PlaybackState = {
   querySource: null,
   retries: 0,
   overshot: false,
-  undershot: false
+  undershot: false,
+  resume: null
 }
 
 const buildShufflePermutation = (length: number, currentIndex: number) => {
@@ -143,6 +145,19 @@ type ErrorPayload = {
 }
 
 type SetRetriesPayload = { retries: number }
+
+export type HydratePayload = {
+  queue: PlaybackTrack[]
+  index: number
+  repeat: RepeatMode
+  shuffle: boolean
+  shuffleOriginalQueue: PlaybackTrack[]
+  shuffleOriginalIndices: number[]
+  playbackRate?: PlaybackRate
+  seconds: number
+  playingOn?: PlaybackResumeDevice | null
+  asOf?: number
+}
 
 type QueueAutoplayPayload = {
   seedTrackId?: Nullable<ID>
@@ -387,6 +402,10 @@ const slice = createSlice({
     seekTo: (state, action: PayloadAction<SeekPayload>) => {
       state.seek = action.payload.seconds
       state.seekCounter += 1
+      if (state.resume) {
+        state.resume.seconds = action.payload.seconds
+        state.resume.playingOn = null
+      }
     },
 
     setPlaybackRate: (state, action: PayloadAction<SetPlaybackRatePayload>) => {
@@ -441,6 +460,7 @@ const slice = createSlice({
 
     playSucceeded: (state, action: PayloadAction<PlaySucceededPayload>) => {
       state.playing = true
+      state.resume = null
       const payload = action.payload ?? {}
       if (typeof payload.index === 'number') state.playingIndex = payload.index
       if (payload.trackId) state.playingTrackId = payload.trackId
@@ -469,6 +489,48 @@ const slice = createSlice({
       state.counter += 1
       state.previewing = false
     },
+
+    hydrate: (state, action: PayloadAction<HydratePayload>) => {
+      const {
+        queue,
+        index,
+        repeat,
+        shuffle,
+        shuffleOriginalQueue,
+        shuffleOriginalIndices,
+        playbackRate,
+        seconds,
+        playingOn,
+        asOf
+      } = action.payload
+      const current = queue[index]
+      if (!current) return
+      state.queue = queue
+      state.index = index
+      state.playingIndex = index
+      state.playingTrackId = current.trackId
+      state.playing = false
+      state.buffering = false
+      state.previewing = false
+      state.repeat = repeat
+      state.shuffle = shuffle
+      state.shuffleOriginalQueue = shuffleOriginalQueue
+      state.shuffleOriginalIndices = shuffleOriginalIndices
+      if (playbackRate) state.playbackRate = playbackRate
+      state.querySource = null
+      state.seek = null
+      state.retries = 0
+      state.overshot = false
+      state.undershot = false
+      state.resume = {
+        trackId: current.trackId,
+        seconds: Math.max(0, seconds),
+        playingOn: playingOn ?? null,
+        asOf: asOf ?? 0
+      }
+    },
+
+    requestSync: (_state) => {},
 
     setRetries: (state, action: PayloadAction<SetRetriesPayload>) => {
       state.retries = action.payload.retries
@@ -511,11 +573,27 @@ export const {
   setIndex,
   reset,
   resetSucceeded,
+  hydrate,
+  requestSync,
   setRetries,
   incrementCounter,
   error,
   queueAutoplay
 } = slice.actions
 
-export default slice.reducer
+const reducer: typeof slice.reducer = (state, action) => {
+  const next = slice.reducer(state, action)
+  if (
+    state?.resume &&
+    next.resume === state.resume &&
+    (next.counter !== state.counter ||
+      next.index !== state.index ||
+      next.playingTrackId !== state.playingTrackId)
+  ) {
+    return { ...next, resume: null }
+  }
+  return next
+}
+
+export default reducer
 export const actions = slice.actions

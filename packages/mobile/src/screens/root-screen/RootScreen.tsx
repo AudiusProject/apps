@@ -10,7 +10,11 @@ import {
 import { useFeatureFlag } from '@audius/common/hooks'
 import { MobileOS, Status } from '@audius/common/models'
 import { FeatureFlags } from '@audius/common/services'
-import { chatActions, playbackActions } from '@audius/common/store'
+import {
+  chatActions,
+  playbackActions,
+  setPlaybackDeviceInfo
+} from '@audius/common/store'
 import { route } from '@audius/common/utils'
 import { PortalHost } from '@gorhom/portal'
 import type { NavigatorScreenParams } from '@react-navigation/native'
@@ -50,6 +54,14 @@ import { useResetNotificationBadgeCount } from './useResetNotificationBadgeCount
 const { fetchMoreChats, fetchUnreadMessagesCount, connect, disconnect } =
   chatActions
 const { reset } = playbackActions
+
+setPlaybackDeviceInfo(
+  Platform.OS === 'ios'
+    ? { type: 'ios', name: Platform.isPad ? 'iPad' : 'iPhone' }
+    : Platform.OS === 'android'
+      ? { type: 'android', name: 'Android' }
+      : { type: 'other', name: 'Mobile app' }
+)
 const { FEED_PAGE } = route
 
 const Stack = createNativeStackNavigator()
@@ -133,7 +145,10 @@ export const RootScreen = () => {
   const linkTo = useLinkTo()
 
   useAppState(
-    () => dispatch(enterForeground()),
+    () => {
+      dispatch(enterForeground())
+      dispatch(playbackActions.requestSync())
+    },
     () => dispatch(enterBackground())
   )
 

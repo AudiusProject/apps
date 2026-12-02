@@ -128,7 +128,8 @@ const {
   getPlaybackQueue,
   getCurrentSource: getSource,
   getCollectionId,
-  getRepeat
+  getRepeat,
+  getResume
 } = playbackSelectors
 const { getIsReachable } = reachabilitySelectors
 const { getNftAccessSignatureMap } = gatedContentSelectors
@@ -384,6 +385,10 @@ const useQueueSync = (isAudioSetup: boolean) => {
   const latestQueueIdxRef = useRef<number>(queueIndex)
   latestQueueIdxRef.current = queueIndex
 
+  const resume = useSelector(getResume)
+  const resumeRef = useRef(resume)
+  resumeRef.current = resume
+
   const resetQueue = useCallback(
     async (
       tracks: QueueableTrack[],
@@ -403,40 +408,48 @@ const useQueueSync = (isAudioSetup: boolean) => {
         artworkSize: getFirstTrackArtworkSize(firstTrack.track?.artwork)
       })
       await TrackPlayer.add(firstTrackData)
-      await TrackPlayer.play()
 
-      const shouldStopWaiting = () =>
-        isSuperseded() || latestQueueIdxRef.current !== startIndex
-      const [firstUrl, ...mirrorUrls] = orderUrlsByHostHealth(
-        getStreamUrlCandidates(getStreamObject(firstTrack))
-      )
-      if (firstUrl === firstTrackData.url && mirrorUrls.length > 0) {
-        const probes = new AbortController()
-        const mirrorUrl = await Promise.race([
-          findMirrorIfPrimaryFails([firstUrl, ...mirrorUrls], {
-            primaryTimeoutMs: FIRST_PLAY_FAILOVER_MS,
-            mirrorTimeoutMs: FIRST_PLAY_MIRROR_PROBE_MS,
-            signal: probes.signal
-          }),
-          waitForPlaybackToStart({
-            getStatus: getNativePlaybackStatus,
-            shouldStop: () => shouldStopWaiting() || probes.signal.aborted
-          }).then(() => null)
-        ])
-        probes.abort()
-        if (
-          mirrorUrl &&
-          !shouldStopWaiting() &&
-          (await TrackPlayer.getActiveTrack())?.url === firstTrackData.url &&
-          (await getNativePlaybackStatus()) === 'waiting'
-        ) {
-          await TrackPlayer.load({ ...firstTrackData, url: mirrorUrl })
+      const pendingResume = resumeRef.current
+      if (pendingResume) {
+        if (pendingResume.seconds > 0) {
+          await TrackPlayer.seekTo(pendingResume.seconds).catch(() => {})
         }
+      } else {
+        await TrackPlayer.play()
+
+        const shouldStopWaiting = () =>
+          isSuperseded() || latestQueueIdxRef.current !== startIndex
+        const [firstUrl, ...mirrorUrls] = orderUrlsByHostHealth(
+          getStreamUrlCandidates(getStreamObject(firstTrack))
+        )
+        if (firstUrl === firstTrackData.url && mirrorUrls.length > 0) {
+          const probes = new AbortController()
+          const mirrorUrl = await Promise.race([
+            findMirrorIfPrimaryFails([firstUrl, ...mirrorUrls], {
+              primaryTimeoutMs: FIRST_PLAY_FAILOVER_MS,
+              mirrorTimeoutMs: FIRST_PLAY_MIRROR_PROBE_MS,
+              signal: probes.signal
+            }),
+            waitForPlaybackToStart({
+              getStatus: getNativePlaybackStatus,
+              shouldStop: () => shouldStopWaiting() || probes.signal.aborted
+            }).then(() => null)
+          ])
+          probes.abort()
+          if (
+            mirrorUrl &&
+            !shouldStopWaiting() &&
+            (await TrackPlayer.getActiveTrack())?.url === firstTrackData.url &&
+            (await getNativePlaybackStatus()) === 'waiting'
+          ) {
+            await TrackPlayer.load({ ...firstTrackData, url: mirrorUrl })
+          }
+        }
+        await waitForPlaybackToStart({
+          getStatus: getNativePlaybackStatus,
+          shouldStop: shouldStopWaiting
+        })
       }
-      await waitForPlaybackToStart({
-        getStatus: getNativePlaybackStatus,
-        shouldStop: shouldStopWaiting
-      })
       if (isSuperseded()) return
 
       if (tracks.length > 1) {

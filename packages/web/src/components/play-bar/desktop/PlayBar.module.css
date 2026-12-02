@@ -127,6 +127,14 @@
   gap: var(--harmony-unit-4);
 }
 
+.playingElsewhere {
+  display: flex;
+  align-items: center;
+  gap: var(--harmony-unit-1);
+  min-width: 0;
+  max-width: 180px;
+}
+
 .socialActionsWrapper {
   display: flex;
   align-items: center;

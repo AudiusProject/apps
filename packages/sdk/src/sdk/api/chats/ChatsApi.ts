@@ -1050,6 +1050,8 @@ export class ChatsApi
               audience: data.rpc.params.audience
             }
           })
+        } else if (data.rpc.method === 'playback.state') {
+          this.eventEmitter.emit('playbackState', data.rpc.params)
         }
       }
       handleAsync().catch((e) => {

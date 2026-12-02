@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 
 import {
   useGatedContentAccess,
+  usePlayingElsewhere,
   useQueueNewFeatureBadge
 } from '@audius/common/hooks'
 import { SquareSizes } from '@audius/common/models'
@@ -49,7 +50,8 @@ const QUEUE_BUTTON_WIDTH = 32
 
 const messages = {
   preview: 'PREVIEW',
-  queueLabel: 'Queue'
+  queueLabel: 'Queue',
+  playingOn: (deviceName: string) => `Playing on ${deviceName}`
 }
 
 const useStyles = makeStyles(({ palette, spacing }) => ({
@@ -124,6 +126,11 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
     fontSize: 12,
     lineHeight: 16
   },
+  playingElsewhere: {
+    color: palette.secondary,
+    fontSize: 12,
+    lineHeight: 16
+  },
   artwork: {
     height: 40,
     width: 40,
@@ -171,6 +178,7 @@ export const PlayBar = (props: PlayBarProps) => {
 
   const { hasStreamAccess } = useGatedContentAccess(track)
   const isPreviewing = useSelector(getPreviewing)
+  const playingElsewhere = usePlayingElsewhere()
   const shouldShowPreviewLock =
     isPreviewing ||
     (track?.stream_conditions &&
@@ -253,9 +261,19 @@ export const PlayBar = (props: PlayBarProps) => {
             <Text numberOfLines={1} weight='bold' style={styles.title}>
               {track?.title ?? ''}
             </Text>
-            <Text numberOfLines={1} weight='medium' style={styles.artist}>
-              {user?.name ?? ''}
-            </Text>
+            {playingElsewhere?.name ? (
+              <Text
+                numberOfLines={1}
+                weight='medium'
+                style={styles.playingElsewhere}
+              >
+                {messages.playingOn(playingElsewhere.name)}
+              </Text>
+            ) : (
+              <Text numberOfLines={1} weight='medium' style={styles.artist}>
+                {user?.name ?? ''}
+              </Text>
+            )}
           </View>
           {shouldShowPreviewLock ? (
             <View>
