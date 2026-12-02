@@ -483,12 +483,18 @@ jobs:
   # iOS Release Candidate: Build and upload
   mobile-build-upload-releasecandidate-ios:
     name: iOS Release Candidate Build & Upload
-    runs-on: macos-26
+    # Build with the iOS 27 SDK: UIHingeInteraction (iPhone Duo) is compiled out on older SDKs.
+    runs-on: xcode-27
     needs: [mobile-install, mobile-version-check]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.mobile-version-check.outputs.version_changed == 'true' || github.event.inputs.native_build == 'ios' || github.event.inputs.native_build == 'all')
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -886,7 +892,8 @@ jobs:
   # iOS Production: Build and upload (requires approval)
   mobile-build-upload-production-ios-main:
     name: iOS Production Build & Upload
-    runs-on: macos-26
+    # Build with the iOS 27 SDK: UIHingeInteraction (iPhone Duo) is compiled out on older SDKs.
+    runs-on: xcode-27
     needs: [mobile-install, mobile-version-check]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.mobile-version-check.outputs.version_changed == 'true' || github.event.inputs.native_build == 'ios' || github.event.inputs.native_build == 'all')
     environment:
@@ -895,6 +902,11 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
