@@ -117,10 +117,11 @@ export const profilePageAiAttributedTracks = (handle: string) => {
 }
 
 export const searchResultsPage = (category: SearchCategory, query: string) => {
+  const encodedQuery = encodeURIComponent(query)
   if (category === 'all') {
-    return `/search?query=${query}`
+    return `/search?query=${encodedQuery}`
   }
-  return `/search/${category}/?query=${query}`
+  return `/search/${category}/?query=${encodedQuery}`
 }
 
 export const fullSearchResultsPage = (

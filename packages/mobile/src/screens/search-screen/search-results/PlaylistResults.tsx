@@ -27,7 +27,9 @@ export const PlaylistResults = () => {
   const {
     data: playlists,
     isLoading,
-    isSuccess
+    isSuccess,
+    isFetchingNextPage,
+    loadNextPage
   } = useSearchPlaylistResults({
     query,
     ...filters
@@ -64,6 +66,8 @@ export const PlaylistResults = () => {
           ListFooterComponent={<Flex h={200} />}
           keyboardShouldPersistTaps='handled'
           isLoading={isLoading}
+          isLoadingMore={isFetchingNextPage}
+          onEndReached={loadNextPage}
           collection={playlists}
           onCollectionPress={handlePress}
         />

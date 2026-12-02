@@ -178,6 +178,9 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
 
   const { data, isLoading, isPending, isError } = queryData
 
+  const getViewAllLink = (category: string) =>
+    `/search/${category}${query ? `?query=${encodeURIComponent(query)}` : ''}`
+
   const isResultsEmpty =
     data &&
     data.albums?.length === 0 &&
@@ -297,7 +300,7 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
       {isLoading || data?.users?.length ? (
         <Carousel
           title={messages.profiles}
-          viewAllLink={`/search/profiles?query=${query}`}
+          viewAllLink={getViewAllLink('profiles')}
         >
           {isLoading
             ? Array.from({ length: 6 }).map((_, i) => (
@@ -327,9 +330,7 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
               {messages.tracks}
             </Text>
             <PlainButton size='large' asChild>
-              <Link to={`/search/tracks?query=${query}`}>
-                {messages.viewAll}
-              </Link>
+              <Link to={getViewAllLink('tracks')}>{messages.viewAll}</Link>
             </PlainButton>
           </Flex>
           <TrackResults
@@ -347,7 +348,7 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
       {isLoading || data?.albums?.length ? (
         <Carousel
           title={messages.albums}
-          viewAllLink={`/search/albums?query=${query}`}
+          viewAllLink={getViewAllLink('albums')}
         >
           {isLoading
             ? Array.from({ length: 6 }).map((_, i) => (
@@ -373,7 +374,7 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
       {isLoading || data?.playlists?.length ? (
         <Carousel
           title={messages.playlists}
-          viewAllLink={`/search/playlists?query=${query}`}
+          viewAllLink={getViewAllLink('playlists')}
         >
           {isLoading
             ? Array.from({ length: 6 }).map((_, i) => (
