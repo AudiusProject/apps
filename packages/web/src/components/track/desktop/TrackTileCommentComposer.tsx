@@ -1,4 +1,12 @@
-import { MouseEvent, useCallback, useEffect, useState } from 'react'
+import {
+  FocusEvent,
+  KeyboardEvent,
+  MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
 
 import {
   useCurrentAccount,
@@ -6,16 +14,18 @@ import {
   usePostComment
 } from '@audius/common/api'
 import { ID } from '@audius/common/models'
-import { formatCommentTrackTimestamp } from '@audius/common/utils'
-import { Box, Flex } from '@audius/harmony'
+import { formatCommentTrackTimestamp, formatCount } from '@audius/common/utils'
+import { Box, Flex, IconMessage } from '@audius/harmony'
 import { CommentMention, EntityType } from '@audius/sdk'
 
 import { Avatar } from 'components/avatar'
 import { ComposerInput } from 'components/composer-input/ComposerInput'
+import { VanityMetric } from 'components/entity/VanityMetrics'
 import { useRequiresAccountFn } from 'hooks/useRequiresAccount'
 import { audioPlayer } from 'services/audio-player'
 
 const messages = {
+  comments: 'Comments',
   commentAt: (time: string) => `Comment at ${time}`
 }
 
@@ -38,29 +48,80 @@ const usePlaybackSecond = (isPlaying: boolean) => {
   return second
 }
 
-type TrackTileCommentComposerProps = {
-  trackId: ID
+type TrackTileCommentPromptProps = {
+  commentCount: number
   isPlaying: boolean
+  onOpen: () => void
 }
 
-export const TrackTileCommentComposer = ({
-  trackId,
-  isPlaying
-}: TrackTileCommentComposerProps) => {
+export const TrackTileCommentPrompt = ({
+  commentCount,
+  isPlaying,
+  onOpen
+}: TrackTileCommentPromptProps) => {
   const { data: currentUserId } = useCurrentUserId()
   const { data: guestEmail } = useCurrentAccount({
     select: (account) => account?.guestEmail
   })
   const { requiresAccount } = useRequiresAccountFn()
+  const second = usePlaybackSecond(isPlaying)
+
+  const handleClick = useCallback(() => {
+    if (!currentUserId || guestEmail) {
+      requiresAccount()
+      return
+    }
+    onOpen()
+  }, [currentUserId, guestEmail, requiresAccount, onOpen])
+
+  return (
+    <VanityMetric
+      variant='visible'
+      onClick={handleClick}
+      css={{ fontVariantNumeric: 'tabular-nums' }}
+    >
+      <IconMessage size='s' color='accent' title={messages.comments} />
+      {commentCount > 0 ? `${formatCount(commentCount)} · ` : null}
+      {messages.commentAt(formatCommentTrackTimestamp(second))}
+    </VanityMetric>
+  )
+}
+
+type TrackTileCommentComposerProps = {
+  trackId: ID
+  isPlaying: boolean
+  onClose: () => void
+}
+
+export const TrackTileCommentComposer = ({
+  trackId,
+  isPlaying,
+  onClose
+}: TrackTileCommentComposerProps) => {
+  const { data: currentUserId } = useCurrentUserId()
   const { mutate: postComment } = usePostComment()
   const [messageId, setMessageId] = useState(0)
   const second = usePlaybackSecond(isPlaying)
+  const valueRef = useRef('')
 
-  const canComment = !!currentUserId && !guestEmail
+  const handleChange = useCallback((value: string) => {
+    valueRef.current = value
+  }, [])
 
-  const handleClick = useCallback(() => {
-    if (!canComment) requiresAccount()
-  }, [canComment, requiresAccount])
+  const handleBlur = useCallback(
+    (e: FocusEvent<HTMLDivElement>) => {
+      if (e.currentTarget.contains(e.relatedTarget)) return
+      if (!valueRef.current) onClose()
+    },
+    [onClose]
+  )
+
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    },
+    [onClose]
+  )
 
   const handleSubmit = useCallback(
     (message: string, _: unknown, mentions: CommentMention[]) => {
@@ -74,8 +135,9 @@ export const TrackTileCommentComposer = ({
         currentSort: SORT_BY_TIMESTAMP
       })
       setMessageId((id) => id + 1)
+      onClose()
     },
-    [currentUserId, postComment, trackId]
+    [currentUserId, postComment, trackId, onClose]
   )
 
   const stopPropagation = useCallback(
@@ -88,7 +150,11 @@ export const TrackTileCommentComposer = ({
       gap='s'
       alignItems='center'
       w='100%'
+      pt='s'
+      pb='xs'
       onClick={stopPropagation}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
       css={{ cursor: 'auto' }}
     >
       {currentUserId ? (
@@ -104,10 +170,9 @@ export const TrackTileCommentComposer = ({
           messageId={messageId}
           maxLength={400}
           maxMentions={10}
-          readOnly={!canComment}
-          onClick={handleClick}
+          autoFocus
+          onChange={handleChange}
           onSubmit={handleSubmit}
-          blurOnSubmit
         />
       </Box>
     </Flex>

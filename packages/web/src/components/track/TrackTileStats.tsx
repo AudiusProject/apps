@@ -1,3 +1,5 @@
+import { ReactNode } from 'react'
+
 import { useTrack } from '@audius/common/api'
 import { useIsTrackUnlockable } from '@audius/common/hooks'
 import { ID } from '@audius/common/models'
@@ -22,10 +24,12 @@ type TrackTileStatsProps = {
   size: TrackTileSize
   isLoading?: boolean
   noShimmer?: boolean
+  commentMetric?: ReactNode
 }
 
 export const TrackTileStats = (props: TrackTileStatsProps) => {
-  const { trackId, rankIndex, size, isLoading, noShimmer } = props
+  const { trackId, rankIndex, size, isLoading, noShimmer, commentMetric } =
+    props
 
   const isUnlockable = useIsTrackUnlockable(trackId)
   const isMobile = useIsMobile()
@@ -57,7 +61,7 @@ export const TrackTileStats = (props: TrackTileStatsProps) => {
           <>
             <RepostsMetric trackId={trackId} size={size} />
             <SavesMetric trackId={trackId} />
-            <CommentMetric trackId={trackId} size={size} />
+            {commentMetric ?? <CommentMetric trackId={trackId} size={size} />}
           </>
         )}
       </Flex>
