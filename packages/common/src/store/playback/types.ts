@@ -1,6 +1,7 @@
 import { FeedTab, ID, Track, User } from '../../models'
 
 export const PLAYBACK_RATE_LS_KEY = 'playbackRate'
+export const PLAYBACK_DEVICE_ID_LS_KEY = 'playbackDeviceId'
 
 export type PlaybackRate =
   | '0.5x'
@@ -113,4 +114,17 @@ export type PlaybackState = {
 
   overshot: boolean
   undershot: boolean
+
+  /**
+   * Set when the queue was restored from another session (cross-device sync)
+   * and nothing has been loaded into the audio engine yet. The next play
+   * loads `trackId` and starts at `seconds`. Cleared as soon as real playback
+   * starts or the user picks something else.
+   */
+  resume: PlaybackResume | null
+}
+
+export type PlaybackResume = {
+  trackId: ID
+  seconds: number
 }

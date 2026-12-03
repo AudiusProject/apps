@@ -1,0 +1,275 @@
+import {
+  fromPlaybackSnapshot,
+  initialPlaybackState,
+  playbackActions,
+  playbackReducer,
+  setPlaybackDeviceInfo,
+  toPlaybackSnapshot
+} from '@audius/common/store'
+import type { PlaybackState, PlaybackTrack } from '@audius/common/store'
+// The shared test setup stubs 'redux-saga'; these tests run real sagas.
+import { runSaga } from '@redux-saga/core'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  describeUserAgent,
+  publishPlaybackState,
+  resetPlaybackSyncState,
+  syncPlaybackStateFromServer
+} from './syncSagas'
+
+vi.mock('@audius/common/api', () => ({
+  // eslint-disable-next-line require-yield
+  queryCurrentUserId: function* () {
+    return 1
+  }
+}))
+
+const track = (id: number): PlaybackTrack => ({ trackId: id, source: 'x' })
+
+const playingState = (ids: number[], index: number): PlaybackState =>
+  playbackReducer(
+    playbackReducer(
+      initialPlaybackState,
+      playbackActions.playFrom({ tracks: ids.map(track), startIndex: index })
+    ),
+    playbackActions.playSucceeded({ trackId: ids[index], index })
+  )
+
+const pausedState = (ids: number[], index: number): PlaybackState =>
+  playbackReducer(
+    playingState(ids, index),
+    playbackActions.setPlayingState({ playing: false })
+  )
+
+const remoteFrom = (
+  state: PlaybackState,
+  seconds: number,
+  version: number
+) => ({
+  device_id: 'other-device',
+  device_name: 'iPhone',
+  device_type: 'ios' as const,
+  state: JSON.parse(JSON.stringify(toPlaybackSnapshot(state, seconds))),
+  version,
+  updated_at: '2026-12-02T00:00:00'
+})
+
+const setup = ({
+  playback = initialPlaybackState,
+  remote = null as ReturnType<typeof remoteFrom> | null,
+  enabled = true,
+  position = 0
+} = {}) => {
+  let state = { playback }
+  const storage: Record<string, string> = {}
+  const audioPlayer = {
+    getPosition: vi.fn(() => position),
+    stop: vi.fn()
+  }
+  const backend = {
+    getPlaybackState: vi.fn(async () => remote),
+    putPlaybackState: vi.fn(async (_args: any) => ({ ...remote, version: 1 }))
+  }
+  const context = {
+    getFeatureEnabled: vi.fn(async () => enabled),
+    audioPlayer,
+    audiusBackendInstance: backend,
+    audiusSdk: async () => ({}),
+    isNativeMobile: false,
+    isElectron: false,
+    localStorage: {
+      getItem: async (key: string) => storage[key] ?? null,
+      setItem: async (key: string, value: string) => {
+        storage[key] = value
+      }
+    }
+  }
+  const dispatched: any[] = []
+  const run = (saga: () => Generator<any, any, any>) =>
+    runSaga(
+      {
+        dispatch: (action: any) => {
+          dispatched.push(action)
+          state = { playback: playbackReducer(state.playback, action) }
+        },
+        getState: () => state,
+        context
+      },
+      saga
+    ).toPromise()
+  return {
+    run,
+    dispatched,
+    backend,
+    audioPlayer,
+    storage,
+    getPlayback: () => state.playback,
+    setPlayback: (playback: PlaybackState) => {
+      state = { playback }
+    }
+  }
+}
+
+beforeEach(() => {
+  resetPlaybackSyncState()
+  setPlaybackDeviceInfo({ type: 'web', name: 'Test browser' })
+  vi.useRealTimers()
+})
+
+describe('syncPlaybackStateFromServer', () => {
+  it('restores what another device was playing, cued up and paused', async () => {
+    const remote = remoteFrom(playingState([10, 20, 30], 1), 64, 5)
+    const t = setup({ remote })
+    await t.run(syncPlaybackStateFromServer)
+
+    const playback = t.getPlayback()
+    expect(playback.queue.map((q) => q.trackId)).toEqual([10, 20, 30])
+    expect(playback.index).toBe(1)
+    expect(playback.playing).toBe(false)
+    expect(playback.resume).toEqual({ trackId: 20, seconds: 64 })
+  })
+
+  it('does nothing when the flag is off', async () => {
+    const t = setup({
+      remote: remoteFrom(playingState([10], 0), 1, 5),
+      enabled: false
+    })
+    await t.run(syncPlaybackStateFromServer)
+    expect(t.backend.getPlaybackState).not.toHaveBeenCalled()
+    expect(t.getPlayback()).toEqual(initialPlaybackState)
+  })
+
+  it('never interrupts local playback', async () => {
+    const local = playingState([1, 2], 0)
+    const t = setup({
+      playback: local,
+      remote: remoteFrom(playingState([10], 0), 1, 5)
+    })
+    await t.run(syncPlaybackStateFromServer)
+    expect(t.backend.getPlaybackState).not.toHaveBeenCalled()
+    expect(t.getPlayback()).toEqual(local)
+  })
+
+  it('backs off if the user hits play while the request is in flight', async () => {
+    const remote = remoteFrom(playingState([10], 0), 1, 5)
+    const t = setup({ remote })
+    const local = playingState([1, 2], 0)
+    t.backend.getPlaybackState.mockImplementation(async () => {
+      t.setPlayback(local)
+      return remote
+    })
+    await t.run(syncPlaybackStateFromServer)
+    expect(t.getPlayback()).toEqual(local)
+  })
+
+  it('replaces a paused local queue with a newer one from elsewhere and unloads the old track', async () => {
+    const t = setup({
+      playback: pausedState([1, 2], 0),
+      remote: remoteFrom(playingState([10, 20], 1), 12, 5)
+    })
+    await t.run(syncPlaybackStateFromServer)
+    expect(t.audioPlayer.stop).toHaveBeenCalled()
+    expect(t.getPlayback().resume).toEqual({ trackId: 20, seconds: 12 })
+  })
+
+  it('ignores a snapshot it cannot read', async () => {
+    const remote = {
+      ...remoteFrom(playingState([10], 0), 1, 5),
+      state: { v: 99 }
+    }
+    const t = setup({ remote })
+    await t.run(syncPlaybackStateFromServer)
+    expect(t.getPlayback()).toEqual(initialPlaybackState)
+  })
+
+  it('survives the server being unreachable', async () => {
+    const t = setup()
+    t.backend.getPlaybackState.mockRejectedValue(new Error('offline'))
+    await expect(t.run(syncPlaybackStateFromServer)).resolves.not.toThrow()
+    expect(t.getPlayback()).toEqual(initialPlaybackState)
+  })
+})
+
+describe('publishPlaybackState', () => {
+  it('publishes the current queue and position under a stable device id', async () => {
+    const t = setup({ playback: playingState([1, 2, 3], 2), position: 33.3 })
+    await t.run(publishPlaybackState)
+    await t.run(publishPlaybackState)
+
+    expect(t.backend.putPlaybackState).toHaveBeenCalledTimes(2)
+    const [first, second] = t.backend.putPlaybackState.mock.calls.map(
+      (c) => c[0]
+    )
+    expect(first.userId).toBe(1)
+    expect(first.deviceName).toBe('Test browser')
+    expect(first.deviceType).toBe('web')
+    expect(first.deviceId).toBeTruthy()
+    expect(second.deviceId).toBe(first.deviceId)
+    expect(fromPlaybackSnapshot(first.state)).toMatchObject({
+      index: 2,
+      seconds: 33.3
+    })
+  })
+
+  it('has nothing to publish with an empty queue', async () => {
+    const t = setup()
+    await t.run(publishPlaybackState)
+    expect(t.backend.putPlaybackState).not.toHaveBeenCalled()
+  })
+
+  it('does not echo back a snapshot it just restored', async () => {
+    const t = setup({ remote: remoteFrom(playingState([10, 20], 0), 9, 5) })
+    await t.run(syncPlaybackStateFromServer)
+    await t.run(publishPlaybackState)
+    expect(t.backend.putPlaybackState).not.toHaveBeenCalled()
+  })
+
+  it('does not re-apply its own write on the next focus', async () => {
+    vi.useFakeTimers()
+    const playback = pausedState([1, 2], 1)
+    const t = setup({ playback, position: 20 })
+    t.backend.putPlaybackState.mockResolvedValue({ version: 7 } as any)
+    await t.run(publishPlaybackState)
+
+    t.backend.getPlaybackState.mockResolvedValue({
+      ...remoteFrom(playback, 20, 7)
+    } as any)
+    vi.advanceTimersByTime(60_000)
+    await t.run(syncPlaybackStateFromServer)
+    expect(t.getPlayback()).toEqual(playback)
+  })
+})
+
+describe('describeUserAgent', () => {
+  it.each([
+    [
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      false,
+      { type: 'web', name: 'Chrome on macOS' }
+    ],
+    [
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+      false,
+      { type: 'web', name: 'Safari on macOS' }
+    ],
+    [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
+      false,
+      { type: 'web', name: 'Edge on Windows' }
+    ],
+    [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+      false,
+      { type: 'web', name: 'Safari on iOS' }
+    ],
+    [
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Audius/1.5.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36',
+      true,
+      { type: 'desktop', name: 'Audius for macOS' }
+    ],
+    ['', false, { type: 'web', name: 'Web browser' }]
+  ])('%s', (userAgent, isElectron, expected) => {
+    expect(describeUserAgent(userAgent, isElectron)).toEqual(expected)
+  })
+})
