@@ -57,4 +57,31 @@ describe('getNavigationStateFromDeeplinkPath', () => {
 
     expect(getLeafRouteName(state)).toBe('Collection')
   })
+
+  describe('without an account', () => {
+    const getLeaf = (path: string, canListenWithoutAccount?: boolean) =>
+      getLeafRouteName(
+        getNavigationStateFromDeeplinkPath({
+          path,
+          options: undefined,
+          hasAccount: false,
+          canListenWithoutAccount,
+          routeName: '/trending',
+          getStateFromPath: stubGetStateFromPath as any
+        })
+      )
+
+    test('sends content links to sign-up', () => {
+      expect(getLeaf('/trending')).toMatch(/^\/sign-on\?/)
+    })
+
+    test('opens content links directly when listening first', () => {
+      expect(getLeaf('/trending', true)).toBe('/trending')
+    })
+
+    test('still opens sign-up links when listening first', () => {
+      expect(getLeaf('/signup', true)).toMatch(/^\/sign-on\?.*screen=sign-up/)
+      expect(getLeaf('/signin', true)).toMatch(/^\/sign-on\?.*screen=sign-in/)
+    })
+  })
 })

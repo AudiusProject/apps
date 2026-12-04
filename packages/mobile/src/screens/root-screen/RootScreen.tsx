@@ -3,9 +3,13 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   useCurrentAccountUser,
   selectIsAccountComplete,
-  useAccountStatus
+  useAccountStatus,
+  useHasAccount,
+  useIsAccountLoaded
 } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
 import { MobileOS, Status } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import { chatActions, playbackActions } from '@audius/common/store'
 import { route } from '@audius/common/utils'
 import { PortalHost } from '@gorhom/portal'
@@ -90,8 +94,26 @@ export const RootScreen = () => {
     select: selectIsAccountComplete
   })
 
+  const hasAccount = useHasAccount()
+  const isAccountLoaded = useIsAccountLoaded()
+  const { isEnabled: isListenBeforeSignUpEnabled } = useFeatureFlag(
+    FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP
+  )
+
   const hasFinishedSignUp = useSelector(getStartedAndFinishedSignup)
-  const showHomeStack = hasCompleteAccount && hasFinishedSignUp
+  const isSignedIn = Boolean(hasCompleteAccount && hasFinishedSignUp)
+
+  const [startedWithoutAccount, setStartedWithoutAccount] = useState(false)
+  useEffect(() => {
+    if (isListenBeforeSignUpEnabled && isAccountLoaded && !hasAccount) {
+      setStartedWithoutAccount(true)
+    }
+  }, [isListenBeforeSignUpEnabled, isAccountLoaded, hasAccount])
+  const isListeningFirst =
+    isListenBeforeSignUpEnabled && (!hasAccount || startedWithoutAccount)
+
+  const showHomeStack = isSignedIn || isListeningFirst
+  const showSignOnStack = !isSignedIn
   const startedSignUp = useSelector(getStartedSignUpProcess)
   const welcomeModalShown = useSelector(getWelcomeModalShown)
   const isAndroid = Platform.OS === MobileOS.ANDROID
@@ -135,18 +157,18 @@ export const RootScreen = () => {
   }, [])
 
   useEffect(() => {
-    if (showHomeStack && startedSignUp && !welcomeModalShown) {
+    if (isSignedIn && startedSignUp && !welcomeModalShown) {
       openWelcomeDrawer()
       if (isAndroid && navigate) {
         navigate('HomeStack')
       }
     }
-    if (showHomeStack && routeOnCompletion && routeOnCompletion !== FEED_PAGE) {
+    if (isSignedIn && routeOnCompletion && routeOnCompletion !== FEED_PAGE) {
       linkTo(routeOnCompletion)
     }
   }, [
     openWelcomeDrawer,
-    showHomeStack,
+    isSignedIn,
     startedSignUp,
     welcomeModalShown,
     navigate,
@@ -178,13 +200,19 @@ export const RootScreen = () => {
             component={AppDrawerScreen}
             options={isAndroid ? { animation: 'none' } : undefined}
           />
-        ) : (
-          <Stack.Screen name='SignOnStack'>
+        ) : null}
+        {showSignOnStack ? (
+          <Stack.Screen
+            name='SignOnStack'
+            options={
+              isListeningFirst ? { presentation: 'fullScreenModal' } : undefined
+            }
+          >
             {() => (
               <SignOnStack isSplashScreenDismissed={isSplashScreenDismissed} />
             )}
           </Stack.Screen>
-        )}
+        ) : null}
         <Stack.Screen
           name='ResetPassword'
           getComponent={() => ResetPasswordModalScreen}
