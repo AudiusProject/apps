@@ -18,6 +18,11 @@ import {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+const MIN_HEADER_TOP_INSET = 12
+
+export const useHeaderTopInset = () =>
+  Math.max(useSafeAreaInsets().top, MIN_HEADER_TOP_INSET)
+
 type GlassChromeContextValue = {
   headerHeight: number
   subHeaderHeight: number
@@ -52,16 +57,16 @@ const GlassChromeContext = createContext<GlassChromeContextValue | undefined>(
 )
 
 export const GlassChromeProvider = (props: { children: ReactNode }) => {
-  const insets = useSafeAreaInsets()
+  const topInset = useHeaderTopInset()
 
   const [headerHeight, setHeaderHeightState] = useState(
-    () => insets.top + ESTIMATED_HEADER_ROW_HEIGHT
+    () => topInset + ESTIMATED_HEADER_ROW_HEIGHT
   )
   const [subHeaderHeight, setSubHeaderHeightState] = useState(0)
   const scrollY = useSharedValue(0)
   const hidden = useSharedValue(0)
   const directionAnchorY = useSharedValue(0)
-  const headerRowHeight = headerHeight - insets.top
+  const headerRowHeight = headerHeight - topInset
 
   useAnimatedReaction(
     () => scrollY.value,
@@ -157,16 +162,16 @@ export const useHeaderScrollOffset = () => {
 export const useCompactTitleProgress = () => {
   const scrollY = useGlassScrollY()
   const { headerHeight } = useGlassChrome()
-  const insets = useSafeAreaInsets()
-  const end = headerHeight - insets.top
+  const topInset = useHeaderTopInset()
+  const end = headerHeight - topInset
   return useDerivedValue(() => compactFadeProgress(scrollY.value, end))
 }
 
 export const useCompactControlsProgress = () => {
   const scrollY = useGlassScrollY()
   const { headerHeight, subHeaderHeight } = useGlassChrome()
-  const insets = useSafeAreaInsets()
-  const end = headerHeight - insets.top + subHeaderHeight
+  const topInset = useHeaderTopInset()
+  const end = headerHeight - topInset + subHeaderHeight
   return useDerivedValue(() => compactFadeProgress(scrollY.value, end))
 }
 
