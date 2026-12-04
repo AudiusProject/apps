@@ -24,12 +24,8 @@ const FoldLayoutContext = createContext<FoldLayout>({
 export const FoldLayoutProvider = ({ children }: { children: ReactNode }) => {
   const { width, height } = useWindowDimensions()
   const hinge = useHinge()
-  const isWide = width >= WIDE_LAYOUT_MIN_WIDTH
-  const isBook =
-    isWide &&
-    width > height &&
-    hinge.available &&
-    hinge.status === 'partiallyOpen'
+  const isWide = width >= WIDE_LAYOUT_MIN_WIDTH && width > height
+  const isBook = isWide && hinge.available && hinge.status === 'partiallyOpen'
 
   const value = useMemo(
     () => ({

@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DrawerContentComponentProps } from '@react-navigation/drawer'
 import { createDrawerNavigator } from '@react-navigation/drawer'
 import { useNavigation } from '@react-navigation/native'
-import { Platform, View, StyleSheet } from 'react-native'
+import { Platform, View, StyleSheet, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { IconAudiusLogoHorizontal } from '@audius/harmony-native'
@@ -17,6 +17,8 @@ import { AppDrawerContextProvider } from './AppDrawerContext'
 import { LeftNavDrawer } from './left-nav-drawer'
 
 const DRAWER_SWIPE_EDGE_WIDTH = 40
+const DRAWER_WIDTH_RATIO = 0.75
+const DRAWER_MAX_WIDTH = 340
 const ISLAND_LOGO_TOP = 14
 const ISLAND_LOGO_HEIGHT = 25
 
@@ -57,6 +59,11 @@ export const AppDrawerScreen = memo(() => {
   const [isAtStackRoot, setIsAtStackRootState] = useState(true)
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
   const insets = useSafeAreaInsets()
+  const { width: windowWidth } = useWindowDimensions()
+  const drawerWidth = Math.min(
+    Math.round(windowWidth * DRAWER_WIDTH_RATIO),
+    DRAWER_MAX_WIDTH
+  )
   const showIslandLogo =
     Platform.OS === 'ios' && insets.top >= ISLAND_LOGO_TOP + ISLAND_LOGO_HEIGHT
   const drawerHelpersRef = useRef<
@@ -72,11 +79,11 @@ export const AppDrawerScreen = memo(() => {
       headerShown: false,
       swipeEdgeWidth: DRAWER_SWIPE_EDGE_WIDTH,
       drawerType: 'slide' as const,
-      drawerStyle: { width: '75%' as const },
+      drawerStyle: { width: drawerWidth },
       swipeEnabled:
         isAtStackRoot && !gesturesDisabled && !isNowPlayingDrawerOpen
     }),
-    [isAtStackRoot, gesturesDisabled, isNowPlayingDrawerOpen]
+    [isAtStackRoot, gesturesDisabled, isNowPlayingDrawerOpen, drawerWidth]
   )
 
   useEffect(() => {

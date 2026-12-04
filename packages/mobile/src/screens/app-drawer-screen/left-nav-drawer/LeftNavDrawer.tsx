@@ -1,5 +1,7 @@
 import { useHasAccount } from '@audius/common/api'
 import type { DrawerContentComponentProps } from '@react-navigation/drawer'
+import { ScrollView } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
   Flex,
@@ -43,9 +45,19 @@ export const LeftNavDrawer = (props: AccountDrawerProps) => {
 
 const WrappedLeftNavDrawer = () => {
   const { spacing } = useTheme()
+  const insets = useSafeAreaInsets()
 
   return (
-    <Flex h='100%' pv='unit16' justifyContent='space-between'>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: 'space-between',
+        gap: spacing.xl,
+        paddingTop: Math.max(insets.top, spacing.l) + spacing.xs,
+        paddingBottom: Math.max(insets.bottom, spacing.l) + spacing.l
+      }}
+    >
       <Flex>
         <AccountDetails />
         <VanityMetrics />
@@ -66,6 +78,6 @@ const WrappedLeftNavDrawer = () => {
           width={spacing['5xl']}
         />
       </Flex>
-    </Flex>
+    </ScrollView>
   )
 }
