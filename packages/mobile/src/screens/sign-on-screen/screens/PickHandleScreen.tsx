@@ -14,6 +14,7 @@ import { ScrollView } from 'app/components/core'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { HandleField } from '../components/HandleField'
+import { HandleSuggestion } from '../components/HandleSuggestion'
 import { Heading, Page, PageFooter } from '../components/layout'
 import { useFastReferral } from '../hooks/useFastReferral'
 import type { SignOnScreenParamList } from '../types'
@@ -36,12 +37,13 @@ export const PickHandleScreen = () => {
 
   const queryContext = useQueryContext()
   const queryClient = useQueryClient()
-  const validationSchema = useMemo(
-    () =>
-      toFormikValidationSchema(
-        pickHandleSchema({ queryContext, queryClient, restrictedHandles })
-      ),
+  const handleSchema = useMemo(
+    () => pickHandleSchema({ queryContext, queryClient, restrictedHandles }),
     [queryContext, queryClient]
+  )
+  const validationSchema = useMemo(
+    () => toFormikValidationSchema(handleSchema),
+    [handleSchema]
   )
 
   const handleSubmit = useCallback(
@@ -71,6 +73,7 @@ export const PickHandleScreen = () => {
               description={pickHandlePageMessages.description}
             />
             <HandleField />
+            <HandleSuggestion schema={handleSchema} />
           </Flex>
         </ScrollView>
         <PageFooter />
