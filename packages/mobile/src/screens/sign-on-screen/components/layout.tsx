@@ -1,69 +1,77 @@
 import type { ReactNode } from 'react'
 import React, { useMemo } from 'react'
 
-import { css } from '@emotion/native'
+import { useHeaderHeight } from '@react-navigation/elements'
 import { useFormikContext } from 'formik'
-import { useWindowDimensions, View } from 'react-native'
+import type { ScrollViewProps } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import type {
-  FlexProps,
-  BoxProps,
-  PaperProps,
-  ButtonProps
-} from '@audius/harmony-native'
-import {
-  Button,
-  Divider,
-  Flex,
-  Paper,
-  Text,
-  spacing,
-  useTheme
-} from '@audius/harmony-native'
-import { KeyboardAvoidingView } from 'app/components/core'
+import type { FlexProps, BoxProps, ButtonProps } from '@audius/harmony-native'
+import { Button, Flex, Text, spacing } from '@audius/harmony-native'
+import { KeyboardAvoidingView, ScrollView } from 'app/components/core'
+
+import { useFastReferral } from '../hooks/useFastReferral'
+
+import { GlassCard } from './glass/GlassCard'
+import { SignOnBackdrop } from './glass/SignOnBackdrop'
+import { StepProgress } from './glass/StepProgress'
+
+export { GlassCard } from './glass/GlassCard'
+export { SignOnBackdrop } from './glass/SignOnBackdrop'
 
 const messages = {
   continue: 'Continue'
 }
+
+export const gutterSize = 'l'
+
+/** Approximate height of the floating glass footer, used to pad scroll content. */
+export const FOOTER_CLEARANCE = 48 + spacing.l * 2 + spacing.xl + spacing.l
 
 type PageProps = FlexProps & {
   centered?: boolean
   noGutter?: boolean
 }
 
-export const gutterSize = 'l'
-
+/**
+ * Full-bleed sign-up page: aurora backdrop, content laid out below the
+ * transparent navigation header.
+ */
 export const Page = (props: PageProps) => {
   const { children, style, noGutter, ...other } = props
-
-  const layoutProps: FlexProps = {
-    direction: 'column',
-    flex: 1,
-    gap: '2xl',
-    ph: noGutter ? undefined : gutterSize,
-    pv: 'xl',
-    backgroundColor: 'white'
-  }
+  const headerHeight = useHeaderHeight()
 
   return (
-    <>
-      <Divider />
-      {/* // 1 zIndex is to appear below */}
+    <View style={styles.page}>
+      <SignOnBackdrop />
       <Flex
-        {...layoutProps}
-        style={[
-          css({
-            zIndex: 1,
-            paddingBottom: 48 + spacing.l * 2 + spacing.xl
-          }),
-          style
-        ]}
+        direction='column'
+        flex={1}
+        gap='2xl'
+        ph={noGutter ? undefined : gutterSize}
+        style={[{ paddingTop: headerHeight + spacing.m }, style]}
         {...other}
       >
         {children}
       </Flex>
-    </>
+    </View>
+  )
+}
+
+/** Scroll container for pages with a floating footer. */
+export const PageScrollView = (props: ScrollViewProps) => {
+  const { contentContainerStyle, ...other } = props
+  return (
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps='handled'
+      contentContainerStyle={[
+        { paddingBottom: FOOTER_CLEARANCE, paddingTop: spacing.xs },
+        contentContainerStyle
+      ]}
+      {...other}
+    />
   )
 }
 
@@ -74,76 +82,54 @@ type PageFooterProps = {
   centered?: boolean
   avoidKeyboard?: boolean
   requireDirty?: boolean
-} & Omit<PaperProps & BoxProps, 'prefix'>
+  /** @deprecated retained for API compatibility; the glass footer has no shadow variants */
+  shadow?: string
+} & Omit<BoxProps, 'prefix'>
 
+/**
+ * Floating Liquid Glass panel pinned to the bottom of the screen holding the
+ * primary call to action.
+ */
 export const PageFooter = (props: PageFooterProps) => {
   const {
     prefix,
     postfix,
     buttonProps,
     avoidKeyboard,
-    requireDirty = true,
-    ...other
+    requireDirty = true
   } = props
   const insets = useSafeAreaInsets()
-  const { width: windowWidth } = useWindowDimensions()
-  const { spacing } = useTheme()
   const { handleSubmit, dirty, isValid } = useFormikContext() ?? {}
 
-  const KeyboardAvoidContainer = useMemo(() => {
-    if (avoidKeyboard) {
-      try {
-        return KeyboardAvoidingView
-      } catch (error) {
-        console.warn(
-          'KeyboardAvoidingView not available, falling back to View:',
-          error
-        )
-        return View
-      }
-    }
-    return View
-  }, [avoidKeyboard])
+  const KeyboardAvoidContainer = useMemo(
+    () => (avoidKeyboard ? KeyboardAvoidingView : View),
+    [avoidKeyboard]
+  )
 
   return (
-    <Flex
-      gap='xl'
-      w={windowWidth}
-      style={css({
-        position: 'absolute',
-        bottom: insets.bottom === 0 ? spacing.l : 0,
-        left: 0
-      })}
+    <View
+      pointerEvents='box-none'
+      style={[
+        styles.footer,
+        { bottom: Math.max(insets.bottom, spacing.l) - spacing.xs }
+      ]}
     >
       <KeyboardAvoidContainer keyboardShowingOffset={spacing.unit5}>
-        <Paper
-          p='l'
-          justifyContent='center'
-          gap='l'
-          alignItems='center'
-          direction='column'
-          shadow='midInverted'
-          style={css({
-            borderRadius: 0,
-            paddingBottom: insets.bottom
-          })}
-          {...other}
-        >
-          {/* Prefixes float above the shadowed paper container  */}
+        <GlassCard strong radius={32} contentStyle={styles.footerContent}>
           {prefix}
           <Button
             fullWidth
+            rounded
             disabled={requireDirty ? !dirty || !isValid : !isValid}
             onPress={() => handleSubmit?.()}
             {...buttonProps}
           >
             {messages.continue}
           </Button>
-          {/* postfixes live insde the paper */}
           {postfix}
-        </Paper>
+        </GlassCard>
       </KeyboardAvoidContainer>
-    </Flex>
+    </View>
   )
 }
 
@@ -153,24 +139,54 @@ type HeadingProps = {
   heading: any
   description?: any
   centered?: boolean
+  /** 1-indexed step within the sign-up flow; renders a progress indicator. */
+  step?: number
+  totalSteps?: number
 } & Omit<FlexProps & BoxProps, 'prefix'>
 
 export const Heading = (props: HeadingProps) => {
-  const { prefix, heading, description, postfix, centered, ...other } = props
+  const {
+    prefix,
+    heading,
+    description,
+    postfix,
+    centered,
+    step,
+    totalSteps,
+    ...other
+  } = props
+  // Fast-referral sign ups skip genre + artist selection.
+  const isFastReferral = useFastReferral()
+  const total = totalSteps ?? (isFastReferral ? 3 : 5)
 
   return (
     <Flex
-      gap='s'
+      gap='m'
       direction='column'
-      alignItems={centered ? 'center' : undefined}
+      alignItems={centered ? 'center' : 'stretch'}
       {...other}
     >
+      {step ? (
+        <Flex pb='s'>
+          <StepProgress step={step} total={total} />
+        </Flex>
+      ) : null}
       {prefix}
-      <Text variant='heading' color='heading' size='m' textAlign='center'>
+      <Text
+        variant='heading'
+        color='heading'
+        size='l'
+        textAlign={centered ? 'center' : 'left'}
+      >
         {heading}
       </Text>
       {description ? (
-        <Text size='l' variant='body'>
+        <Text
+          size='l'
+          variant='body'
+          color='subdued'
+          textAlign={centered ? 'center' : 'left'}
+        >
           {description}
         </Text>
       ) : undefined}
@@ -189,12 +205,49 @@ export const ReadOnlyField = (props: ReadOnlyFieldProps) => {
 
   return (
     <Flex gap='xs'>
-      <Text variant='label' size='xs'>
+      <Text variant='label' size='xs' color='subdued'>
         {label}
       </Text>
-      <Text variant='body' size='m'>
+      <Text variant='body' size='l' strength='strong'>
         {value}
       </Text>
     </Flex>
   )
 }
+
+type FormCardProps = {
+  children?: ReactNode
+  /** Remove inner padding, e.g. when the card starts with a full-bleed image. */
+  flush?: boolean
+}
+
+/** Frosted glass card that groups a screen's form fields. */
+export const FormCard = (props: FormCardProps) => {
+  const { children, flush } = props
+  return (
+    <GlassCard strong contentStyle={flush ? undefined : styles.formCard}>
+      {children}
+    </GlassCard>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    zIndex: 1
+  },
+  footer: {
+    position: 'absolute',
+    left: spacing.m,
+    right: spacing.m
+  },
+  footerContent: {
+    padding: spacing.m,
+    gap: spacing.m,
+    alignItems: 'center'
+  },
+  formCard: {
+    padding: spacing.l,
+    gap: spacing.l
+  }
+})

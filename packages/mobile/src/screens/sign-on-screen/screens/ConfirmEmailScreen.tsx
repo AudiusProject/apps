@@ -21,7 +21,7 @@ import { Text, TextLink } from '@audius/harmony-native'
 import { HarmonyTextField } from 'app/components/fields'
 import { useToast } from 'app/hooks/useToast'
 
-import { Heading, Page, PageFooter } from '../components/layout'
+import { FormCard, Heading, Page, PageFooter } from '../components/layout'
 import { useTrackScreen } from '../utils/useTrackScreen'
 
 const initialValues = {
@@ -65,12 +65,13 @@ export const ConfirmEmailScreen = () => {
           heading={isGuest ? messages.finishSigningUp : messages.title}
           description={messages.description}
         />
-        <VerificationCodeField />
-        <Text variant='body'>
-          {messages.noEmailNotice} <ResendCodeLink />
-        </Text>
+        <FormCard>
+          <VerificationCodeField />
+          <Text variant='body' color='subdued'>
+            {messages.noEmailNotice} <ResendCodeLink />
+          </Text>
+        </FormCard>
         <PageFooter
-          shadow='flat'
           buttonProps={{ isLoading: isSubmitting, disabled: isSubmitting }}
           avoidKeyboard
         />

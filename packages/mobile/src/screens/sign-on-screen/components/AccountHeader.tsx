@@ -9,7 +9,7 @@ import {
 import type { ImageFieldValue } from '@audius/web/src/pages/sign-up-page/components/ImageField'
 import { css } from '@emotion/native'
 import { isEmpty } from 'lodash'
-import { Pressable, useWindowDimensions } from 'react-native'
+import { Pressable, StyleSheet, useWindowDimensions } from 'react-native'
 import type { ImageSourcePropType } from 'react-native'
 import { useSelector } from 'react-redux'
 
@@ -22,6 +22,7 @@ import {
   IconCamera,
   IconImage,
   IconVerified,
+  LinearGradient,
   Text,
   useTheme
 } from '@audius/harmony-native'
@@ -123,6 +124,17 @@ const CoverPhoto = (props: CoverPhotoProps) => {
       coverPhoto={coverPhoto}
       topCornerRadius={onSelectCoverPhoto ? 'm' : undefined}
     >
+      {isEmpty(coverPhoto) && isEmpty(profilePicture) ? (
+        // Until the user picks a photo, show a soft brand gradient instead of
+        // an empty slab so the header sits comfortably on the glass card.
+        <LinearGradient
+          colors={['#7F6AD6', '#A74CFF', '#E35BB5']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents='none'
+        />
+      ) : null}
       {onSelectCoverPhoto ? (
         <Pressable
           hitSlop={{

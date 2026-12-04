@@ -11,7 +11,7 @@ export const HandleField = (props: Partial<HarmonyTextFieldProps>) => {
   const { name = 'handle', ...other } = props
   const [{ value: handle }, { error }] = useField(name)
 
-  const { isValid } = useFormikContext()
+  const { isValid, submitForm } = useFormikContext()
 
   const { isWaitingForValidation, handleChange } = useIsWaitingForValidation()
 
@@ -38,6 +38,8 @@ export const HandleField = (props: Partial<HarmonyTextFieldProps>) => {
       IconProps={{ size: 'l', color: 'default' }}
       autoCapitalize='none'
       autoComplete='off'
+      returnKeyType='done'
+      onSubmitEditing={() => submitForm()}
       onChange={() => {
         handleChange()
       }}

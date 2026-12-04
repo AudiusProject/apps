@@ -5,7 +5,8 @@ import { css } from '@emotion/native'
 import type {
   NativeSyntheticEvent,
   TextInputChangeEventData,
-  TextInputFocusEventData
+  TextInputFocusEventData,
+  ViewStyle
 } from 'react-native'
 import {
   Platform,
@@ -14,7 +15,6 @@ import {
   TextInput as RNTextInput
 } from 'react-native'
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler'
-import InsetShadow from 'react-native-inset-shadow'
 import Animated, {
   FadeIn,
   FadeOut,
@@ -39,12 +39,53 @@ import { TextInputAccessoryView } from './TextInputAccessoryView'
 import { TextInputSize, type TextInputProps } from './types'
 
 const inputAccessoryViewID = 'harmonyInputAccessoryView'
+
+/** Keyboards with no return key, so they can't be dismissed from the keyboard. */
+const KEYBOARDS_WITHOUT_RETURN = new Set([
+  'number-pad',
+  'phone-pad',
+  'decimal-pad',
+  'numeric'
+])
 const AnimatedText = Animated.createAnimatedComponent(Text)
+
 const AnimatedFlex = Animated.createAnimatedComponent(Flex)
 
 export type TextInputRef = RNTextInput
 export type TextInputChangeEvent =
   NativeSyntheticEvent<TextInputChangeEventData>
+
+const FIELD_RADIUS = 16
+
+type FieldShellProps = {
+  glowColor: string
+  glowStyle: ReturnType<typeof useAnimatedStyle>
+  containerStyle: ViewStyle
+  children: ReactNode
+}
+
+/**
+ * Outer frame of the field. Carries the soft colored halo shown while the
+ * input is focused (it must not clip, or the halo would be cut off).
+ */
+const FieldShell = (props: FieldShellProps) => {
+  const { glowColor, glowStyle, containerStyle, children } = props
+  return (
+    <Animated.View
+      style={[
+        containerStyle,
+        {
+          shadowColor: glowColor,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 0 }
+        },
+        glowStyle
+      ]}
+    >
+      {children}
+    </Animated.View>
+  )
+}
 
 export const TextInput = forwardRef(
   (props: TextInputProps, ref: Ref<TextInputRef>) => {
@@ -82,6 +123,13 @@ export const TextInput = forwardRef(
       TextInputComponent = RNTextInput,
       ...other
     } = props
+    // The "Done" accessory bar is only needed when the keyboard itself can't
+    // be dismissed: number pads (no return key) and multiline fields (return
+    // inserts a newline). Everywhere else the return key handles it, and
+    // callers can set returnKeyType ('next' / 'done') for flow.
+    const needsAccessoryBar =
+      Boolean(other.multiline) ||
+      KEYBOARDS_WITHOUT_RETURN.has(other.keyboardType ?? '')
 
     const [value, setValueState] = useControlled({
       componentName: 'TextInput',
@@ -92,8 +140,16 @@ export const TextInput = forwardRef(
 
     const innerInputRef = useRef<RNTextInput>(null)
 
-    const { typography, color, motion, cornerRadius, type, spacing } =
-      useTheme()
+    const { typography, color, motion, type, spacing } = useTheme()
+    const isDarkTheme = type !== 'default-light' && type !== 'classic-light'
+    // Translucent fill + tinted hairline: reads as a field on plain surfaces
+    // and lets frosted/glass surfaces show through.
+    const restingBorderColor = isDarkTheme
+      ? 'rgba(255,255,255,0.16)'
+      : 'rgba(127,106,214,0.24)'
+    const fieldFill = isDarkTheme
+      ? 'rgba(255,255,255,0.07)'
+      : 'rgba(255,255,255,0.62)'
 
     let endAdornment: null | ReactNode
     if (EndIcon != null) {
@@ -218,10 +274,15 @@ export const TextInput = forwardRef(
           interpolateColor(
             focused.value,
             [0, 1],
-            [color.border.default, color.secondary.s400]
+            [restingBorderColor, color.secondary.s400]
           )
       }
-    }, [statusColor, _isFocused, type])
+    }, [statusColor, _isFocused, type, restingBorderColor])
+
+    // Fields light up with a soft colored halo while focused.
+    const animatedGlowStyle = useAnimatedStyle(() => ({
+      shadowOpacity: interpolate(focused.value, [0, 1], [0, 0.45])
+    }))
 
     const animatedLabelStyle = useAnimatedStyle(() => ({
       fontSize: hasValue
@@ -253,7 +314,9 @@ export const TextInput = forwardRef(
           pointerEvents={disabled || _disablePointerEvents ? 'none' : undefined}
         >
           <GestureDetector gesture={tap}>
-            <InsetShadow
+            <FieldShell
+              glowColor={color.secondary.s400}
+              glowStyle={animatedGlowStyle}
               containerStyle={StyleSheet.flatten([
                 css({
                   width: '100%',
@@ -262,14 +325,10 @@ export const TextInput = forwardRef(
                     : isSmall
                       ? spacing['3xl']
                       : spacing['4xl'],
-                  borderRadius: cornerRadius.s
+                  borderRadius: FIELD_RADIUS
                 }),
                 inputStyle
               ])}
-              shadowOpacity={0.05}
-              shadowColor='#000000'
-              shadowRadius={4}
-              elevation={2}
             >
               <AnimatedFlex
                 h='100%'
@@ -281,7 +340,12 @@ export const TextInput = forwardRef(
                 backgroundColor='surface1'
                 ph={isExtraSmall ? 's' : isSmall ? 'm' : 'l'}
                 gap={isExtraSmall || isSmall ? 's' : 'm'}
-                style={[animatedRootStyles, innerContainerStyle, inputStyle]}
+                style={[
+                  { borderRadius: FIELD_RADIUS, backgroundColor: fieldFill },
+                  animatedRootStyles,
+                  innerContainerStyle,
+                  inputStyle
+                ]}
               >
                 {StartIcon ? (
                   <StartIcon
@@ -372,7 +436,9 @@ export const TextInput = forwardRef(
                       onFocus={onFocus}
                       onBlur={onBlur}
                       selectionColor={color.secondary.secondary}
-                      inputAccessoryViewID={inputAccessoryViewID}
+                      inputAccessoryViewID={
+                        needsAccessoryBar ? inputAccessoryViewID : undefined
+                      }
                       {...other}
                     />
                     {endAdornmentText && shouldShowAdornments ? (
@@ -384,7 +450,7 @@ export const TextInput = forwardRef(
                 </Flex>
                 {endAdornment}
               </AnimatedFlex>
-            </InsetShadow>
+            </FieldShell>
           </GestureDetector>
         </Pressable>
         {helperText ? (
@@ -398,7 +464,9 @@ export const TextInput = forwardRef(
             {helperText}
           </AnimatedText>
         ) : null}
-        <TextInputAccessoryView nativeID={inputAccessoryViewID} />
+        {needsAccessoryBar ? (
+          <TextInputAccessoryView nativeID={inputAccessoryViewID} />
+        ) : null}
       </Flex>
     )
   }

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-import { css } from '@emotion/native'
 import type { RouteProp } from '@react-navigation/native'
 import { useRoute } from '@react-navigation/native'
 import {
@@ -8,13 +7,25 @@ import {
   updateRouteOnCompletion,
   setValueField
 } from 'common/store/pages/signon/actions'
-import { useColorScheme } from 'react-native'
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useColorScheme,
+  View
+} from 'react-native'
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  LinearTransition
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
-  Divider,
-  Flex,
   IconAudiusLogoHorizontalNew,
+  spacing,
   Text,
   TextLink,
   ThemeProvider as HarmonyThemeProvider
@@ -22,6 +33,8 @@ import {
 import type { NonLinkProps } from 'app/harmony-native/components/TextLink/types'
 import { dispatch } from 'app/store'
 
+import { GlassCard } from '../components/glass/GlassCard'
+import { SignOnBackdrop } from '../components/glass/SignOnBackdrop'
 import type { SignOnScreenParamList } from '../types'
 
 import { CreateEmailScreen } from './CreateEmailScreen'
@@ -30,25 +43,20 @@ import type { SignOnScreenType } from './types'
 
 const messages = {
   newToAudius: 'New to Audius?',
-  createAccount: 'Create an Account'
+  createAccount: 'Create an Account',
+  tagline: 'Discover, stream, and share music from independent artists.'
 }
 
 const CreateAccountLink = (props: NonLinkProps) => {
   const { onPress } = props
 
   return (
-    <Flex
-      alignItems='center'
-      justifyContent='flex-end'
-      style={css({ flexGrow: 1 })}
-    >
-      <Text variant='title' strength='weak' textAlign='center' color='subdued'>
-        {messages.newToAudius}{' '}
-        <TextLink showUnderline onPress={onPress}>
-          {messages.createAccount}
-        </TextLink>
-      </Text>
-    </Flex>
+    <Text variant='body' size='l' textAlign='center' color='subdued'>
+      {messages.newToAudius}{' '}
+      <TextLink variant='visible' onPress={onPress}>
+        {messages.createAccount}
+      </TextLink>
+    </Text>
   )
 }
 
@@ -93,34 +101,81 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
 
   return (
     <HarmonyThemeProvider themeName={signOnThemeName}>
-      <Flex
-        flex={1}
-        h='100%'
-        backgroundColor='surface1'
-        style={css({ paddingTop: insets.top })}
-      >
-        <Divider />
-        <Flex
-          flex={1}
-          alignItems='stretch'
-          style={css({ gap: 48, paddingHorizontal: 16, paddingVertical: 80 })}
+      <View style={styles.root}>
+        <SignOnBackdrop />
+        <KeyboardAvoidingView
+          style={styles.root}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <IconAudiusLogoHorizontalNew
-            style={css({ alignSelf: 'center' })}
-            height={48}
-            width={236}
-            color='default'
-          />
-          {screen === 'sign-up' ? (
-            <CreateEmailScreen onChangeScreen={setScreen} />
-          ) : (
-            <SignInScreen />
-          )}
-          {screen === 'sign-in' ? (
-            <CreateAccountLink onPress={() => setScreen('sign-up')} />
-          ) : null}
-        </Flex>
-      </Flex>
+          <ScrollView
+            style={styles.root}
+            contentContainerStyle={[
+              styles.content,
+              {
+                paddingTop: insets.top + spacing.unit10,
+                paddingBottom: insets.bottom + spacing.xl
+              }
+            ]}
+            keyboardShouldPersistTaps='handled'
+            showsVerticalScrollIndicator={false}
+          >
+            <Animated.View entering={FadeIn.duration(500)} style={styles.brand}>
+              <IconAudiusLogoHorizontalNew
+                height={44}
+                width={216}
+                color='default'
+              />
+              <Text variant='body' size='l' color='subdued' textAlign='center'>
+                {messages.tagline}
+              </Text>
+            </Animated.View>
+            <Animated.View layout={LinearTransition.springify().damping(20)}>
+              <GlassCard strong contentStyle={styles.card}>
+                <Animated.View
+                  key={screen}
+                  entering={FadeInDown.springify().damping(18)}
+                  exiting={FadeOut.duration(120)}
+                  style={styles.form}
+                >
+                  {screen === 'sign-up' ? (
+                    <CreateEmailScreen onChangeScreen={setScreen} />
+                  ) : (
+                    <SignInScreen />
+                  )}
+                </Animated.View>
+              </GlassCard>
+            </Animated.View>
+            {screen === 'sign-in' ? (
+              <Animated.View entering={FadeIn.delay(150)}>
+                <CreateAccountLink onPress={() => setScreen('sign-up')} />
+              </Animated.View>
+            ) : null}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
     </HarmonyThemeProvider>
   )
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1
+  },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.l,
+    gap: spacing.unit10
+  },
+  brand: {
+    alignItems: 'center',
+    gap: spacing.m,
+    paddingHorizontal: spacing.l
+  },
+  card: {
+    padding: spacing.xl
+  },
+  form: {
+    gap: spacing.xl
+  }
+})

@@ -6,19 +6,24 @@ import type { GENRES } from '@audius/common/utils'
 import type { Genre as SDKGenre } from '@audius/sdk'
 import { setField, setFinishedPhase1 } from 'common/store/pages/signon/actions'
 import { Formik, useField } from 'formik'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { useDispatch } from 'react-redux'
 import { useEffectOnce } from 'react-use'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
-import { Box, Flex, Paper, SelectablePill } from '@audius/harmony-native'
+import { Flex, SelectablePill } from '@audius/harmony-native'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { make, track } from 'app/services/analytics'
 import { EventNames } from 'app/types/analytics'
 
-import { ReadOnlyAccountHeader } from '../components/AccountHeader'
 import { SkipButton } from '../components/SkipButton'
-import { Heading, PageFooter, gutterSize } from '../components/layout'
+import {
+  FormCard,
+  Heading,
+  Page,
+  PageFooter,
+  PageScrollView
+} from '../components/layout'
 import type { SignOnScreenParamList } from '../types'
 import { useTrackScreen } from '../utils/useTrackScreen'
 
@@ -81,8 +86,6 @@ const SelectGenresFieldArray = () => {
           />
         ))}
       </Flex>
-      {/* TODO improved sticky footer and header */}
-      <Box h={80} />
     </View>
   )
 }
@@ -112,24 +115,28 @@ export const SelectGenresScreen = () => {
       validateOnChange
       validationSchema={toFormikValidationSchema(selectGenresSchema)}
     >
-      <Flex flex={1}>
-        <ScrollView testID='genreScrollView'>
-          <Paper flex={1} gap='2xl' pb='2xl'>
-            <ReadOnlyAccountHeader />
-            <Flex ph={gutterSize} gap='2xl' flex={1}>
-              <Heading
-                heading={selectGenresPageMessages.header}
-                description={selectGenresPageMessages.description}
-              />
+      <Page>
+        <PageScrollView
+          testID='genreScrollView'
+          // Leave room for the taller footer (Continue + Skip)
+          contentContainerStyle={{ paddingBottom: 200 }}
+        >
+          <Flex gap='2xl'>
+            <Heading
+              step={4}
+              heading={selectGenresPageMessages.header}
+              description={selectGenresPageMessages.description}
+            />
+            <FormCard>
               <SelectGenresFieldArray />
-            </Flex>
-          </Paper>
-        </ScrollView>
+            </FormCard>
+          </Flex>
+        </PageScrollView>
         <PageFooter
           buttonProps={{ disabled: false }}
           postfix={<SkipButton />}
         />
-      </Flex>
+      </Page>
     </Formik>
   )
 }

@@ -9,6 +9,10 @@ const messages = {
   done: 'Done'
 }
 
+/**
+ * iOS keyboard accessory: a small floating frosted "Done" pill rather than a
+ * full-width toolbar.
+ */
 export const TextInputAccessoryView = (props: InputAccessoryViewProps) => {
   const { type, spacing } = useTheme()
 
@@ -16,38 +20,50 @@ export const TextInputAccessoryView = (props: InputAccessoryViewProps) => {
     return null
   }
 
+  const isDark = type !== 'default-light' && type !== 'classic-light'
+
   return (
     <InputAccessoryView {...props}>
       <View
         style={css({
-          position: 'relative',
           flexDirection: 'row',
           justifyContent: 'flex-end',
-          alignItems: 'center',
-          width: '100%'
+          paddingHorizontal: spacing.m,
+          paddingBottom: spacing.s
         })}
       >
-        <BlurView
-          blurType={type === 'day' ? 'thinMaterialLight' : 'thinMaterialDark'}
-          blurAmount={20}
-          pointerEvents='none'
+        <View
           style={css({
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            bottom: 0,
-            left: 0
+            borderRadius: 20,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: isDark
+              ? 'rgba(255,255,255,0.16)'
+              : 'rgba(255,255,255,0.9)'
           })}
-        />
-        <PlainButton
-          style={css({
-            marginRight: spacing.l,
-            marginVertical: spacing.m
-          })}
-          onPress={Keyboard.dismiss}
         >
-          {messages.done}
-        </PlainButton>
+          <BlurView
+            blurType={isDark ? 'thinMaterialDark' : 'thinMaterialLight'}
+            blurAmount={20}
+            pointerEvents='none'
+            style={css({
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0
+            })}
+          />
+          <PlainButton
+            style={css({
+              paddingHorizontal: spacing.l,
+              paddingVertical: spacing.s
+            })}
+            onPress={Keyboard.dismiss}
+          >
+            {messages.done}
+          </PlainButton>
+        </View>
       </View>
     </InputAccessoryView>
   )

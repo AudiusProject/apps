@@ -3,10 +3,10 @@ import { getHidePreviewHint } from '@audius/web/src/common/store/pages/signon/se
 import { useDispatch, useSelector } from 'react-redux'
 
 import {
+  Flex,
   IconButton,
   IconCloseAlt,
   IconPlay,
-  Paper,
   Text,
   useTheme
 } from '@audius/harmony-native'
@@ -16,26 +16,33 @@ const messages = {
 }
 
 export const PreviewArtistHint = () => {
-  const { spacing } = useTheme()
+  const { spacing, color } = useTheme()
   const hidePreviewHint = useSelector(getHidePreviewHint)
   const dispatch = useDispatch()
 
   if (hidePreviewHint) return null
 
   return (
-    <Paper
-      backgroundColor='accent'
+    // Subtle tinted hint rather than a saturated banner, so it reads as
+    // guidance and doesn't compete with the artist cards.
+    <Flex
       mh='l'
       ph='l'
-      pv='s'
+      pv='m'
       mb='xl'
-      gap='s'
+      gap='m'
       alignItems='center'
       justifyContent='space-between'
       direction='row'
+      style={{
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: `${color.primary.primary}33`,
+        backgroundColor: `${color.primary.primary}1A`
+      }}
     >
-      <IconPlay color='white' size='m' />
-      <Text variant='body' color='white' style={{ flex: 1 }}>
+      <IconPlay color='accent' size='m' />
+      <Text variant='body' color='default' style={{ flex: 1 }}>
         {messages.previewNotice}
       </Text>
       <IconButton
@@ -43,10 +50,10 @@ export const PreviewArtistHint = () => {
         accessibilityLabel='Dismiss preview hint'
         icon={IconCloseAlt}
         hitSlop={spacing.l}
-        color='white'
+        color='subdued'
         size='m'
         onPress={() => dispatch(setHidePreviewHint())}
       />
-    </Paper>
+    </Flex>
   )
 }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import type { Ref } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useQueryContext } from '@audius/common/api'
 import { signInPageMessages } from '@audius/common/messages'
@@ -19,6 +20,7 @@ import { Formik, useField } from 'formik'
 import { useDispatch, useSelector } from 'react-redux'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
+import type { TextInputRef } from '@audius/harmony-native'
 import { Button, Flex, IconArrowRight, TextLink } from '@audius/harmony-native'
 import { PasswordField } from 'app/components/fields'
 import { useDrawer } from 'app/hooks/useDrawer'
@@ -44,6 +46,7 @@ export const SignInScreen = () => {
   const requiresOtp = useSelector(getRequiresOtp)
   const navigation = useNavigation<SignOnScreenParamList>()
   const queryClient = useQueryClient()
+  const passwordRef = useRef<TextInputRef>(null)
   useTrackScreen('SignIn')
 
   const queryContext = useQueryContext()
@@ -93,14 +96,21 @@ export const SignInScreen = () => {
                 label={signInPageMessages.emailLabel}
                 error={hideEmailError ? false : undefined}
                 helperText={hideEmailError ? false : undefined}
+                returnKeyType='next'
+                submitBehavior='submit'
+                onSubmitEditing={() => passwordRef.current?.focus()}
               />
-              <SignInPasswordField />
+              <SignInPasswordField
+                ref={passwordRef}
+                onSubmit={() => handleSubmit()}
+              />
               <GuestEmailHint />
             </Flex>
             <Flex gap='l'>
               <Button
                 size='default'
                 fullWidth
+                rounded
                 iconRight={IconArrowRight}
                 isLoading={signInStatus === 'loading'}
                 onPress={async () => await handleSubmit()}
@@ -118,7 +128,13 @@ export const SignInScreen = () => {
   )
 }
 
-const SignInPasswordField = () => {
+type SignInPasswordFieldProps = { onSubmit: () => void }
+
+const SignInPasswordField = forwardRef(function SignInPasswordField(
+  props: SignInPasswordFieldProps,
+  ref: Ref<TextInputRef>
+) {
+  const { onSubmit } = props
   const signInError = useSelector((state: any) =>
     getPasswordField(state)?.error.includes('400')
   )
@@ -136,6 +152,9 @@ const SignInPasswordField = () => {
       label={signInPageMessages.passwordLabel}
       autoComplete='current-password'
       helperText={error}
+      ref={ref}
+      returnKeyType='done'
+      onSubmitEditing={onSubmit}
     />
   )
-}
+})

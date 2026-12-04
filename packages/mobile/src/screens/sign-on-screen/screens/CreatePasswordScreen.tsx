@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 
 import { createPasswordPageMessages as messages } from '@audius/common/messages'
 import { passwordSchema } from '@audius/common/schemas'
@@ -8,14 +8,22 @@ import { Formik } from 'formik'
 import { useDispatch, useSelector } from 'react-redux'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
+import type { TextInputRef } from '@audius/harmony-native'
 import { Flex } from '@audius/harmony-native'
-import { ScrollView, KeyboardAvoidingView } from 'app/components/core'
+import { KeyboardAvoidingView } from 'app/components/core'
 import { PasswordField } from 'app/components/fields'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { PasswordCompletionChecklist } from '../components/PasswordCompletionChecklist'
 import { SignUpAgreementText } from '../components/SignUpPolicyText'
-import { Heading, Page, PageFooter, ReadOnlyField } from '../components/layout'
+import {
+  FormCard,
+  Heading,
+  Page,
+  PageFooter,
+  PageScrollView,
+  ReadOnlyField
+} from '../components/layout'
 import type { SignOnScreenParamList } from '../types'
 import { useTrackScreen } from '../utils/useTrackScreen'
 
@@ -36,6 +44,8 @@ export const CreatePasswordScreen = () => {
   const dispatch = useDispatch()
   const navigation = useNavigation<SignOnScreenParamList>()
 
+  const confirmPasswordRef = useRef<TextInputRef>(null)
+
   useTrackScreen('CreatePassword')
 
   const handleSubmit = useCallback(
@@ -53,33 +63,43 @@ export const CreatePasswordScreen = () => {
       onSubmit={handleSubmit}
       validationSchema={passwordFormikSchema}
     >
-      <Page>
-        <ScrollView>
-          <KeyboardAvoidingView keyboardShowingOffset={220}>
-            <Flex direction='column' h='100%' gap='l'>
-              <Heading
-                heading={messages.createYourPassword}
-                description={messages.description}
-              />
-
-              <ReadOnlyField label={messages.yourEmail} value={email} />
-              <PasswordField
-                name='password'
-                clearErrorOnChange={false}
-                label={messages.passwordLabel}
-              />
-              <PasswordField
-                name='confirmPassword'
-                clearErrorOnChange={false}
-                label={messages.confirmPasswordLabel}
-              />
-              <PasswordCompletionChecklist />
-              <SignUpAgreementText />
-            </Flex>
-          </KeyboardAvoidingView>
-        </ScrollView>
-        <PageFooter />
-      </Page>
+      {({ submitForm }) => (
+        <Page>
+          <PageScrollView>
+            <KeyboardAvoidingView keyboardShowingOffset={220}>
+              <Flex direction='column' h='100%' gap='2xl'>
+                <Heading
+                  step={1}
+                  heading={messages.createYourPassword}
+                  description={messages.description}
+                />
+                <FormCard>
+                  <ReadOnlyField label={messages.yourEmail} value={email} />
+                  <PasswordField
+                    name='password'
+                    clearErrorOnChange={false}
+                    label={messages.passwordLabel}
+                    returnKeyType='next'
+                    submitBehavior='submit'
+                    onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+                  />
+                  <PasswordField
+                    ref={confirmPasswordRef}
+                    name='confirmPassword'
+                    clearErrorOnChange={false}
+                    label={messages.confirmPasswordLabel}
+                    returnKeyType='done'
+                    onSubmitEditing={() => submitForm()}
+                  />
+                  <PasswordCompletionChecklist />
+                </FormCard>
+                <SignUpAgreementText />
+              </Flex>
+            </KeyboardAvoidingView>
+          </PageScrollView>
+          <PageFooter />
+        </Page>
+      )}
     </Formik>
   )
 }

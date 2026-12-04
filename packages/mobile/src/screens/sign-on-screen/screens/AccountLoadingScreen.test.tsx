@@ -44,6 +44,8 @@ jest.mock('../components/layout', () => {
   return {
     Page: ({ children }: { children: React.ReactNode }) =>
       React.createElement(View, null, children),
+    GlassCard: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(View, null, children),
     Heading: ({
       heading,
       description

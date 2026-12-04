@@ -34,7 +34,13 @@ import { SignOnScreen } from './screens/SignOnScreen'
 import { getSignOnScreen } from './utils/getSignOnScreen'
 
 const Stack = createNativeStackNavigator()
-const screenOptionsOverrides = { animationTypeForReplace: 'pop' as const }
+const screenOptionsOverrides: NativeStackNavigationOptions = {
+  animationTypeForReplace: 'pop',
+  // Every sign-up screen paints its own aurora backdrop; let it run up under
+  // the navigation bar so the back button floats on the glass.
+  headerTransparent: true,
+  headerStyle: { backgroundColor: 'transparent' }
+}
 
 type SignOnStackProps = {
   isSplashScreenDismissed: boolean

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useCallback, useId, useMemo, useState } from 'react'
 
+import Color from 'color'
 import type {
   LayoutChangeEvent,
   StyleProp,
@@ -25,6 +26,20 @@ export type LinearGradientProps = Omit<ViewProps, 'children'> & {
   locations?: readonly number[]
   style?: StyleProp<ViewStyle>
   children?: ReactNode
+}
+
+/**
+ * SVG stops ignore the alpha channel of `stopColor`, so a translucent color
+ * like `rgba(255,255,255,0.2)` rendered fully opaque. Split it into an opaque
+ * color plus `stopOpacity`.
+ */
+const toSvgStop = (color: string) => {
+  try {
+    const parsed = Color(color)
+    return { stopColor: parsed.alpha(1).hex(), stopOpacity: parsed.alpha() }
+  } catch {
+    return { stopColor: color, stopOpacity: 1 }
+  }
 }
 
 const DEFAULT_START: LinearGradientPoint = { x: 0.5, y: 0 }
@@ -125,16 +140,20 @@ export const LinearGradient = (props: LinearGradientProps) => {
               x2={end.x}
               y2={end.y}
             >
-              {colors.map((color, index) => (
-                <Stop
-                  key={index}
-                  offset={
-                    locations?.[index] ??
-                    (colors.length > 1 ? index / (colors.length - 1) : 0)
-                  }
-                  stopColor={color}
-                />
-              ))}
+              {colors.map((color, index) => {
+                const { stopColor, stopOpacity } = toSvgStop(color)
+                return (
+                  <Stop
+                    key={index}
+                    offset={
+                      locations?.[index] ??
+                      (colors.length > 1 ? index / (colors.length - 1) : 0)
+                    }
+                    stopColor={stopColor}
+                    stopOpacity={stopOpacity}
+                  />
+                )
+              })}
             </SvgLinearGradient>
           </Defs>
           <Rect
