@@ -16,6 +16,7 @@ import {
   Text,
   useTheme
 } from '@audius/harmony-native'
+import { useOpenSignOn } from 'app/hooks/useRequiresAccount'
 
 import { ComposerInput } from '../composer-input'
 import { ProfilePicture } from '../core'
@@ -102,6 +103,12 @@ export const CommentForm = (props: CommentFormProps) => {
   const { replyingToComment, editingComment } = replyingAndEditingState ?? {}
   const ref = useRef<RNTextInput>(null)
   const adjustedCursorPosition = useRef(false)
+  // Listening without an account: tapping the field opens sign-up instead
+  const isSignedOut = !currentUserId
+  const openSignOn = useOpenSignOn()
+  const handlePressIn: TextInputProps['onPressIn'] = isSignedOut
+    ? () => openSignOn()
+    : onPressIn
 
   const replyingToUserId = Number(replyingToComment?.userId)
   const { data: partialReplyingToUser } = useUser(replyingToUserId, {
@@ -193,8 +200,8 @@ export const CommentForm = (props: CommentFormProps) => {
             placeholder={messages.addComment}
             onSubmit={handleSubmit}
             TextInputComponent={TextInputComponent}
-            onPressIn={onPressIn}
-            readOnly={readOnly}
+            onPressIn={handlePressIn}
+            readOnly={readOnly || isSignedOut}
             onLayout={handleLayout}
             maxLength={400}
             maxMentions={10}

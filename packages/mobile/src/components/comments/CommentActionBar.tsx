@@ -8,6 +8,7 @@ import { commentsMessages as messages } from '@audius/common/messages'
 import { type Comment, type ID, type ReplyComment } from '@audius/common/models'
 
 import { Box, Flex, PlainButton, Text } from '@audius/harmony-native'
+import { useRequiresAccountCallback } from 'app/hooks/useRequiresAccount'
 
 import { FavoriteButton } from '../favorite-button'
 
@@ -27,17 +28,21 @@ export const CommentActionBar = (props: CommentActionBarProps) => {
   const [reactionState, setReactionState] = useState(isCurrentUserReacted)
   const { setReplyingAndEditingState } = useCurrentCommentSection()
 
-  const handleCommentReact = useCallback(() => {
-    setReactionState(!reactionState)
-    reactToComment(commentId, !reactionState)
-  }, [commentId, reactToComment, reactionState])
+  const handleCommentReact = useRequiresAccountCallback(
+    useCallback(() => {
+      setReactionState(!reactionState)
+      reactToComment(commentId, !reactionState)
+    }, [commentId, reactToComment, reactionState])
+  )
 
-  const handleReply = useCallback(() => {
-    setReplyingAndEditingState?.({
-      replyingToComment: comment,
-      replyingToCommentId: parentCommentId ?? comment.id
-    })
-  }, [comment, parentCommentId, setReplyingAndEditingState])
+  const handleReply = useRequiresAccountCallback(
+    useCallback(() => {
+      setReplyingAndEditingState?.({
+        replyingToComment: comment,
+        replyingToCommentId: parentCommentId ?? comment.id
+      })
+    }, [comment, parentCommentId, setReplyingAndEditingState])
+  )
 
   return (
     <>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useCallback, useEffect } from 'react'
 
+import { useHasAccount } from '@audius/common/api'
 import type {
   BottomTabNavigationEventMap,
   BottomTabBarProps as RNBottomTabBarProps
@@ -22,6 +23,7 @@ import { LiquidGlassView } from 'app/components/core/Screen/LiquidGlass'
 import { useFullDrawerHeight } from 'app/components/drawer'
 import { PLAY_BAR_HEIGHT } from 'app/components/now-playing-drawer'
 import { useContentWidth } from 'app/hooks/useContentWidth'
+import { useOpenSignOn } from 'app/hooks/useRequiresAccount'
 import {
   useIsTabBarCollapsed,
   useTabBarHiddenProgress
@@ -46,6 +48,9 @@ import { useFloatingTabBar } from './useFloatingTabBar'
 const messages = {
   search: 'Search'
 }
+
+// Tabs that only have content for someone with an account
+const ACCOUNT_TABS = ['feed', 'library', 'notifications']
 
 export const bottomTabBarButtons = {
   feed: FeedButton,
@@ -93,9 +98,16 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
   const insets = useSafeAreaInsets()
   const fullDrawerHeight = useFullDrawerHeight()
   const floating = useFloatingTabBar()
+  const hasAccount = useHasAccount()
+  const openSignOn = useOpenSignOn('restricted page')
 
   const handlePress = useCallback(
     (isFocused: boolean, routeName: string, routeKey: string) => {
+      if (!hasAccount && ACCOUNT_TABS.includes(routeName)) {
+        openSignOn()
+        return
+      }
+
       const event = navigation.emit({
         type: 'tabPress',
         target: routeKey,
@@ -110,7 +122,7 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
         })
       }
     },
-    [navigation]
+    [navigation, hasAccount, openSignOn]
   )
 
   const handlePressSearch = useCallback(() => {
