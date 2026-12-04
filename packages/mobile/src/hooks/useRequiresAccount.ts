@@ -9,10 +9,6 @@ import { useDispatch } from 'react-redux'
 
 type Source = CreateAccountOpen['source']
 
-/**
- * Returns a function that opens sign-up for someone who is listening without
- * an account. Pass `signIn` to open the sign-in screen instead.
- */
 export const useOpenSignOn = (source: Source = 'social action') => {
   const dispatch = useDispatch()
   return useCallback(
@@ -24,10 +20,6 @@ export const useOpenSignOn = (source: Source = 'social action') => {
   )
 }
 
-/**
- * Wraps an action that needs an account. Without one, the action is skipped
- * and sign-up opens over the app instead.
- */
 export const useRequiresAccountCallback = <
   T extends (...args: any[]) => unknown
 >(
@@ -41,7 +33,6 @@ export const useRequiresAccountCallback = <
   return useCallback(
     (...args: Parameters<T>) => {
       if (hasAccount) return callback(...args)
-      // Still finding out whether someone is signed in: do nothing yet
       if (!isAccountLoaded) return undefined
       openSignOnScreen()
       return undefined

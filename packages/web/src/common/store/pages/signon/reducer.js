@@ -104,7 +104,6 @@ const actionsMap = {
       ...state,
       ...action.fields,
       page: action.page || state.page,
-      // window.location doesn't exist on mobile
       routeOnExit:
         action.routeOnExit || window.location?.pathname || state.routeOnExit
     }

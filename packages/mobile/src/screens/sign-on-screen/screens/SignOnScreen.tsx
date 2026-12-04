@@ -76,8 +76,6 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
   const [screen, setScreen] = useState<SignOnScreenType>(screenParam)
   const insets = useSafeAreaInsets()
 
-  // Shown over the app for someone listening without an account: let them
-  // go back to it
   const navigation = useNavigation()
   const rootNavigation = navigation.getParent()
   const canClose = Boolean(

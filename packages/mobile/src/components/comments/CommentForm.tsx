@@ -103,7 +103,6 @@ export const CommentForm = (props: CommentFormProps) => {
   const { replyingToComment, editingComment } = replyingAndEditingState ?? {}
   const ref = useRef<RNTextInput>(null)
   const adjustedCursorPosition = useRef(false)
-  // Listening without an account: tapping the field opens sign-up instead
   const isSignedOut = !currentUserId
   const openSignOn = useOpenSignOn()
   const handlePressIn: TextInputProps['onPressIn'] = isSignedOut

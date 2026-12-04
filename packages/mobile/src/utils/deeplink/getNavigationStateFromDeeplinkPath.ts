@@ -10,7 +10,6 @@ type GetNavigationStateFromDeeplinkPathArgs = {
   path: string
   options: any
   hasAccount: boolean
-  /** People without an account can open content links directly */
   canListenWithoutAccount?: boolean
   accountHandle?: string
   routeName?: string
