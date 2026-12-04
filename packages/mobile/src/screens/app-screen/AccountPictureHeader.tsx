@@ -33,7 +33,6 @@ type AccountPictureHeaderProps = {
 
 export const AccountPictureHeader = (props: AccountPictureHeaderProps) => {
   const { onPress: onPressProp, style } = props
-  // Without an account there's no account drawer, so offer sign-up
   const onPress = useRequiresAccountCallback(onPressProp, 'account icon')
   const drawerProgress = useDrawerProgress() as SharedValue<number>
   const styles = useStyles()

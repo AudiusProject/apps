@@ -487,8 +487,6 @@ export const PremiumContentPurchaseDrawer = () => {
 
   useManagedAccountNotAllowedCallback({ trigger: isOpen, callback: onClose })
 
-  // Mobile has no guest checkout: someone listening without an account signs
-  // up first
   const hasAccount = useHasAccount()
   const isAccountLoaded = useIsAccountLoaded()
   const openSignOn = useOpenSignOn()

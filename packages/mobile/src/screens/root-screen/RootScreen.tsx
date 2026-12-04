@@ -103,10 +103,6 @@ export const RootScreen = () => {
   const hasFinishedSignUp = useSelector(getStartedAndFinishedSignup)
   const isSignedIn = Boolean(hasCompleteAccount && hasFinishedSignUp)
 
-  // With no account at all, people can listen and browse first. Sign-on then
-  // opens over the app when they do something that needs an account. Once
-  // they start that way, the app stays underneath until sign-up finishes, so
-  // the music keeps playing and they land back where they were.
   const [startedWithoutAccount, setStartedWithoutAccount] = useState(false)
   useEffect(() => {
     if (isListenBeforeSignUpEnabled && isAccountLoaded && !hasAccount) {

@@ -4,15 +4,6 @@ import { takeLatest } from 'typed-redux-saga'
 
 import { navigationRef } from 'app/components/navigation-container/NavigationContainer'
 
-/**
- * When someone is listening before signing up, the app and sign-on are both
- * mounted (see RootScreen). The shared sagas dispatch openSignOn when an
- * action needs an account; on web that pushes a route, so on mobile we open
- * the sign-on stack over the app instead.
- *
- * To prompt after a number of plays later, dispatch openSignOn(false) from
- * wherever plays are counted; this saga does the rest.
- */
 export function* watchOpenSignOn() {
   yield* takeLatest(OPEN_SIGN_ON, handleOpenSignOn)
 }
@@ -29,7 +20,6 @@ function handleOpenSignOn(action: ReturnType<typeof openSignOn>) {
   if (currentRoute === 'SignOnStack') return
 
   if (action.page) {
-    // Resuming an incomplete account: SignOnStack picks the screen from state
     navigationRef.navigate('SignOnStack')
     return
   }

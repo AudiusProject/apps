@@ -49,8 +49,7 @@ const messages = {
   search: 'Search'
 }
 
-// Tabs that only have content for someone with an account
-const ACCOUNT_TABS = ['feed', 'library', 'notifications']
+const TABS_NEEDING_ACCOUNT = ['feed', 'library', 'notifications']
 
 export const bottomTabBarButtons = {
   feed: FeedButton,
@@ -103,7 +102,7 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
 
   const handlePress = useCallback(
     (isFocused: boolean, routeName: string, routeKey: string) => {
-      if (!hasAccount && ACCOUNT_TABS.includes(routeName)) {
+      if (!hasAccount && TABS_NEEDING_ACCOUNT.includes(routeName)) {
         openSignOn()
         return
       }
