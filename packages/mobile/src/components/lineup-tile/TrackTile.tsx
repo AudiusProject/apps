@@ -35,7 +35,7 @@ import { LineupContext } from 'app/components/lineup/LineupContext'
 import type { TrackTileProps } from 'app/components/lineup-tile/types'
 import { useIsUSDCEnabled } from 'app/hooks/useIsUSDCEnabled'
 import { useNavigation } from 'app/hooks/useNavigation'
-import { useRequiresAccountCallback } from 'app/hooks/useRequiresAccount'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { setVisibility } from 'app/store/drawers/slice'
 
 import { TrackImage } from '../image/TrackImage'
@@ -209,7 +209,7 @@ const TrackTileComponent = (props: TrackTileProps) => {
     trackId: track?.track_id as number,
     source: favoriteSource
   })
-  const handlePressSave = useRequiresAccountCallback(toggleFavorite)
+  const handlePressSave = useRequiresAccountHandler(toggleFavorite)
 
   const handlePressRepost = useCallback(() => {
     if (!track) return

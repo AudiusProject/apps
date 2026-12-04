@@ -11,7 +11,8 @@ export function* watchOpenSignOn() {
 function handleOpenSignOn(action: ReturnType<typeof openSignOn>) {
   if (!navigationRef.isReady()) return
   const rootState = navigationRef.getRootState()
-  const routeNames: string[] = rootState?.routeNames ?? []
+  if (!rootState) return
+  const routeNames: string[] = rootState.routeNames ?? []
   const isListeningFirst =
     routeNames.includes('HomeStack') && routeNames.includes('SignOnStack')
   if (!isListeningFirst) return

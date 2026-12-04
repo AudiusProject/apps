@@ -96,7 +96,7 @@ import { TrackDogEar } from 'app/components/track/TrackDogEar'
 import { TrackFlair, Size } from 'app/components/track-flair'
 import { TrackArtists } from 'app/components/user-link'
 import { useNavigation } from 'app/hooks/useNavigation'
-import { useRequiresAccountCallback } from 'app/hooks/useRequiresAccount'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { make, track as trackEvent } from 'app/services/analytics'
 import { makeStyles } from 'app/styles'
 
@@ -441,7 +441,7 @@ export const TrackScreenDetailsTile = ({
     trackId,
     source: FavoriteSource.TRACK_PAGE
   })
-  const handlePressSave = useRequiresAccountCallback(toggleFavorite)
+  const handlePressSave = useRequiresAccountHandler(toggleFavorite)
 
   const handlePressRepost = () => {
     if (!isOwner) {

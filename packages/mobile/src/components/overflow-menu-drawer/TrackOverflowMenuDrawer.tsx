@@ -42,7 +42,7 @@ import { useDispatch, useSelector } from 'react-redux'
 
 import { useDrawer } from 'app/hooks/useDrawer'
 import { useNavigation } from 'app/hooks/useNavigation'
-import { useRequiresAccountCallback } from 'app/hooks/useRequiresAccount'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { useToast } from 'app/hooks/useToast'
 import { AppTabNavigationContext } from 'app/screens/app-screen'
 import { setVisibility } from 'app/store/drawers/slice'
@@ -98,8 +98,8 @@ const TrackOverflowMenuDrawer = ({ render }: Props) => {
     trackId: id,
     source: FavoriteSource.OVERFLOW
   })
-  const toggleSaveTrack = useRequiresAccountCallback(toggleFavorite)
-  const requireAccount = useRequiresAccountCallback((action: () => void) =>
+  const toggleSaveTrack = useRequiresAccountHandler(toggleFavorite)
+  const requireAccount = useRequiresAccountHandler((action: () => void) =>
     action()
   )
 
