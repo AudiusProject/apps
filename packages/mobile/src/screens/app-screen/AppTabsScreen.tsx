@@ -15,6 +15,10 @@ import { Gatefold } from 'app/components/now-playing-panel/Gatefold'
 import { NowPlayingPanel } from 'app/components/now-playing-panel/NowPlayingPanel'
 import { ContentWidthContext } from 'app/hooks/useContentWidth'
 
+import {
+  LEFT_NAV_PINNED_WIDTH,
+  useLeftNavPin
+} from '../app-drawer-screen/LeftNavPinContext'
 import { usePhantomConnect } from '../external-wallets/usePhantomConnect'
 
 import { AppTabBar } from './AppTabBar'
@@ -68,6 +72,7 @@ const SplitLayout = () => {
   const { isWide, posture, windowWidth } = useFoldLayout()
   const hasTrack = !!useSelector(getTrackId)
   const hasAccount = useHasAccount()
+  const { isPinned: isLeftNavPinned } = useLeftNavPin()
   const [isGatefoldDismissed, setIsGatefoldDismissed] = useState(false)
 
   useEffect(() => {
@@ -84,12 +89,16 @@ const SplitLayout = () => {
       ? Math.round(windowWidth / 2)
       : Math.min(PANEL_MAX_WIDTH, Math.round(windowWidth * PANEL_WIDTH_RATIO))
   const showGatefold = posture === 'book' && hasTrack && !isGatefoldDismissed
+  const sideWidth = showPanel
+    ? panelWidth
+    : isLeftNavPinned
+      ? LEFT_NAV_PINNED_WIDTH
+      : 0
+  const contentWidth = sideWidth > 0 ? windowWidth - sideWidth : null
 
   return (
     <View style={styles.row}>
-      <ContentWidthContext.Provider
-        value={showPanel ? windowWidth - panelWidth : null}
-      >
+      <ContentWidthContext.Provider value={contentWidth}>
         <View style={styles.content}>
           <Tab.Navigator
             tabBar={tabBar}

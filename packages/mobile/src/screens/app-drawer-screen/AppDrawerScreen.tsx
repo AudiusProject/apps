@@ -14,6 +14,11 @@ import { useDrawer } from 'app/hooks/useDrawer'
 import { AppScreen } from '../app-screen'
 
 import { AppDrawerContextProvider } from './AppDrawerContext'
+import {
+  LEFT_NAV_PINNED_WIDTH,
+  LeftNavPinContext,
+  useLeftNavPinState
+} from './LeftNavPinContext'
 import { LeftNavDrawer } from './left-nav-drawer'
 
 const DRAWER_SWIPE_EDGE_WIDTH = 40
@@ -64,6 +69,8 @@ export const AppDrawerScreen = memo(() => {
     Math.round(windowWidth * DRAWER_WIDTH_RATIO),
     DRAWER_MAX_WIDTH
   )
+  const leftNavPin = useLeftNavPinState()
+  const { isPinned } = leftNavPin
   const showIslandLogo =
     Platform.OS === 'ios' && insets.top >= ISLAND_LOGO_TOP + ISLAND_LOGO_HEIGHT
   const drawerHelpersRef = useRef<
@@ -78,12 +85,21 @@ export const AppDrawerScreen = memo(() => {
     () => ({
       headerShown: false,
       swipeEdgeWidth: DRAWER_SWIPE_EDGE_WIDTH,
-      drawerType: 'slide' as const,
-      drawerStyle: { width: drawerWidth },
+      drawerType: isPinned ? ('permanent' as const) : ('slide' as const),
+      drawerStyle: { width: isPinned ? LEFT_NAV_PINNED_WIDTH : drawerWidth },
       swipeEnabled:
-        isAtStackRoot && !gesturesDisabled && !isNowPlayingDrawerOpen
+        !isPinned &&
+        isAtStackRoot &&
+        !gesturesDisabled &&
+        !isNowPlayingDrawerOpen
     }),
-    [isAtStackRoot, gesturesDisabled, isNowPlayingDrawerOpen, drawerWidth]
+    [
+      isPinned,
+      isAtStackRoot,
+      gesturesDisabled,
+      isNowPlayingDrawerOpen,
+      drawerWidth
+    ]
   )
 
   useEffect(() => {
@@ -99,7 +115,7 @@ export const AppDrawerScreen = memo(() => {
   }
 
   return (
-    <>
+    <LeftNavPinContext.Provider value={leftNavPin}>
       <RepeatListener />
       <AudioPlayer />
       <Drawer.Navigator
@@ -131,7 +147,7 @@ export const AppDrawerScreen = memo(() => {
           />
         </View>
       ) : null}
-    </>
+    </LeftNavPinContext.Provider>
   )
 })
 
