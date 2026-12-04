@@ -5,7 +5,7 @@ import { sendTokensModalActions } from '@audius/common/store'
 import { useDispatch } from 'react-redux'
 
 import { IconMoneySend, Button } from '@audius/harmony-native'
-import { useRequiresAccountCallback } from 'app/hooks/useRequiresAccount'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { env } from 'app/services/env'
 
 const messages = {
@@ -16,7 +16,7 @@ export const SendCoinsButton = () => {
   const dispatch = useDispatch()
   const { user: profileUser } = useProfileUser()
 
-  const handlePress = useRequiresAccountCallback(
+  const handlePress = useRequiresAccountHandler(
     useCallback(() => {
       dispatch(
         sendTokensModalActions.open({

@@ -20,10 +20,10 @@ export const useOpenSignOn = (source: Source = 'social action') => {
   )
 }
 
-export const useRequiresAccountCallback = <
+export const useRequiresAccountHandler = <
   T extends (...args: any[]) => unknown
 >(
-  callback: T,
+  handler: T,
   source: Source = 'social action'
 ) => {
   const hasAccount = useHasAccount()
@@ -32,11 +32,11 @@ export const useRequiresAccountCallback = <
 
   return useCallback(
     (...args: Parameters<T>) => {
-      if (hasAccount) return callback(...args)
+      if (hasAccount) return handler(...args)
       if (!isAccountLoaded) return undefined
       openSignOnScreen()
       return undefined
     },
-    [callback, hasAccount, isAccountLoaded, openSignOnScreen]
+    [handler, hasAccount, isAccountLoaded, openSignOnScreen]
   ) as T
 }
