@@ -14,5 +14,10 @@
         ]
       }
     ]
+  },
+  "webcredentials": {
+    "apps": [
+      "LRFCG93S85.co.audius.audiusmusic"
+    ]
   }
 }

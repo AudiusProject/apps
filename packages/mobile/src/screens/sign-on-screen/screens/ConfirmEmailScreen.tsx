@@ -97,6 +97,8 @@ const VerificationCodeField = () => {
     <HarmonyTextField
       name='otp'
       keyboardType='number-pad'
+      textContentType='oneTimeCode'
+      autoComplete='one-time-code'
       label={messages.otpLabel}
       placeholder={messages.otpPlaceholder}
       transformValueOnChange={formatOtp}
