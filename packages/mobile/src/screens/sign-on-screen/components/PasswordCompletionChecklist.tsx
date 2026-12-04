@@ -21,10 +21,6 @@ const checklist: ChecklistItem[] = [
 ]
 
 type PasswordCompletionChecklistProps = {
-  /**
-   * Whether the form has a "confirm password" field. When false, the
-   * "passwords match" check is hidden and only the password is validated.
-   */
   hasConfirmField?: boolean
 }
 
