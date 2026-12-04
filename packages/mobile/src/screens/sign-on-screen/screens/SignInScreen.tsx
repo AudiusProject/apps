@@ -91,6 +91,8 @@ export const SignInScreen = () => {
               <EmailField
                 name='email'
                 label={signInPageMessages.emailLabel}
+                textContentType='username'
+                autoComplete='username'
                 error={hideEmailError ? false : undefined}
                 helperText={hideEmailError ? false : undefined}
               />
@@ -135,6 +137,7 @@ const SignInPasswordField = () => {
       name='password'
       label={signInPageMessages.passwordLabel}
       autoComplete='current-password'
+      textContentType='password'
       helperText={error}
     />
   )
