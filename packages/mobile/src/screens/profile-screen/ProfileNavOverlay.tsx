@@ -14,11 +14,11 @@ import { useDispatch } from 'react-redux'
 
 import {
   Flex,
-  IconButton,
   IconCaretLeft,
   IconKebabHorizontal,
   IconShare
 } from '@audius/harmony-native'
+import { GlassIconButton } from 'app/components/core/Screen/GlassIconButton'
 import { UserLink } from 'app/components/user-link'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { makeStyles } from 'app/styles'
@@ -31,6 +31,12 @@ const { requestOpen: requestOpenShareModal } = shareModalUIActions
 const { setVisibility } = modalsActions
 
 const AnimatedBlurView = Animated.createAnimatedComponent(BlurView)
+
+const messages = {
+  back: 'Back',
+  share: 'Share profile',
+  actions: 'Profile actions'
+}
 
 export const PROFILE_NAV_CONTROLS_HEIGHT = 56
 
@@ -68,12 +74,6 @@ const useStyles = makeStyles(({ spacing }) => ({
     justifyContent: 'center',
     flexDirection: 'row',
     gap: spacing(1)
-  },
-  iconStack: {
-    position: 'relative'
-  },
-  iconLayer: {
-    ...StyleSheet.absoluteFillObject
   }
 }))
 
@@ -98,24 +98,6 @@ export const ProfileNavOverlay = () => {
   const blurBackgroundStyle = useAnimatedStyle(() => ({
     opacity: scrollY
       ? interpolate(scrollY.value, [0, BLUR_FADE_PX], [0, 1], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp'
-        })
-      : 0
-  }))
-
-  const whiteIconsStyle = useAnimatedStyle(() => ({
-    opacity: scrollY
-      ? interpolate(scrollY.value, CONTENT_FADE_RANGE, [1, 0], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp'
-        })
-      : 1
-  }))
-
-  const neutralIconsStyle = useAnimatedStyle(() => ({
-    opacity: scrollY
-      ? interpolate(scrollY.value, CONTENT_FADE_RANGE, [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp'
         })
@@ -158,7 +140,7 @@ export const ProfileNavOverlay = () => {
   if (!user_id) return null
 
   const actionsIcon = isOwner ? IconShare : IconKebabHorizontal
-  const actionsLabel = isOwner ? 'Share profile' : 'Profile actions'
+  const actionsLabel = isOwner ? messages.share : messages.actions
 
   return (
     <View
@@ -190,50 +172,16 @@ export const ProfileNavOverlay = () => {
         <Animated.View pointerEvents='none' style={[styles.title, titleStyle]}>
           <UserLink userId={user_id} textVariant='title' size='m' disabled />
         </Animated.View>
-        <View style={styles.iconStack}>
-          <Animated.View style={whiteIconsStyle}>
-            <IconButton
-              icon={IconCaretLeft}
-              color='staticWhite'
-              shadow='emphasis'
-              onPress={handleBack}
-              aria-label='Back'
-            />
-          </Animated.View>
-          <Animated.View
-            pointerEvents='none'
-            style={[styles.iconLayer, neutralIconsStyle]}
-          >
-            <IconButton
-              icon={IconCaretLeft}
-              color='default'
-              onPress={handleBack}
-              aria-label='Back'
-            />
-          </Animated.View>
-        </View>
-        <View style={styles.iconStack}>
-          <Animated.View style={whiteIconsStyle}>
-            <IconButton
-              icon={actionsIcon}
-              color='staticWhite'
-              shadow='emphasis'
-              onPress={handlePressActions}
-              aria-label={actionsLabel}
-            />
-          </Animated.View>
-          <Animated.View
-            pointerEvents='none'
-            style={[styles.iconLayer, neutralIconsStyle]}
-          >
-            <IconButton
-              icon={actionsIcon}
-              color='default'
-              onPress={handlePressActions}
-              aria-label={actionsLabel}
-            />
-          </Animated.View>
-        </View>
+        <GlassIconButton
+          icon={IconCaretLeft}
+          onPress={handleBack}
+          accessibilityLabel={messages.back}
+        />
+        <GlassIconButton
+          icon={actionsIcon}
+          onPress={handlePressActions}
+          accessibilityLabel={actionsLabel}
+        />
       </Flex>
     </View>
   )
