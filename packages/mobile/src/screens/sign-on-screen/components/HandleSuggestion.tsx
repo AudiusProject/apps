@@ -10,17 +10,10 @@ type HandleSchema = {
 }
 
 type HandleSuggestionProps = {
-  /** The same schema the form validates with (format, restricted, taken). */
   schema: HandleSchema
   name?: string
 }
 
-/**
- * Pre-fills the handle field with an available handle based on the sign-up
- * email, so most people can tap Continue. Tries the plain email name first,
- * then a few numbered versions, and stops at the first one the handle schema
- * accepts. Does nothing once the person has typed in the field.
- */
 export const HandleSuggestion = ({
   schema,
   name = 'handle'
@@ -46,7 +39,6 @@ export const HandleSuggestion = ({
             return
           }
         } catch {
-          // Network trouble: leave the field empty for the person to fill.
           return
         }
       }
@@ -56,8 +48,6 @@ export const HandleSuggestion = ({
     return () => {
       cancelled = true
     }
-    // Run once per email; typing in the field stops it via currentValue.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email, schema])
 
   return null
