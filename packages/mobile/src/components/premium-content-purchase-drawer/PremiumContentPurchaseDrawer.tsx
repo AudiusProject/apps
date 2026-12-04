@@ -2,6 +2,8 @@ import React, { useCallback, type ReactNode, useEffect } from 'react'
 
 import {
   useCollection,
+  useHasAccount,
+  useIsAccountLoaded,
   useTrack,
   useUser,
   useUSDCBalance
@@ -54,6 +56,7 @@ import Drawer from 'app/components/drawer'
 import { useManagedAccountNotAllowedCallback } from 'app/components/manager-mode/useManagedAccountNotAllowed'
 import { useIsUSDCEnabled } from 'app/hooks/useIsUSDCEnabled'
 import { useNavigation } from 'app/hooks/useNavigation'
+import { useOpenSignOn } from 'app/hooks/useRequiresAccount'
 import { make, track as trackEvent } from 'app/services/analytics'
 import { getPurchaseVendor } from 'app/store/purchase-vendor/selectors'
 import { flexRowCentered, makeStyles } from 'app/styles'
@@ -483,6 +486,18 @@ export const PremiumContentPurchaseDrawer = () => {
   }, [onClosed, dispatch])
 
   useManagedAccountNotAllowedCallback({ trigger: isOpen, callback: onClose })
+
+  // Mobile has no guest checkout: someone listening without an account signs
+  // up first
+  const hasAccount = useHasAccount()
+  const isAccountLoaded = useIsAccountLoaded()
+  const openSignOn = useOpenSignOn()
+  useEffect(() => {
+    if (isOpen && isAccountLoaded && !hasAccount) {
+      onClose()
+      openSignOn()
+    }
+  }, [isOpen, isAccountLoaded, hasAccount, onClose, openSignOn])
 
   if (
     !metadata ||

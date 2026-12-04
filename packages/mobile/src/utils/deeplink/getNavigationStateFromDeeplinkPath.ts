@@ -10,6 +10,8 @@ type GetNavigationStateFromDeeplinkPathArgs = {
   path: string
   options: any
   hasAccount: boolean
+  /** People without an account can open content links directly */
+  canListenWithoutAccount?: boolean
   accountHandle?: string
   routeName?: string
   getStateFromPath: GetStateFromPath
@@ -89,6 +91,7 @@ export const getNavigationStateFromDeeplinkPath = ({
   path,
   options,
   hasAccount,
+  canListenWithoutAccount = false,
   accountHandle,
   routeName,
   getStateFromPath
@@ -294,7 +297,7 @@ export const getNavigationStateFromDeeplinkPath = ({
           screen: url === '/signin' ? 'sign-in' : 'sign-up'
         }
       })
-    } else {
+    } else if (!canListenWithoutAccount) {
       path = queryString.stringifyUrl({
         url: '/sign-on',
         query: { ...query, screen: 'sign-up', routeOnCompletion: url }

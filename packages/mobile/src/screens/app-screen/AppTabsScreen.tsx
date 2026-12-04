@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { useHasAccount } from '@audius/common/api'
 import { playbackSelectors } from '@audius/common/store'
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
@@ -66,6 +67,7 @@ export const AppTabsScreen = () => {
 const SplitLayout = () => {
   const { isWide, posture, windowWidth } = useFoldLayout()
   const hasTrack = !!useSelector(getTrackId)
+  const hasAccount = useHasAccount()
   const [isGatefoldDismissed, setIsGatefoldDismissed] = useState(false)
 
   useEffect(() => {
@@ -92,7 +94,7 @@ const SplitLayout = () => {
           <Tab.Navigator
             tabBar={tabBar}
             screenOptions={screenOptions}
-            initialRouteName='feed'
+            initialRouteName={hasAccount ? 'feed' : 'trending'}
           >
             <Tab.Screen name='feed' component={FeedTabScreen} />
             <Tab.Screen name='trending' component={TrendingTabScreen} />

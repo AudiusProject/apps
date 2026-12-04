@@ -39,6 +39,7 @@ import {
 } from '@audius/harmony-native'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { useNavigation } from 'app/hooks/useNavigation'
+import { useRequiresAccountCallback } from 'app/hooks/useRequiresAccount'
 import { useToast } from 'app/hooks/useToast'
 import { makeStyles } from 'app/styles'
 
@@ -149,10 +150,11 @@ export const ActionsBar = ({ track }: ActionsBarProps) => {
     !hasStreamAccess
   const shouldShowActions = hasStreamAccess && !isUnlisted
 
-  const handleFavorite = useToggleFavoriteTrack({
+  const toggleFavorite = useToggleFavoriteTrack({
     trackId: track?.track_id,
     source: FavoriteSource.NOW_PLAYING
   })
+  const handleFavorite = useRequiresAccountCallback(toggleFavorite)
 
   const handleRepost = useCallback(() => {
     if (track) {

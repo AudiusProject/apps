@@ -42,6 +42,7 @@ import { useDispatch, useSelector } from 'react-redux'
 
 import { useDrawer } from 'app/hooks/useDrawer'
 import { useNavigation } from 'app/hooks/useNavigation'
+import { useRequiresAccountCallback } from 'app/hooks/useRequiresAccount'
 import { useToast } from 'app/hooks/useToast'
 import { AppTabNavigationContext } from 'app/screens/app-screen'
 import { setVisibility } from 'app/store/drawers/slice'
@@ -93,10 +94,14 @@ const TrackOverflowMenuDrawer = ({ render }: Props) => {
 
   const { data: user } = useUser(track?.owner_id)
 
-  const toggleSaveTrack = useToggleFavoriteTrack({
+  const toggleFavorite = useToggleFavoriteTrack({
     trackId: id,
     source: FavoriteSource.OVERFLOW
   })
+  const toggleSaveTrack = useRequiresAccountCallback(toggleFavorite)
+  const requireAccount = useRequiresAccountCallback((action: () => void) =>
+    action()
+  )
 
   const { mutate: rejectTrackCollaboration } = useRejectTrackCollaboration()
 
@@ -167,9 +172,13 @@ const TrackOverflowMenuDrawer = ({ render }: Props) => {
         })
       ),
     [OverflowAction.ADD_TO_ALBUM]: () =>
-      dispatch(openAddToCollectionModal('album', id, title, is_unlisted)),
+      requireAccount(() =>
+        dispatch(openAddToCollectionModal('album', id, title, is_unlisted))
+      ),
     [OverflowAction.ADD_TO_PLAYLIST]: () =>
-      dispatch(openAddToCollectionModal('playlist', id, title, is_unlisted)),
+      requireAccount(() =>
+        dispatch(openAddToCollectionModal('playlist', id, title, is_unlisted))
+      ),
     [OverflowAction.REMOVE_FROM_PLAYLIST]: () => {
       if (contextPlaylistId && playlistTrackInfo) {
         const { metadata_time, time } = playlistTrackInfo

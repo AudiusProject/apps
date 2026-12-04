@@ -1,6 +1,8 @@
 import { useRef, type ReactNode } from 'react'
 
 import { useCurrentAccountUser, useHasAccount } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
+import { FeatureFlags } from '@audius/common/services'
 import type { LinkingOptions, ParamListBase } from '@react-navigation/native'
 import {
   NavigationContainer as RNNavigationContainer,
@@ -30,6 +32,9 @@ const NavigationContainer = (props: NavigationContainerProps) => {
     select: (user) => user?.handle
   })
   const hasAccount = useHasAccount()
+  const { isEnabled: canListenWithoutAccount } = useFeatureFlag(
+    FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP
+  )
 
   const routeNameRef = useRef<string | undefined>(undefined)
 
@@ -168,6 +173,7 @@ const NavigationContainer = (props: NavigationContainerProps) => {
         path,
         options,
         hasAccount,
+        canListenWithoutAccount,
         accountHandle,
         routeName: routeNameRef.current,
         getStateFromPath

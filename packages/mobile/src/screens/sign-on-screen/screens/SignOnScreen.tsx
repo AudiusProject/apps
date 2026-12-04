@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { css } from '@emotion/native'
 import type { RouteProp } from '@react-navigation/native'
-import { useRoute } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
 import {
   setField,
   updateRouteOnCompletion,
@@ -15,6 +15,8 @@ import {
   Divider,
   Flex,
   IconAudiusLogoHorizontalNew,
+  IconButton,
+  IconClose,
   Text,
   TextLink,
   ThemeProvider as HarmonyThemeProvider
@@ -30,7 +32,8 @@ import type { SignOnScreenType } from './types'
 
 const messages = {
   newToAudius: 'New to Audius?',
-  createAccount: 'Create an Account'
+  createAccount: 'Create an Account',
+  close: 'Close'
 }
 
 const CreateAccountLink = (props: NonLinkProps) => {
@@ -73,6 +76,15 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
   const [screen, setScreen] = useState<SignOnScreenType>(screenParam)
   const insets = useSafeAreaInsets()
 
+  // Shown over the app for someone listening without an account: let them
+  // go back to it
+  const navigation = useNavigation()
+  const rootNavigation = navigation.getParent()
+  const canClose = Boolean(
+    rootNavigation?.getState()?.routeNames.includes('HomeStack')
+  )
+  const handleClose = () => rootNavigation?.navigate('HomeStack')
+
   useEffect(() => {
     if (guestEmail) {
       dispatch(setValueField('email', guestEmail))
@@ -99,6 +111,22 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
         backgroundColor='surface1'
         style={css({ paddingTop: insets.top })}
       >
+        {canClose ? (
+          <Flex
+            alignItems='flex-end'
+            ph='l'
+            style={css({ position: 'absolute', top: insets.top, right: 0 })}
+          >
+            <IconButton
+              icon={IconClose}
+              color='subdued'
+              size='l'
+              hitSlop={10}
+              onPress={handleClose}
+              aria-label={messages.close}
+            />
+          </Flex>
+        ) : null}
         <Divider />
         <Flex
           flex={1}
