@@ -19,6 +19,7 @@ export const TitleBar = ({ onClose }: TitleBarProps) => {
     <Flex row alignItems='center' justifyContent='space-between' ph='l' pt='l'>
       <IconButton
         icon={IconCaretRight}
+        color='subdued'
         onPress={onClose}
         iconStyle={{ transform: [{ rotate: '90deg' }] }}
       />

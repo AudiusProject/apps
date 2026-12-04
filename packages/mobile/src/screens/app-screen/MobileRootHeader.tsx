@@ -7,7 +7,6 @@ import Animated, {
   interpolate,
   useAnimatedStyle
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { GradientText } from 'app/components/core'
 import { useDrawer } from 'app/hooks/useDrawer'
@@ -21,6 +20,7 @@ import {
   useCompactTitleProgress,
   useGlassScrollY,
   useHeaderScrollOffset,
+  useHeaderTopInset,
   useSetRootHeaderHeight
 } from './GlassChromeContext'
 import {
@@ -74,7 +74,7 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
 
 export const MobileRootHeader = (props: MobileRootHeaderProps) => {
   const { title, children, showDivider = true, hasSubHeader = false } = props
-  const insets = useSafeAreaInsets()
+  const topInset = useHeaderTopInset()
   const styles = useStyles()
   const { drawerHelpers } = useContext(AppDrawerContext)
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
@@ -110,7 +110,7 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
   return (
     <View pointerEvents='box-none' onLayout={handleLayout}>
       <Animated.View
-        style={[styles.block, { paddingTop: insets.top }, scrollStyle]}
+        style={[styles.block, { paddingTop: topInset }, scrollStyle]}
       >
         <View style={styles.overscrollFill} />
         <View style={styles.row}>
@@ -129,7 +129,7 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
         {showDivider ? <View style={styles.divider} /> : null}
       </Animated.View>
       <GlassEdgeFade
-        height={insets.top + EDGE_FADE_TAIL}
+        height={topInset + EDGE_FADE_TAIL}
         fromOpacity={EDGE_FADE_FROM_OPACITY}
         toOpacity={0}
         style={fadeStyle}
