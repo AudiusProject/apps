@@ -9,11 +9,12 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { IconIndent } from '@audius/harmony-native'
 import { GradientText } from 'app/components/core'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { makeStyles } from 'app/styles'
 
-import { AppDrawerContext } from '../app-drawer-screen'
+import { AppDrawerContext, useLeftNavPin } from '../app-drawer-screen'
 
 import { AccountPictureHeader } from './AccountPictureHeader'
 import { CompactTitlePill } from './CompactHeader'
@@ -28,8 +29,14 @@ import {
   EDGE_FADE_TAIL,
   GlassEdgeFade
 } from './GlassEdgeFade'
+import { TopBarIconButton } from './TopBarIconButton'
 
 const EDGE_FADE_DISTANCE = 24
+
+const messages = {
+  hideLeftNav: 'Hide menu',
+  showLeftNav: 'Show menu'
+}
 
 type MobileRootHeaderProps = {
   title: string
@@ -66,6 +73,9 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
     flex: 1,
     minWidth: 0
   },
+  flipped: {
+    transform: [{ scaleX: -1 }]
+  },
   divider: {
     height: 1,
     backgroundColor: palette.neutralLight8
@@ -77,6 +87,7 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
   const insets = useSafeAreaInsets()
   const styles = useStyles()
   const { drawerHelpers } = useContext(AppDrawerContext)
+  const { canPin, isPinned, togglePinned } = useLeftNavPin()
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
   const setRootHeaderHeight = useSetRootHeaderHeight()
   const scrollY = useGlassScrollY()
@@ -114,7 +125,19 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
       >
         <View style={styles.overscrollFill} />
         <View style={styles.row}>
-          <AccountPictureHeader onPress={handleOpenLeftNavDrawer} />
+          {canPin ? (
+            <TopBarIconButton
+              icon={IconIndent}
+              onPress={togglePinned}
+              accessibilityLabel={
+                isPinned ? messages.hideLeftNav : messages.showLeftNav
+              }
+              iconStyle={isPinned ? styles.flipped : undefined}
+            />
+          ) : null}
+          {isPinned ? null : (
+            <AccountPictureHeader onPress={handleOpenLeftNavDrawer} />
+          )}
           <View style={styles.titleContainer}>
             <GradientText
               accessibilityRole='header'
