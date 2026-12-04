@@ -37,8 +37,6 @@ type CreatePasswordValues = {
 
 const passwordFormikSchema = toFormikValidationSchema(newPasswordSchema)
 
-// Rules the iOS strong-password generator must satisfy, matching
-// newPasswordSchema (8+ characters with at least one digit).
 const PASSWORD_RULES = 'minlength: 8; required: digit;'
 
 export const CreatePasswordScreen = () => {
