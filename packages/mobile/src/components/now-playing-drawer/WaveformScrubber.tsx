@@ -12,6 +12,7 @@ import {
   makeWaveformPeaks,
   resampleWaveformPeaks
 } from '@audius/common/utils'
+import { useAppState } from '@react-native-community/hooks'
 import type {
   AccessibilityActionEvent,
   GestureResponderEvent,
@@ -102,6 +103,7 @@ const usePlaybackSeconds = (isActive: boolean, mediaKey: string) => {
   const [position, setPosition] = useState(0)
   const seek = useSelector(getSeek)
   const seekCounter = useSelector(getSeekCounter)
+  const isForeground = useAppState() === 'active'
 
   useEffect(() => {
     setPosition(0)
@@ -112,6 +114,7 @@ const usePlaybackSeconds = (isActive: boolean, mediaKey: string) => {
   }, [seek, seekCounter])
 
   useEffect(() => {
+    if (!isForeground) return
     let cancelled = false
     const tick = async () => {
       const { position } = await TrackPlayer.getProgress()
@@ -124,7 +127,7 @@ const usePlaybackSeconds = (isActive: boolean, mediaKey: string) => {
       cancelled = true
       clearInterval(interval)
     }
-  }, [isActive, mediaKey])
+  }, [isActive, isForeground, mediaKey])
 
   return position
 }
