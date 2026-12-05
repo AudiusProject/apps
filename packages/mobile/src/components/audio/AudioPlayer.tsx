@@ -78,6 +78,7 @@ const getArtworkTargetSize = (artwork?: Track['artwork']) =>
 
 const RESOLVE_AHEAD = 2
 const RESOLVE_BEHIND = 1
+const NATIVE_PLAY_SYNC_DELAY_MS = 500
 
 const { getPlaying, getSeek, getCounter, getPlaybackRate, getTrackId } =
   playbackSelectors
@@ -516,8 +517,28 @@ const usePlaybackEvents = ({
     getUserTrackPositions(state, { userId: currentUserId })
   )
 
-  const { bufferingDuringPlay } = useIsPlaying()
+  const { playing: nativePlaying, bufferingDuringPlay } = useIsPlaying()
   const previousBufferingState = usePrevious(bufferingDuringPlay)
+
+  const reduxPlayingRef = useRef(playing)
+  useEffect(() => {
+    reduxPlayingRef.current = playing
+  }, [playing])
+
+  const lastNativePlayingRef = useRef(nativePlaying)
+  useEffect(() => {
+    const wasNativePlaying = lastNativePlayingRef.current
+    lastNativePlayingRef.current = nativePlaying
+    if (wasNativePlaying !== false || !nativePlaying) return
+    if (reduxPlayingRef.current) return
+    const timeout = setTimeout(async () => {
+      const playWhenReady = await TrackPlayer.getPlayWhenReady()
+      if (playWhenReady && !reduxPlayingRef.current) {
+        dispatch(playbackActions.setPlayingState({ playing: true }))
+      }
+    }, NATIVE_PLAY_SYNC_DELAY_MS)
+    return () => clearTimeout(timeout)
+  }, [nativePlaying, dispatch])
 
   useEffect(() => {
     if (
@@ -587,10 +608,20 @@ const usePlaybackEvents = ({
       return
     }
 
-    if (event.type === Event.RemotePlay || event.type === Event.RemotePause) {
-      playing
-        ? dispatch(playbackActions.pause())
-        : dispatch(playbackActions.play())
+    if (event.type === Event.RemotePlay) {
+      if (playing) {
+        await TrackPlayer.play()
+      } else {
+        dispatch(playbackActions.play())
+      }
+      return
+    }
+    if (event.type === Event.RemotePause) {
+      if (playing) {
+        dispatch(playbackActions.pause())
+      } else {
+        await TrackPlayer.pause()
+      }
       return
     }
     if (event.type === Event.RemoteNext) {

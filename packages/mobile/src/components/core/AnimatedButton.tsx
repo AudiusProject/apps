@@ -58,15 +58,14 @@ export const AnimatedButton = ({
   const [iconIndex, setIconIndex] = useState<number>(externalIconIndex ?? 0)
   const [isPlaying, setIsPlaying] = useState(false)
   const animationRef = useRef<LottieView | null | undefined>(undefined)
-  const previousExternalIconIndex = usePrevious(externalIconIndex)
   const previousActiveState = usePrevious(isActive)
+  const isAnimatingRef = useRef(false)
 
   if (
     externalIconIndex !== undefined &&
-    previousExternalIconIndex !== undefined &&
-    previousExternalIconIndex !== externalIconIndex &&
     iconIndex !== externalIconIndex &&
-    !isPlaying
+    !isPlaying &&
+    !isAnimatingRef.current
   ) {
     setIconIndex(externalIconIndex)
   }
@@ -85,8 +84,6 @@ export const AnimatedButton = ({
     else if (haptic === 'medium') medium()
     else if (haptic) medium()
   }, [haptics, hapticsConfig, iconIndex])
-
-  const isAnimatingRef = useRef(false)
 
   const handleAnimationFinish = useCallback(() => {
     if (!isAnimatingRef.current) {
