@@ -640,6 +640,9 @@ export const DesktopSearchBar = () => {
             },
             '& input[type="search"]::-ms-clear': {
               display: 'none'
+            },
+            '@media (hover: none) and (pointer: coarse)': {
+              '& input': { fontSize: 'var(--harmony-font-m)' }
             }
           }}
         />
