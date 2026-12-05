@@ -83,10 +83,9 @@ export const PlainButton = (props: PlainButtonProps) => {
 
   const animatedButtonStyles = useAnimatedStyle(
     () => ({
-      ...(isPressable &&
-        variant === 'inverted' && {
-          opacity: interpolate(pressed.value, [0, 1], [1, 0.5])
-        })
+      ...(isPressable && {
+        opacity: interpolate(pressed.value, [0, 1], [1, 0.5])
+      })
     }),
     [variant, Boolean(isPressable)]
   )

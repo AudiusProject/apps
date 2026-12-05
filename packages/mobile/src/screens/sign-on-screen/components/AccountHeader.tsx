@@ -9,7 +9,7 @@ import {
 import type { ImageFieldValue } from '@audius/web/src/pages/sign-up-page/components/ImageField'
 import { css } from '@emotion/native'
 import { isEmpty } from 'lodash'
-import { Pressable, useWindowDimensions } from 'react-native'
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import type { ImageSourcePropType } from 'react-native'
 import { useSelector } from 'react-redux'
 
@@ -18,13 +18,18 @@ import {
   Divider,
   Flex,
   CoverPhoto as HarmonyCoverPhoto,
-  IconButton,
   IconCamera,
   IconImage,
   IconVerified,
+  LinearGradient,
   Text,
   useTheme
 } from '@audius/harmony-native'
+
+import { useIsDarkSignOn } from './glass/useIsDarkSignOn'
+
+const PLACEHOLDER_LIGHT = '#EDE8FF'
+const PLACEHOLDER_DARK = '#5B4BA6'
 
 const messages = {
   selectCoverPhoto: 'Select Cover Photo',
@@ -82,7 +87,6 @@ export const AccountHeader = (props: AccountHeaderProps) => {
           displayName={displayName}
           handle={handle}
           isVerified={isVerified}
-          emphasis={!coverPhoto}
         />
       </Flex>
     </Flex>
@@ -123,6 +127,15 @@ const CoverPhoto = (props: CoverPhotoProps) => {
       coverPhoto={coverPhoto}
       topCornerRadius={onSelectCoverPhoto ? 'm' : undefined}
     >
+      {isEmpty(coverPhoto) && isEmpty(profilePicture) ? (
+        <LinearGradient
+          colors={['#7F6AD6', '#A74CFF', '#E35BB5']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents='none'
+        />
+      ) : null}
       {onSelectCoverPhoto ? (
         <Pressable
           hitSlop={{
@@ -139,18 +152,13 @@ const CoverPhoto = (props: CoverPhotoProps) => {
             display: 'flex'
           }}
         >
-          <IconButton
+          <View
+            accessibilityRole='button'
             accessibilityLabel={messages.selectCoverPhoto}
-            style={{
-              paddingTop: spacing.m,
-              paddingRight: spacing.m,
-              borderRadius: 0
-            }}
-            color='white'
-            shadow='near'
-            onPress={onSelectCoverPhoto}
-            icon={IconImage}
-          />
+            style={[styles.coverButton, { margin: spacing.m }]}
+          >
+            <IconImage size='m' color='staticWhite' />
+          </View>
         </Pressable>
       ) : null}
     </HarmonyCoverPhoto>
@@ -171,9 +179,19 @@ type ProfilePictureProps = {
 
 export const ProfilePicture = (props: ProfilePictureProps) => {
   const { profilePicture, onSelectProfilePicture } = props
+  const { color } = useTheme()
+  const isDark = useIsDarkSignOn()
 
   return (
-    <Pressable onPress={onSelectProfilePicture}>
+    <Pressable
+      onPress={onSelectProfilePicture}
+      accessibilityRole={onSelectProfilePicture ? 'button' : undefined}
+      accessibilityLabel={
+        onSelectProfilePicture && !profilePicture
+          ? messages.selectProfilePicture
+          : undefined
+      }
+    >
       <Avatar
         accessibilityLabel='Profile Picture'
         size='xl'
@@ -183,14 +201,19 @@ export const ProfilePicture = (props: ProfilePictureProps) => {
         }
       >
         {onSelectProfilePicture && !profilePicture ? (
-          <IconButton
-            accessibilityLabel={messages.selectProfilePicture}
-            icon={IconCamera}
-            size='2xl'
-            color='white'
-            shadow='near'
-            onPress={onSelectProfilePicture}
-          />
+          <View
+            style={[
+              styles.placeholder,
+              {
+                backgroundColor: isDark ? PLACEHOLDER_DARK : PLACEHOLDER_LIGHT
+              }
+            ]}
+          >
+            <IconCamera
+              size='2xl'
+              fill={isDark ? color.icon.staticWhite : color.primary.primary}
+            />
+          </View>
         ) : null}
       </Avatar>
     </Pressable>
@@ -206,19 +229,18 @@ type AccountDetailsProps = {
   displayName?: string
   handle?: string
   isVerified?: boolean
-  emphasis: boolean
 }
 
 const AccountDetails = (props: AccountDetailsProps) => {
-  const { displayName, handle, isVerified, emphasis } = props
-  const shadow = emphasis ? 'emphasis' : undefined
+  const { displayName, handle, isVerified } = props
+  const shadow = 'emphasis'
   return (
     <Flex flex={1}>
       <Text
         variant='heading'
         size='s'
         strength='strong'
-        color='white'
+        color='staticWhite'
         ellipsizeMode='tail'
         numberOfLines={1}
         style={{ flex: 1, flexShrink: 1 }}
@@ -229,8 +251,9 @@ const AccountDetails = (props: AccountDetailsProps) => {
       <Flex h={50}>
         <Text
           variant='title'
-          size='s'
-          color='white'
+          size='m'
+          strength='strong'
+          color='staticWhite'
           shadow={shadow}
           numberOfLines={1}
         >
@@ -242,3 +265,20 @@ const AccountDetails = (props: AccountDetailsProps) => {
     </Flex>
   )
 }
+
+const styles = StyleSheet.create({
+  placeholder: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  coverButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.24)'
+  }
+})

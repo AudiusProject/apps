@@ -31,7 +31,8 @@ export const CollapsibleTabNavigator = ({
   screenOptions,
   headerHeight,
   minHeaderHeight,
-  renderTabBar
+  renderTabBar,
+  headerContainerStyle
 }: CollapsibleTabNavigatorProps) => {
   const { state, navigation, descriptors, render } = useNavigationBuilder(
     TabRouter,
@@ -58,12 +59,15 @@ export const CollapsibleTabNavigator = ({
       ref={ref}
       allowHeaderOverscroll
       initialTabName={state.routes[state.index].name}
-      headerContainerStyle={{
-        shadowColor: color.neutral.n900,
-        shadowOpacity: 0.12,
-        shadowOffset: { height: 2, width: 0 },
-        shadowRadius: 2
-      }}
+      headerContainerStyle={[
+        {
+          shadowColor: color.neutral.n900,
+          shadowOpacity: 0.12,
+          shadowOffset: { height: 2, width: 0 },
+          shadowRadius: 2
+        },
+        headerContainerStyle
+      ]}
       renderHeader={renderHeader}
       headerHeight={headerHeight}
       minHeaderHeight={minHeaderHeight}

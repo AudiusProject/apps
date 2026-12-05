@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import type { TextColors } from '@audius/harmony/src/foundations/color/semantic'
 import type {
   TextInputProps as RNTextInputProps,
   TextInput as RNTextInput,
@@ -30,6 +31,7 @@ export type TextInputProps = RNTextInputProps & {
   label: string
   inputRootClassName?: string
   helperText?: string | ReactNode
+  helperTextColor?: TextColors
   startAdornmentText?: string
   endAdornmentText?: string
   startIcon?: IconComponent

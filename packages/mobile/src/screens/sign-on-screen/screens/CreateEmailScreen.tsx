@@ -69,24 +69,27 @@ export const CreateEmailScreen = (props: SignOnScreenProps) => {
     >
       {({ handleSubmit }) => (
         <>
-          <Flex style={{ zIndex: 1 }} gap='l'>
+          <Flex style={{ zIndex: 1 }} gap='xl'>
             <Heading heading={createEmailPageMessages.title} centered />
             <Flex direction='column' gap='l'>
               <NewEmailField
                 name='email'
                 label={createEmailPageMessages.emailLabel}
                 onChangeScreen={onChangeScreen}
+                returnKeyType='done'
+                onSubmitEditing={() => handleSubmit()}
               />
             </Flex>
             <Flex direction='column' gap='l'>
               <Button
                 onPress={() => handleSubmit()}
                 fullWidth
+                rounded
                 iconRight={IconArrowRight}
               >
                 {createEmailPageMessages.signUp}
               </Button>
-              <Text variant='body' size='m' textAlign='center'>
+              <Text variant='body' size='m' textAlign='center' color='subdued'>
                 {createEmailPageMessages.haveAccount}{' '}
                 <TextLink
                   variant='visible'
