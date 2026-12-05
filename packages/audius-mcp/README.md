@@ -89,6 +89,20 @@ State lives in memory. Restarting the server signs everyone out and clients must
 
 ## Deploying
 
+### On Open Audio Validator Nodes
+
+Nodes run this server themselves, so there is no separate host to keep up. Each node that opts in serves it at `https://<node>/mcp`.
+
+- CI on `main` publishes `audius/mcp-bundle`, an image that holds one file, `audius-mcp.mjs`: the whole server bundled with esbuild, so it needs only Node 24 and no `node_modules`. Build it locally with `npm run build && npm run bundle`, or `docker build -f packages/audius-mcp/Dockerfile --target bundle .`.
+- The node image (OpenAudio/go-openaudio) copies that file and a Node runtime in. Its `pkg/mcp` starts the server on `127.0.0.1:3333`, restarts it if it exits, and its web server proxies `/mcp`, `/mcp/*` and the two `/.well-known/oauth-*/mcp` documents to it.
+- An operator turns it on with `OPENAUDIO_MCP_ENABLED=true` and `OPENAUDIO_MCP_API_KEY`. The node sets `PUBLIC_URL=https://<node>/mcp`, so the Audius redirect URI to register is `https://<node>/mcp/callback`.
+
+When `PUBLIC_URL` has a path, everything is served under it: `<PUBLIC_URL>` is the MCP endpoint, the OAuth endpoints are `<PUBLIC_URL>/authorize`, `/token`, `/register`, `/revoke`, `/auth` and `/callback`, and the discovery documents follow RFC 8414 and RFC 9728 (`/.well-known/oauth-authorization-server/mcp`). `LISTEN_HOST` limits which interface the server listens on.
+
+State is per node, so a client must keep talking to the node it signed in on. Point the directory listing at one node, or at a load balancer with sticky routing.
+
+### Standalone
+
 The `Dockerfile` builds from the repo root and runs on any host that gives a container a public `https` URL (Railway, Fly.io, Render):
 
 ```bash

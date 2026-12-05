@@ -31,6 +31,16 @@ RUN npx turbo run build --filter=@audius/mcp
 
 WORKDIR /app/packages/audius-mcp
 
+# One-file build of the server that Open Audio Validator Nodes run (see
+# README). Build it with --target bundle; it holds only that file.
+RUN npm run bundle
+
+FROM scratch AS bundle
+COPY --from=installer /app/packages/audius-mcp/bundle/ /
+
+# The standalone server (the default target).
+FROM installer AS server
+
 ENV NODE_ENV=production
 ENV PORT=3333
 EXPOSE 3333

@@ -123,11 +123,15 @@ export const createFakeSdk = (userId: string) => {
 
 export type FakeSdk = ReturnType<typeof createFakeSdk>
 
-export const startTestServer = async () => {
+export const startTestServer = async ({
+  basePath = ''
+}: { basePath?: string } = {}) => {
   const server: Server = createServer()
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
-  const baseUrl = `http://localhost:${port}`
+  const origin = `http://localhost:${port}`
+  const baseUrl = `${origin}${basePath}`
+  const mcpUrl = basePath ? baseUrl : `${baseUrl}/mcp`
   const config: Config = {
     apiKey: 'test-api-key',
     publicUrl: baseUrl,
@@ -183,7 +187,7 @@ export const startTestServer = async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()))
   }
 
-  return { baseUrl, provider, mcp, sessions, stop }
+  return { origin, baseUrl, mcpUrl, provider, mcp, sessions, stop }
 }
 
 export type TestServer = Awaited<ReturnType<typeof startTestServer>>
@@ -206,7 +210,11 @@ export const registerClient = async (baseUrl: string) => {
 
 const consentCookies = new Map<string, string>()
 
-export const beginAuthorization = async (baseUrl: string, clientId: string) => {
+export const beginAuthorization = async (
+  baseUrl: string,
+  clientId: string,
+  mcpUrl = `${baseUrl}/mcp`
+) => {
   const verifier = randomBytes(32).toString('base64url')
   const challenge = createHash('sha256').update(verifier).digest('base64url')
   const query = new URLSearchParams({
@@ -216,7 +224,7 @@ export const beginAuthorization = async (baseUrl: string, clientId: string) => {
     code_challenge: challenge,
     code_challenge_method: 'S256',
     state: 'client-state',
-    resource: `${baseUrl}/mcp`
+    resource: mcpUrl
   })
   const response = await fetch(`${baseUrl}/authorize?${query}`)
   const html = await response.text()
@@ -254,9 +262,13 @@ export const exchangeToken = (
 
 export type Tokens = { access_token: string; refresh_token: string }
 
-export const signIn = async (baseUrl: string) => {
+export const signIn = async (baseUrl: string, mcpUrl = `${baseUrl}/mcp`) => {
   const clientId = await registerClient(baseUrl)
-  const { requestId, verifier } = await beginAuthorization(baseUrl, clientId)
+  const { requestId, verifier } = await beginAuthorization(
+    baseUrl,
+    clientId,
+    mcpUrl
+  )
   const consent = await submitConsent(baseUrl, requestId!, 'approve')
   const audiusState = new URL(
     consent.headers.get('location')!
@@ -280,13 +292,13 @@ export const signIn = async (baseUrl: string) => {
 
 export const connectMcpClient = async (
   baseUrl: string,
-  accessToken: string
+  accessToken: string,
+  mcpUrl = `${baseUrl}/mcp`
 ) => {
   const client = new Client({ name: 'test-client', version: '1.0.0' })
-  const transport = new StreamableHTTPClientTransport(
-    new URL(`${baseUrl}/mcp`),
-    { requestInit: { headers: { Authorization: `Bearer ${accessToken}` } } }
-  )
+  const transport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
+    requestInit: { headers: { Authorization: `Bearer ${accessToken}` } }
+  })
   await client.connect(transport)
   return { client, transport }
 }

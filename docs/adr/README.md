@@ -58,3 +58,4 @@ Extend the existing ADR for a topic rather than starting a new one.
 - [0031. SDK internals and contracts](0031-sdk-and-contracts.md)
 - [0032. Harmony and the embed player](0032-harmony-and-embed.md)
 - [0033. Tooling and small packages](0033-tooling.md)
+- [0035. The Audius MCP server runs on validator nodes](0035-mcp-on-validator-nodes.md)
