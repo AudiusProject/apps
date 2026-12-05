@@ -13,13 +13,7 @@ import { Flex } from '@audius/harmony-native'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { HandleField } from '../components/HandleField'
-import {
-  FormCard,
-  Heading,
-  Page,
-  PageFooter,
-  PageScrollView
-} from '../components/layout'
+import { Heading, Page, PageFooter, PageScrollView } from '../components/layout'
 import { useFastReferral } from '../hooks/useFastReferral'
 import type { SignOnScreenParamList } from '../types'
 import { restrictedHandles } from '../utils/restrictedHandles'
@@ -76,9 +70,7 @@ export const PickHandleScreen = () => {
               heading={pickHandlePageMessages.title}
               description={pickHandlePageMessages.description}
             />
-            <FormCard>
-              <HandleField />
-            </FormCard>
+            <HandleField />
           </Flex>
         </PageScrollView>
         <PageFooter />

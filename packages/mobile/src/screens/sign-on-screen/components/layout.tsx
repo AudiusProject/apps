@@ -7,8 +7,14 @@ import type { ScrollViewProps } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import {
+  Button,
+  Flex,
+  LinearGradient,
+  Text,
+  spacing
+} from '@audius/harmony-native'
 import type { FlexProps, BoxProps, ButtonProps } from '@audius/harmony-native'
-import { Button, Flex, Text, spacing } from '@audius/harmony-native'
 import { KeyboardAvoidingView, ScrollView } from 'app/components/core'
 
 import { useFastReferral } from '../hooks/useFastReferral'
@@ -16,6 +22,7 @@ import { useFastReferral } from '../hooks/useFastReferral'
 import { GlassCard } from './glass/GlassCard'
 import { SignOnBackdrop } from './glass/SignOnBackdrop'
 import { StepProgress } from './glass/StepProgress'
+import { useIsDarkSignOn } from './glass/useIsDarkSignOn'
 
 export { GlassCard } from './glass/GlassCard'
 export { SignOnBackdrop } from './glass/SignOnBackdrop'
@@ -26,8 +33,8 @@ const messages = {
 
 export const gutterSize = 'l'
 
-/** Approximate height of the floating glass footer, used to pad scroll content. */
-export const FOOTER_CLEARANCE = 48 + spacing.l * 2 + spacing.xl + spacing.l
+/** Approximate height of the bottom action bar, used to pad scroll content. */
+export const FOOTER_CLEARANCE = 48 + spacing['3xl'] + spacing.xl
 
 type PageProps = FlexProps & {
   centered?: boolean
@@ -61,13 +68,20 @@ export const Page = (props: PageProps) => {
 
 /** Scroll container for pages with a floating footer. */
 export const PageScrollView = (props: ScrollViewProps) => {
-  const { contentContainerStyle, ...other } = props
+  const { contentContainerStyle, style, ...other } = props
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps='handled'
+      // Bleed into the page gutter so field focus glows and card shadows
+      // aren't clipped into a rectangle at the scroll view's edges.
+      style={[{ marginHorizontal: -spacing[gutterSize] }, style]}
       contentContainerStyle={[
-        { paddingBottom: FOOTER_CLEARANCE, paddingTop: spacing.xs },
+        {
+          paddingBottom: FOOTER_CLEARANCE,
+          paddingTop: spacing.xs,
+          paddingHorizontal: spacing[gutterSize]
+        },
         contentContainerStyle
       ]}
       {...other}
@@ -82,13 +96,13 @@ type PageFooterProps = {
   centered?: boolean
   avoidKeyboard?: boolean
   requireDirty?: boolean
-  /** @deprecated retained for API compatibility; the glass footer has no shadow variants */
+  /** @deprecated retained for API compatibility; the footer has no shadow variants */
   shadow?: string
 } & Omit<BoxProps, 'prefix'>
 
 /**
- * Floating Liquid Glass panel pinned to the bottom of the screen holding the
- * primary call to action.
+ * Bottom action bar holding the primary call to action, pinned to the bottom
+ * of the screen over a soft fade.
  */
 export const PageFooter = (props: PageFooterProps) => {
   const {
@@ -99,6 +113,8 @@ export const PageFooter = (props: PageFooterProps) => {
     requireDirty = true
   } = props
   const insets = useSafeAreaInsets()
+  const isDark = useIsDarkSignOn()
+  const footerTint = isDark ? '#0B0816' : '#F7F4FF'
   const { handleSubmit, dirty, isValid } = useFormikContext() ?? {}
 
   const KeyboardAvoidContainer = useMemo(
@@ -111,15 +127,25 @@ export const PageFooter = (props: PageFooterProps) => {
       pointerEvents='box-none'
       style={[
         styles.footer,
-        { bottom: Math.max(insets.bottom, spacing.l) - spacing.xs }
+        { paddingBottom: Math.max(insets.bottom, spacing.l) }
       ]}
     >
+      {/* Soft fade, then a solid backing, so scrolled content dissolves
+          behind the actions instead of colliding with them. */}
+      <View pointerEvents='none' style={StyleSheet.absoluteFill}>
+        <LinearGradient
+          colors={[`${footerTint}00`, `${footerTint}F2`]}
+          style={styles.footerFade}
+        />
+        <View
+          style={[styles.footerSolid, { backgroundColor: `${footerTint}F2` }]}
+        />
+      </View>
       <KeyboardAvoidContainer keyboardShowingOffset={spacing.unit5}>
-        <GlassCard strong radius={32} contentStyle={styles.footerContent}>
+        <Flex direction='column' gap='m' alignItems='center' ph={gutterSize}>
           {prefix}
           <Button
             fullWidth
-            rounded
             disabled={requireDirty ? !dirty || !isValid : !isValid}
             onPress={() => handleSubmit?.()}
             {...buttonProps}
@@ -127,7 +153,7 @@ export const PageFooter = (props: PageFooterProps) => {
             {messages.continue}
           </Button>
           {postfix}
-        </GlassCard>
+        </Flex>
       </KeyboardAvoidContainer>
     </View>
   )
@@ -238,13 +264,16 @@ const styles = StyleSheet.create({
   },
   footer: {
     position: 'absolute',
-    left: spacing.m,
-    right: spacing.m
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: spacing['3xl']
   },
-  footerContent: {
-    padding: spacing.m,
-    gap: spacing.m,
-    alignItems: 'center'
+  footerFade: {
+    height: spacing['3xl']
+  },
+  footerSolid: {
+    flex: 1
   },
   formCard: {
     padding: spacing.l,

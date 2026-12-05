@@ -63,8 +63,11 @@ export const SelectablePill = (props: SelectablePillProps) => {
   // dozens); the surface behind provides any blur.
   const restFill = isDarkTheme
     ? 'rgba(255,255,255,0.06)'
-    : 'rgba(255,255,255,0.45)'
-  const restEdge = isDarkTheme ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)'
+    : 'rgba(255,255,255,0.72)'
+  // A faint brand-tinted rim keeps light pills distinct on pale surfaces.
+  const restEdge = isDarkTheme
+    ? 'rgba(255,255,255,0.14)'
+    : 'rgba(127,106,214,0.22)'
   // primary (not the lilac secondary s400) keeps white labels legible in dark.
   const selectedFill = color.primary.primary
   const pillRadius = PILL_HEIGHT[size] / 2

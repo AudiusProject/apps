@@ -74,16 +74,20 @@ export const Button = (props: ButtonProps) => {
     hexColor ??
     (color && color !== 'coinGradient' ? themeColors.special[color] : null)
 
-  // In dark themes a solid gray fill with white bold text still reads as
-  // tappable, so disabled primary buttons get a faint fill and dimmed content.
-  const isDimmedDisabled = isDisabled && variant === 'primary' && isDarkTheme
-  const dimmedContentColor = themeColors.neutral.n400
+  // Disabled primary buttons get a faint fill and dimmed content rather than a
+  // solid gray slab: in dark themes gray with white bold text still reads as
+  // tappable, and in light themes it looks muddy on tinted surfaces. Light
+  // themes use a pale wash of the brand color so it stays in palette.
+  const isDimmedDisabled = isDisabled && variant === 'primary'
+  const dimmedContentColor = isDarkTheme
+    ? themeColors.neutral.n400
+    : new Color(themeColors.primary.primary).alpha(0.55).rgb().string()
 
   const primaryStyles: ReactNativeStyle = {
     backgroundColor: isDisabled
       ? isDarkTheme
         ? 'rgba(255,255,255,0.08)'
-        : themeColors.neutral.n150
+        : new Color(themeColors.primary.primary).alpha(0.16).rgb().string()
       : themeColors.primary.primary
   }
 

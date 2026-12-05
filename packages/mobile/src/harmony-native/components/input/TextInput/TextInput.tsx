@@ -25,8 +25,8 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 
-import type { TextColors } from '@audius/harmony-native'
 import { useTheme } from '@audius/harmony-native'
+import type { TextColors } from '@audius/harmony-native'
 
 import { useControlled } from '../../../hooks/useControlled'
 import { useFocusState } from '../../../hooks/useFocusState'
@@ -263,7 +263,7 @@ export const TextInput = forwardRef(
 
     const animatedRootStyles = useAnimatedStyle(() => {
       const staticBorderColor = _isFocused
-        ? color.secondary.s400
+        ? color.primary.primary
         : statusColor
           ? color.text[statusColor]
           : undefined
@@ -274,7 +274,7 @@ export const TextInput = forwardRef(
           interpolateColor(
             focused.value,
             [0, 1],
-            [restingBorderColor, color.secondary.s400]
+            [restingBorderColor, color.primary.primary]
           )
       }
     }, [statusColor, _isFocused, type, restingBorderColor])
@@ -315,7 +315,7 @@ export const TextInput = forwardRef(
         >
           <GestureDetector gesture={tap}>
             <FieldShell
-              glowColor={color.secondary.s400}
+              glowColor={color.primary.primary}
               glowStyle={animatedGlowStyle}
               containerStyle={StyleSheet.flatten([
                 css({
@@ -435,7 +435,7 @@ export const TextInput = forwardRef(
                       onChange={handleChange}
                       onFocus={onFocus}
                       onBlur={onBlur}
-                      selectionColor={color.secondary.secondary}
+                      selectionColor={color.primary.primary}
                       inputAccessoryViewID={
                         needsAccessoryBar ? inputAccessoryViewID : undefined
                       }

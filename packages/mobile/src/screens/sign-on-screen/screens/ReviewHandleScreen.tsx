@@ -82,9 +82,7 @@ export const ReviewHandleScreen = () => {
               </Flex>
             </FormCard>
           ) : (
-            <FormCard>
-              <HandleField />
-            </FormCard>
+            <HandleField />
           )}
           <PageFooter buttonProps={{ disabled: !isValid }} />
         </Page>

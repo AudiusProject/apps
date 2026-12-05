@@ -17,13 +17,7 @@ import { make, track } from 'app/services/analytics'
 import { EventNames } from 'app/types/analytics'
 
 import { SkipButton } from '../components/SkipButton'
-import {
-  FormCard,
-  Heading,
-  Page,
-  PageFooter,
-  PageScrollView
-} from '../components/layout'
+import { Heading, Page, PageFooter, PageScrollView } from '../components/layout'
 import type { SignOnScreenParamList } from '../types'
 import { useTrackScreen } from '../utils/useTrackScreen'
 
@@ -127,9 +121,9 @@ export const SelectGenresScreen = () => {
               heading={selectGenresPageMessages.header}
               description={selectGenresPageMessages.description}
             />
-            <FormCard>
-              <SelectGenresFieldArray />
-            </FormCard>
+            {/* Pills sit straight on the backdrop: a white card under white
+                pills washed out in light mode. */}
+            <SelectGenresFieldArray />
           </Flex>
         </PageScrollView>
         <PageFooter
