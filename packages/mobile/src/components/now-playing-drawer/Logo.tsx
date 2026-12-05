@@ -1,14 +1,17 @@
 import { StyleSheet, Animated } from 'react-native'
 
-import AudiusLogoHorizontal from 'app/assets/images/audiusLogoHorizontalDeprecated.svg'
-import { useThemeColors } from 'app/utils/theme'
+import { IconAudiusLogoHorizontal } from '@audius/harmony-native'
 
 import { useNowPlayingHeight } from './constants'
 
+const LOGO_HEIGHT = 24
+const LOGO_WIDTH = 100
+
 const styles = StyleSheet.create({
   root: {
-    height: 24,
-    marginVertical: 8
+    height: LOGO_HEIGHT,
+    marginVertical: 8,
+    alignItems: 'center'
   }
 })
 
@@ -17,7 +20,6 @@ type LogoProps = {
 }
 
 export const Logo = ({ translationAnim }: LogoProps) => {
-  const { neutralLight4 } = useThemeColors()
   const NOW_PLAYING_HEIGHT = useNowPlayingHeight()
   return (
     <Animated.View
@@ -32,7 +34,11 @@ export const Logo = ({ translationAnim }: LogoProps) => {
         }
       ]}
     >
-      <AudiusLogoHorizontal fill={neutralLight4} height='100%' width='100%' />
+      <IconAudiusLogoHorizontal
+        height={LOGO_HEIGHT}
+        width={LOGO_WIDTH}
+        color='subdued'
+      />
     </Animated.View>
   )
 }

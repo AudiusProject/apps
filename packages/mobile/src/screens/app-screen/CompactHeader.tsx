@@ -7,9 +7,9 @@ import Animated, {
   runOnJS,
   useAnimatedReaction,
   useAnimatedStyle,
-  useSharedValue
+  useSharedValue,
+  withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { GlassCapsule } from 'app/components/core/Screen/GlassCapsule'
 import { isLiquidGlassAvailable } from 'app/components/core/Screen/LiquidGlass'
@@ -18,10 +18,13 @@ import { makeStyles } from 'app/styles'
 import { useThemeColors } from 'app/utils/theme'
 import { zIndex } from 'app/utils/zIndex'
 
+import { useHeaderTopInset } from './GlassChromeContext'
+
 const COMPACT_TITLE_HEIGHT = 36
 const COMPACT_CONTROLS_HEIGHT = 44
 const COMPACT_TOP_GAP = 4
 const COMPACT_SIDE_GAP = 8
+const FADE_DURATION_MS = 160
 
 const useCompactTint = () => `${useThemeColors().background.slice(0, 7)}B3`
 
@@ -29,21 +32,26 @@ const FADE_DRIFT = 6
 
 const useCompactFade = (progress: SharedValue<number>) => {
   const [isShown, setIsShown] = useState(false)
+  const shown = useSharedValue(0)
   useAnimatedReaction(
     () => progress.value > 0.5,
     (current, previous) => {
-      if (current !== previous) runOnJS(setIsShown)(current)
+      if (current === previous) return
+      shown.value = withTiming(current ? 1 : 0, {
+        duration: FADE_DURATION_MS
+      })
+      runOnJS(setIsShown)(current)
     }
   )
   const frameStyle = useAnimatedStyle(() => ({
-    opacity: isLiquidGlassAvailable ? 1 : progress.value,
+    opacity: isLiquidGlassAvailable ? 1 : shown.value,
     transform: [
-      { translateY: -FADE_DRIFT * (1 - progress.value) },
-      { scale: 0.96 + 0.04 * progress.value }
+      { translateY: -FADE_DRIFT * (1 - shown.value) },
+      { scale: 0.96 + 0.04 * shown.value }
     ]
   }))
   const contentStyle = useAnimatedStyle(() => ({
-    opacity: isLiquidGlassAvailable ? progress.value : 1
+    opacity: isLiquidGlassAvailable ? shown.value : 1
   }))
   return { isShown, frameStyle, contentStyle }
 }
@@ -80,10 +88,10 @@ type CompactTitlePillProps = {
 export const CompactTitlePill = (props: CompactTitlePillProps) => {
   const { title, progress } = props
   const styles = useStyles()
-  const insets = useSafeAreaInsets()
+  const topInset = useHeaderTopInset()
   const floating = useSharedValue(1)
   const tint = useCompactTint()
-  const top = insets.top + COMPACT_TOP_GAP
+  const top = topInset + COMPACT_TOP_GAP
   const { isShown, frameStyle, contentStyle } = useCompactFade(progress)
 
   return (
@@ -118,10 +126,10 @@ type CompactControlsProps = {
 export const CompactControls = (props: CompactControlsProps) => {
   const { children, progress } = props
   const styles = useStyles()
-  const insets = useSafeAreaInsets()
+  const topInset = useHeaderTopInset()
   const floating = useSharedValue(1)
   const tint = useCompactTint()
-  const top = insets.top + COMPACT_TOP_GAP
+  const top = topInset + COMPACT_TOP_GAP
   const width = useContentWidth()
   const { isShown, frameStyle, contentStyle } = useCompactFade(progress)
 
