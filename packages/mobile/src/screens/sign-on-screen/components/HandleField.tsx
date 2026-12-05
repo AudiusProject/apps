@@ -35,7 +35,8 @@ export const HandleField = (props: Partial<HarmonyTextFieldProps>) => {
       endIcon={
         handle && isValid && !isWaitingForValidation ? IconCheck : undefined
       }
-      IconProps={{ size: 'l', color: 'default' }}
+      helperTextColor={handle && isValid ? 'success' : undefined}
+      IconProps={{ size: 'l', color: 'success' }}
       autoCapitalize='none'
       autoComplete='off'
       returnKeyType='done'

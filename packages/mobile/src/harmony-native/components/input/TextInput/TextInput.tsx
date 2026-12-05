@@ -108,6 +108,7 @@ export const TextInput = forwardRef(
       onBlur: onBlurProp,
       placeholder,
       helperText,
+      helperTextColor = 'subdued',
       startAdornmentText,
       endAdornmentText,
       startIcon: StartIcon,
@@ -454,12 +455,21 @@ export const TextInput = forwardRef(
           </GestureDetector>
         </Pressable>
         {helperText ? (
+          // Inset to line up with the text inside the field, and muted unless
+          // it reports a warning or error, so it reads as a caption.
           <AnimatedText
             entering={FadeIn}
             exiting={FadeOut}
             variant='body'
             size={helperTextSize}
-            color={statusColor ?? 'default'}
+            color={statusColor ?? helperTextColor}
+            style={{
+              paddingHorizontal: isExtraSmall
+                ? spacing.s
+                : isSmall
+                  ? spacing.m
+                  : spacing.l
+            }}
           >
             {helperText}
           </AnimatedText>

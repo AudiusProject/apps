@@ -35,6 +35,7 @@ import { dispatch } from 'app/store'
 
 import { GlassCard } from '../components/glass/GlassCard'
 import { SignOnBackdrop } from '../components/glass/SignOnBackdrop'
+import { SignOnThemeProvider } from '../components/glass/SignOnThemeProvider'
 import type { SignOnScreenParamList } from '../types'
 
 import { CreateEmailScreen } from './CreateEmailScreen'
@@ -101,58 +102,68 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
 
   return (
     <HarmonyThemeProvider themeName={signOnThemeName}>
-      <View style={styles.root}>
-        <SignOnBackdrop />
-        <KeyboardAvoidingView
-          style={styles.root}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <ScrollView
+      <SignOnThemeProvider>
+        <View style={styles.root}>
+          <SignOnBackdrop />
+          <KeyboardAvoidingView
             style={styles.root}
-            contentContainerStyle={[
-              styles.content,
-              {
-                paddingTop: insets.top + spacing.unit10,
-                paddingBottom: insets.bottom + spacing.xl
-              }
-            ]}
-            keyboardShouldPersistTaps='handled'
-            showsVerticalScrollIndicator={false}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
-            <Animated.View entering={FadeIn.duration(500)} style={styles.brand}>
-              <IconAudiusLogoHorizontalNew
-                height={44}
-                width={216}
-                color='default'
-              />
-              <Text variant='body' size='l' color='subdued' textAlign='center'>
-                {messages.tagline}
-              </Text>
-            </Animated.View>
-            <Animated.View layout={LinearTransition.springify().damping(20)}>
-              <GlassCard strong contentStyle={styles.card}>
-                <Animated.View
-                  key={screen}
-                  entering={FadeInDown.springify().damping(18)}
-                  exiting={FadeOut.duration(120)}
-                  style={styles.form}
+            <ScrollView
+              style={styles.root}
+              contentContainerStyle={[
+                styles.content,
+                {
+                  paddingTop: insets.top + spacing.unit10,
+                  paddingBottom: insets.bottom + spacing.xl
+                }
+              ]}
+              keyboardShouldPersistTaps='handled'
+              showsVerticalScrollIndicator={false}
+            >
+              <Animated.View
+                entering={FadeIn.duration(500)}
+                style={styles.brand}
+              >
+                <IconAudiusLogoHorizontalNew
+                  height={44}
+                  width={216}
+                  color='default'
+                />
+                <Text
+                  variant='body'
+                  size='l'
+                  color='subdued'
+                  textAlign='center'
                 >
-                  {screen === 'sign-up' ? (
-                    <CreateEmailScreen onChangeScreen={setScreen} />
-                  ) : (
-                    <SignInScreen />
-                  )}
-                </Animated.View>
-              </GlassCard>
-            </Animated.View>
-            {screen === 'sign-in' ? (
-              <Animated.View entering={FadeIn.delay(150)}>
-                <CreateAccountLink onPress={() => setScreen('sign-up')} />
+                  {messages.tagline}
+                </Text>
               </Animated.View>
-            ) : null}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </View>
+              <Animated.View layout={LinearTransition.springify().damping(20)}>
+                <GlassCard strong contentStyle={styles.card}>
+                  <Animated.View
+                    key={screen}
+                    entering={FadeInDown.springify().damping(18)}
+                    exiting={FadeOut.duration(120)}
+                    style={styles.form}
+                  >
+                    {screen === 'sign-up' ? (
+                      <CreateEmailScreen onChangeScreen={setScreen} />
+                    ) : (
+                      <SignInScreen />
+                    )}
+                  </Animated.View>
+                </GlassCard>
+              </Animated.View>
+              {screen === 'sign-in' ? (
+                <Animated.View entering={FadeIn.delay(150)}>
+                  <CreateAccountLink onPress={() => setScreen('sign-up')} />
+                </Animated.View>
+              ) : null}
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </View>
+      </SignOnThemeProvider>
     </HarmonyThemeProvider>
   )
 }
