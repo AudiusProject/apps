@@ -41,7 +41,6 @@ export const EditableLabel = ({
           background: 'none',
           fontSize: 14,
           fontWeight: 500,
-          // iOS Safari zooms the page on focus when input text is under 16px
           '@media (hover: none) and (pointer: coarse)': { fontSize: 16 }
         }}
         autoFocus
