@@ -23,7 +23,7 @@ const COMPACT_CONTROLS_HEIGHT = 44
 const COMPACT_TOP_GAP = 4
 const COMPACT_SIDE_GAP = 8
 
-const useCompactTint = () => `${useThemeColors().background.slice(0, 7)}B3`
+const useCompactTint = () => `${useThemeColors().background.slice(0, 7)}66`
 
 const FADE_DRIFT = 6
 

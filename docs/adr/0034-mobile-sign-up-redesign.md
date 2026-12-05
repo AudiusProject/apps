@@ -23,6 +23,7 @@ The mobile sign-up flow was redesigned with a frosted-glass look ([AudiusProject
 - Pills use a translucent fill and rim at rest and a flat brand fill when selected, with no live blur per pill, because lists render dozens of pills and the surface behind already provides any blur. ([L61](https://github.com/AudiusProject/apps/blob/55b161abe468413b8f4e7b265e1739868a075c86/packages/mobile/src/harmony-native/components/input/SelectablePill/SelectablePill.tsx#L61))
 - The selected fill is `primary.primary`, not the lilac `secondary.s400`, so white labels stay legible in dark themes. ([L71](https://github.com/AudiusProject/apps/blob/55b161abe468413b8f4e7b265e1739868a075c86/packages/mobile/src/harmony-native/components/input/SelectablePill/SelectablePill.tsx#L71))
 - The check icon on selected checkbox pills uses `staticWhite` because the theme's `white` is near-black in dark themes. ([L184](https://github.com/AudiusProject/apps/blob/55b161abe468413b8f4e7b265e1739868a075c86/packages/mobile/src/harmony-native/components/input/SelectablePill/SelectablePill.tsx#L184))
+- An opt-in `glass` prop makes a pill see-through so content scrolling under a floating header shows through: a 10% white rest fill on iOS 26+ (the floating Liquid Glass capsule already blurs, and a per-pill blur nested in it rendered as a flat, opaque material), an ultra-thin blur plus 18% fill on older iOS, and a 90% brand fill when selected with the blur faded out. It is turned on only where a header holds a few pills (feed For You / Latest, Trending categories); long pill lists keep the cheaper translucent style. Android has no live blur, so its glass rest fill stays at 60% for legible labels.
 
 ### `packages/mobile/src/harmony-native/components/input/TextInput/TextInput.tsx`
 
@@ -33,6 +34,10 @@ The mobile sign-up flow was redesigned with a frosted-glass look ([AudiusProject
 
 - Mobile overrides `text.subdued` to `neutral.n600` in the default light theme: the shared `n400` (#9AA1B0) is about 2.6:1 on light surfaces, below WCAG AA, while `n600` is about 5.3:1. The override is mobile-only so web is unaffected. ([L111](https://github.com/AudiusProject/apps/blob/55b161abe468413b8f4e7b265e1739868a075c86/packages/mobile/src/harmony-native/foundations/color/color.ts#L111))
 - Mobile overrides `text.subdued` to `neutral.n600` in the default dark theme: the shared `n400` (#636363) is about 3.2:1 on dark surfaces, `n600` about 6:1. ([L124](https://github.com/AudiusProject/apps/blob/55b161abe468413b8f4e7b265e1739868a075c86/packages/mobile/src/harmony-native/foundations/color/color.ts#L124))
+
+### `packages/mobile/src/screens/app-screen/CompactHeader.tsx`
+
+- The floating compact capsule (title pill and the scrolled Feed / Trending / Library controls) is tinted with the page background at 40% rather than 70%, so the glass actually reads as glass and content stays visible behind the pills.
 
 ### `packages/mobile/src/screens/sign-on-screen/SignOnStack.tsx`
 
