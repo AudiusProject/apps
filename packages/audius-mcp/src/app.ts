@@ -80,10 +80,6 @@ export const createApp = ({
   config: Config
   createSession: AudiusSessionFactory
 }) => {
-  // Every route lives under `base`: '' when the server owns its host, or the
-  // path of PUBLIC_URL (such as '/mcp') when a validator node serves it
-  // alongside its own routes. Only the two .well-known documents stay at the
-  // host root, with the path appended as RFC 8414 and RFC 9728 require.
   const base = basePath(config)
   const provider = new AudiusOAuthProvider(createSession, Date.now, {
     authPath: `${base}/auth`
@@ -97,8 +93,6 @@ export const createApp = ({
   app.set('trust proxy', 1)
   app.disable('x-powered-by')
 
-  // The SDK's mcpAuthRouter puts its endpoints at the host root, so build
-  // the same router here with the endpoints under `base`.
   const endpoint = (path: string) => new URL(`${base}${path}`, issuerUrl).href
   const oauthMetadata = {
     ...createOAuthMetadata({
@@ -184,8 +178,6 @@ export const createApp = ({
     res.json({ status: 'ok', name: SERVER_NAME, version: SERVER_VERSION })
   })
 
-  // A server under a path answers MCP at that path itself, so its landing
-  // page is only shown to browsers (GET without an MCP Accept header).
   routes.get('/', (req, res, next) => {
     if (
       base &&

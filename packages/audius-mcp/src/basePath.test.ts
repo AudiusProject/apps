@@ -10,8 +10,6 @@ import {
   type TestServer
 } from './test/harness.js'
 
-// A validator node serves this server under /mcp on its own host, next to
-// its other routes. These tests run the app that way.
 describe('served under a path, as on a validator node', () => {
   let server: TestServer
 
@@ -34,8 +32,6 @@ describe('served under a path, as on a validator node', () => {
     expect(resource.resource).toBe(`${server.origin}/mcp`)
     expect(resource.authorization_servers).toEqual([`${server.origin}/mcp`])
 
-    // RFC 8414: an issuer with a path has its metadata at
-    // /.well-known/oauth-authorization-server{path}.
     const metadata = await fetch(
       `${server.origin}/.well-known/oauth-authorization-server/mcp`
     ).then((r) => r.json())

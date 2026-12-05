@@ -15,11 +15,6 @@ const EnvSchema = z.object({
 
 export type Config = {
   apiKey: string
-  /**
-   * Where clients reach this server. It may carry a path, such as
-   * `https://node.example/mcp` when an Open Audio Validator Node serves the
-   * server under `/mcp`; every route then lives under that path.
-   */
   publicUrl: string
   port: number
   listenHost?: string
@@ -57,18 +52,9 @@ export const loadConfig = (
   }
 }
 
-/**
- * The path every route is served under: `''` when the server owns its host,
- * or the path of `PUBLIC_URL` (such as `/mcp`) when it shares one.
- */
 export const basePath = (config: Pick<Config, 'publicUrl'>) =>
   new URL(config.publicUrl).pathname.replace(/\/+$/, '')
 
-/**
- * The MCP endpoint's path. A server under a path serves MCP at that path
- * itself (`https://node.example/mcp`), so the URL people paste into Claude
- * stays short; a server at the root keeps `/mcp`.
- */
 export const mcpPath = (config: Pick<Config, 'publicUrl'>) =>
   basePath(config) || '/mcp'
 

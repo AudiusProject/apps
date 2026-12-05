@@ -123,12 +123,6 @@ export const createFakeSdk = (userId: string) => {
 
 export type FakeSdk = ReturnType<typeof createFakeSdk>
 
-/**
- * Starts the app on a random port. With `basePath` (such as '/mcp') it is
- * configured the way a validator node runs it: every route under that path
- * and the MCP endpoint at the path itself. `baseUrl` is where the routes
- * live and `mcpUrl` the MCP endpoint, so the helpers below work either way.
- */
 export const startTestServer = async ({
   basePath = ''
 }: { basePath?: string } = {}) => {
