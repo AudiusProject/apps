@@ -1,4 +1,4 @@
-import { useCallback, useEffect, MouseEvent } from 'react'
+import { useCallback, useEffect, useState, MouseEvent } from 'react'
 
 import { useCurrentUserId, useTrack, useUser } from '@audius/common/api'
 import { useFeatureFlag, useGatedContentAccess } from '@audius/common/hooks'
@@ -52,7 +52,10 @@ import { messages } from '../trackTileMessages'
 import { TrackTileSize } from '../types'
 
 import styles from './TrackTile.module.css'
-import { TrackTileCommentComposer } from './TrackTileCommentComposer'
+import {
+  TrackTileCommentComposer,
+  TrackTileCommentPrompt
+} from './TrackTileCommentComposer'
 import { TrackTileDuration } from './TrackTileDuration'
 import { TrackTileWaveform } from './TrackTileWaveform'
 
@@ -164,6 +167,14 @@ export const TrackTile = ({
     size === TrackTileSize.LARGE &&
     !loading &&
     duration > 0
+  const canComment =
+    showWaveform && isActive && hasStreamAccess && !commentsDisabled
+  const [isComposerOpen, setIsComposerOpen] = useState(false)
+  const openComposer = useCallback(() => setIsComposerOpen(true), [])
+  const closeComposer = useCallback(() => setIsComposerOpen(false), [])
+  useEffect(() => {
+    if (!isActive) setIsComposerOpen(false)
+  }, [isActive])
   const artworkSize = showWaveform
     ? WAVEFORM_ARTWORK_SIZE
     : size === TrackTileSize.LARGE
@@ -477,10 +488,11 @@ export const TrackTile = ({
               onPlay={onTogglePlay}
             />
           ) : null}
-          {showWaveform && isActive && hasStreamAccess && !commentsDisabled ? (
+          {canComment && isComposerOpen ? (
             <TrackTileCommentComposer
               trackId={trackId}
               isPlaying={isTrackPlaying}
+              onClose={closeComposer}
             />
           ) : null}
           <TrackTileStats
@@ -488,6 +500,15 @@ export const TrackTile = ({
             size={size}
             isLoading={isLoading}
             noShimmer={noShimmer}
+            commentMetric={
+              canComment && !isComposerOpen ? (
+                <TrackTileCommentPrompt
+                  commentCount={commentCount}
+                  isPlaying={isTrackPlaying}
+                  onOpen={openComposer}
+                />
+              ) : undefined
+            }
           />
         </Flex>
         {isOwner ? (
