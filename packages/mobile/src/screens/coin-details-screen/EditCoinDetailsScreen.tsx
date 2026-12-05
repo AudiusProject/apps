@@ -19,9 +19,9 @@ import { useRoute, useNavigation } from '@react-navigation/native'
 import { useFormikContext, Formik } from 'formik'
 import { Image as RNImage, View, StyleSheet } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view'
-import LinearGradient from 'react-native-linear-gradient'
 
 import {
+  LinearGradient,
   IconInstagram,
   IconLink,
   IconPlus,
@@ -33,22 +33,17 @@ import {
   PlainButton,
   Paper,
   Divider,
-  spacing,
   Button,
-  LoadingSpinner
+  LoadingSpinner,
+  spacing
 } from '@audius/harmony-native'
-import {
-  TokenIcon,
-  Screen,
-  ScreenContent,
-  FixedFooter
-} from 'app/components/core'
+import { TokenIcon, Screen, ScreenContent } from 'app/components/core'
+import { ScreenFooterLayout } from 'app/components/core/ScreenFooterLayout'
 import { TextAreaField } from 'app/components/fields/TextAreaField'
 import { TextField } from 'app/components/fields/TextField'
 import { useCoverPhoto } from 'app/components/image/CoverPhoto'
 import { launchSelectImageActionSheet } from 'app/utils/launchSelectImageActionSheet'
 
-// Helper function to detect platform from URL
 const detectPlatform = (
   url: string
 ): 'x' | 'instagram' | 'tiktok' | 'website' => {
@@ -67,7 +62,6 @@ const detectPlatform = (
   return 'website'
 }
 
-// Get platform icon
 const getPlatformIcon = (platform: string) => {
   switch (platform) {
     case 'x':
@@ -221,7 +215,9 @@ const SocialLinksSection = () => {
             <TextField
               key={index}
               name={`socialLinks.${index}`}
-              label={`${coinDetailsMessages.editCoinDetails.socialLink} ${index + 1}`}
+              label={`${coinDetailsMessages.editCoinDetails.socialLink} ${
+                index + 1
+              }`}
               placeholder={coinDetailsMessages.editCoinDetails.pasteLink}
               hideLabel
               value={link}
@@ -285,8 +281,6 @@ export const EditCoinDetailsScreen = () => {
       setBannerError(null)
       setIsProcessingBanner(true)
       setBannerImageFile(image)
-      // Use the file URI for preview (React Native format)
-      // image.file can be string | File | { uri, name, type } from launchSelectImageActionSheet
       let previewUri = image.url
       if (image.file) {
         if (typeof image.file === 'object' && 'uri' in image.file) {
@@ -299,7 +293,6 @@ export const EditCoinDetailsScreen = () => {
       setIsProcessingBanner(false)
     }
 
-    // Use same dimensions as cover photo: width 2000, height 1000 (aspect ratio 2:1)
     launchSelectImageActionSheet(handleImageSelected, {
       width: 2000,
       height: 1000
@@ -309,18 +302,16 @@ export const EditCoinDetailsScreen = () => {
   const handleSubmit = async (values: EditCoinDetailsFormValues) => {
     if (!coin) return
 
-    // Transform social links array for API - include empty strings to indicate deletion
     const transformedValues = {
       description: values.description,
       links: values.socialLinks.filter(
         (link: string) => link !== null && link !== undefined
       ),
-      // SDK uploadFile accepts both web File objects and React Native file objects with { uri, name, type }
       bannerImageFile:
         bannerImageFile?.file &&
         typeof bannerImageFile.file === 'object' &&
         'uri' in bannerImageFile.file
-          ? (bannerImageFile.file as any) // SDK handles React Native file format at runtime
+          ? (bannerImageFile.file as any)
           : undefined
     }
 
@@ -332,11 +323,10 @@ export const EditCoinDetailsScreen = () => {
       navigation.goBack()
     } catch (e) {
       await console.error('EditCoinDetails', e instanceof Error)
-      throw e // Re-throw to let Formik handle the error
+      throw e
     }
   }
 
-  // Populate initial social links from existing coin data
   const initialSocialLinks = [
     coin?.link1,
     coin?.link2,
@@ -381,67 +371,71 @@ export const EditCoinDetailsScreen = () => {
       {({ handleSubmit: formikSubmit }) => (
         <Screen title={coin?.name ?? `$${coin?.ticker}`} topbarRight={null}>
           <ScreenContent>
-            <KeyboardAwareScrollView keyboardShouldPersistTaps='handled'>
-              <Paper
-                borderRadius='l'
-                shadow='far'
-                border='default'
-                mh='s'
-                mt='2xl'
-                mb='5xl'
-              >
-                {/* Banner Image Section */}
-                <BannerImageSection
-                  bannerImageUrl={bannerPreviewUrl}
-                  defaultBannerImageUrl={defaultBannerImageUrl ?? null}
-                  onFileSelect={handleBannerFileSelect}
-                  isProcessing={isProcessingBanner}
-                  error={bannerError}
-                />
-
-                <Divider />
-
-                <Flex row alignItems='center' gap='l' ph='l' pv='xl'>
-                  <TokenIcon logoURI={coin?.logoUri} size='4xl' />
-                  <Flex>
-                    <Text variant='heading' size='s'>
-                      {coin?.name}
-                    </Text>
-                    <Text variant='title' size='l' color='subdued'>
-                      {`$${coin?.ticker}`}
-                    </Text>
-                  </Flex>
-                </Flex>
-
-                <Divider />
-
-                <Flex gap='s' p='xl'>
-                  <Text variant='title' size='m'>
-                    {coinDetailsMessages.editCoinDetails.description}
-                  </Text>
-                  <TextAreaField
-                    name='description'
-                    label={''}
-                    placeholder={
-                      coinDetailsMessages.editCoinDetails.descriptionPlaceholder
-                    }
-                    maxLength={MAX_COIN_DESCRIPTION_LENGTH}
-                    style={{ paddingHorizontal: 0 }}
+            <ScreenFooterLayout
+              footer={
+                <Button onPress={() => formikSubmit()} fullWidth>
+                  {coinDetailsMessages.editCoinDetails.saveChanges}
+                </Button>
+              }
+            >
+              <KeyboardAwareScrollView keyboardShouldPersistTaps='handled'>
+                <Paper
+                  borderRadius='l'
+                  shadow='far'
+                  border='default'
+                  mh='s'
+                  mt='2xl'
+                  mb='l'
+                >
+                  {/* Banner Image Section */}
+                  <BannerImageSection
+                    bannerImageUrl={bannerPreviewUrl}
+                    defaultBannerImageUrl={defaultBannerImageUrl ?? null}
+                    onFileSelect={handleBannerFileSelect}
+                    isProcessing={isProcessingBanner}
+                    error={bannerError}
                   />
-                </Flex>
 
-                <Divider />
+                  <Divider />
 
-                <Flex p='xl'>
-                  <SocialLinksSection />
-                </Flex>
-              </Paper>
-            </KeyboardAwareScrollView>
-            <FixedFooter keyboardShowingOffset={spacing.unit24} avoidKeyboard>
-              <Button onPress={() => formikSubmit()} fullWidth>
-                {coinDetailsMessages.editCoinDetails.saveChanges}
-              </Button>
-            </FixedFooter>
+                  <Flex row alignItems='center' gap='l' ph='l' pv='xl'>
+                    <TokenIcon logoURI={coin?.logoUri} size='4xl' />
+                    <Flex>
+                      <Text variant='heading' size='s'>
+                        {coin?.name}
+                      </Text>
+                      <Text variant='title' size='l' color='subdued'>
+                        {`$${coin?.ticker}`}
+                      </Text>
+                    </Flex>
+                  </Flex>
+
+                  <Divider />
+
+                  <Flex gap='s' p='xl'>
+                    <Text variant='title' size='m'>
+                      {coinDetailsMessages.editCoinDetails.description}
+                    </Text>
+                    <TextAreaField
+                      name='description'
+                      label={''}
+                      placeholder={
+                        coinDetailsMessages.editCoinDetails
+                          .descriptionPlaceholder
+                      }
+                      maxLength={MAX_COIN_DESCRIPTION_LENGTH}
+                      style={{ paddingHorizontal: 0 }}
+                    />
+                  </Flex>
+
+                  <Divider />
+
+                  <Flex p='xl'>
+                    <SocialLinksSection />
+                  </Flex>
+                </Paper>
+              </KeyboardAwareScrollView>
+            </ScreenFooterLayout>
           </ScreenContent>
         </Screen>
       )}

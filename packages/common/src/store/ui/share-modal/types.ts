@@ -11,6 +11,7 @@ export type ShareType =
   | 'playlist'
   | 'contest'
   | 'weeklyRotation'
+  | 'milestone'
 
 type ShareTrackContent = {
   type: 'track'
@@ -18,11 +19,6 @@ type ShareTrackContent = {
   artist: User
 }
 
-/**
- * Contest shares use the same underlying data as a track share (the
- * contest is keyed off a parent track) but link to the contest page
- * (`{trackPermalink}/contest`) instead of the track itself.
- */
 type ShareContestContent = {
   type: 'contest'
   track: Track
@@ -52,13 +48,22 @@ type SharePlaylistContent = {
   creator: User
 }
 
-/**
- * A user's Weekly Rotation. Not backed by an entity; the link is built from
- * the user's handle.
- */
 type ShareWeeklyRotationContent = {
   type: 'weeklyRotation'
   user: User
+}
+
+export type ShareMilestoneStat =
+  | { kind: 'listens'; count: number }
+  | { kind: 'trending' | 'underground'; rank: number }
+  | { kind: 'featured'; playlistName: string }
+  | { kind: 'genre'; rank: number; genre: string }
+
+type ShareMilestoneContent = {
+  type: 'milestone'
+  track: Track
+  artist: User
+  stat: ShareMilestoneStat
 }
 
 export type ShareContent =
@@ -68,6 +73,7 @@ export type ShareContent =
   | ShareAlbumContent
   | SharePlaylistContent
   | ShareWeeklyRotationContent
+  | ShareMilestoneContent
 
 export type ShareModalRequest =
   | { type: 'track'; trackId: ID }
@@ -75,6 +81,7 @@ export type ShareModalRequest =
   | { type: 'profile'; profileId: ID }
   | { type: 'collection'; collectionId: ID }
   | { type: 'weeklyRotation'; userId: ID }
+  | { type: 'milestone'; trackId: ID; stat: ShareMilestoneStat }
 
 export type ShareModalState = {
   source: Nullable<ShareSource>

@@ -12,61 +12,18 @@ import Animated, {
 
 import { isDarkTheme, useThemeColors, useThemeVariant } from 'app/utils/theme'
 
-/**
- * Opacity of the tint laid over the blur. Mirrors the desktop `Frosted`
- * surface, which sits at 65% of `--harmony-n-25` over a 10px backdrop blur.
- * Slightly higher here because mobile blurs a much busier backdrop (album art
- * scrolling underneath) and the header text has to stay legible at a glance.
- */
 const IOS_TINT_OPACITY = 0.72
 
-/**
- * Android has no backdrop blur (too costly on a surface composited every
- * scroll frame), so the tint is fully opaque. Without blur, any translucency
- * leaves the content behind legible through the header, especially in dark
- * mode.
- */
-const ANDROID_TINT_OPACITY = 1
-
-/**
- * Scroll distance (px) over which the bottom edge fades from invisible to
- * fully drawn. Short enough that the edge is there by the time the first tile
- * is meaningfully behind the glass, long enough not to snap.
- */
 const EDGE_FADE_DISTANCE = 24
 
 type GlassSurfaceProps = ViewProps & {
   children?: ReactNode
-  /** Draw a hairline separator along the bottom edge. */
   showBorder?: boolean
-  /**
-   * Which edge the separator sits on. Bottom for glass that content scrolls
-   * *under* (the header stack), top for glass that content scrolls *behind*
-   * from below (the bottom tab bar).
-   */
   borderEdge?: 'top' | 'bottom'
-  /**
-   * Scroll offset of the content behind the glass. When provided, the bottom
-   * edge (hairline + soft shadow) is absent at rest and fades in as content
-   * slides underneath — so the stack reads flush with the page until there is
-   * actually something behind it to separate from. Without it the edge is
-   * drawn statically.
-   */
   scrollY?: SharedValue<number>
-  /** Override the blur radius used on iOS. */
   blurAmount?: number
 }
 
-/**
- * A translucent "frosted glass" surface that content scrolls behind.
- *
- * Renders the blur/tint as an absolutely-positioned layer so the caller keeps
- * full control of its own layout — drop it in as the first child of a
- * position-relative container and the surface fills it.
- *
- * iOS gets a backdrop blur; Android gets an opaque tint. See the opacity
- * constants above.
- */
 export const GlassSurface = (props: GlassSurfaceProps) => {
   const {
     children,
@@ -80,11 +37,7 @@ export const GlassSurface = (props: GlassSurfaceProps) => {
   const isDarkMode = isDarkTheme(useThemeVariant())
   const { backgroundSurface, borderStrong } = useThemeColors()
 
-  const tintOpacity =
-    Platform.OS === 'ios' ? IOS_TINT_OPACITY : ANDROID_TINT_OPACITY
-
   const edgeStyle = useAnimatedStyle(() => {
-    // Without scrollY the edge is always drawn.
     if (!scrollY) return { opacity: 1 }
     return {
       opacity: interpolate(
@@ -96,8 +49,11 @@ export const GlassSurface = (props: GlassSurfaceProps) => {
     }
   })
 
+  const androidTint =
+    Platform.OS === 'android' ? { backgroundColor: backgroundSurface } : null
+
   return (
-    <View style={[styles.root, style]} {...other}>
+    <View style={[styles.root, androidTint, style]} {...other}>
       <View style={StyleSheet.absoluteFill} pointerEvents='none'>
         {Platform.OS === 'ios' ? (
           <BlurView
@@ -107,12 +63,14 @@ export const GlassSurface = (props: GlassSurfaceProps) => {
             style={StyleSheet.absoluteFill}
           />
         ) : null}
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: backgroundSurface, opacity: tintOpacity }
-          ]}
-        />
+        {Platform.OS === 'ios' ? (
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: backgroundSurface, opacity: IOS_TINT_OPACITY }
+            ]}
+          />
+        ) : null}
         {showBorder ? (
           <Animated.View
             style={[
@@ -138,8 +96,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: StyleSheet.hairlineWidth,
-    // Soft drop off the hairline so the glass reads as a layer above the
-    // content passing under it, not just a ruled line.
     shadowColor: '#000',
     shadowOpacity: 0.1,
     shadowRadius: 3,
@@ -151,6 +107,7 @@ const styles = StyleSheet.create({
   },
   borderTop: {
     top: 0,
-    shadowOffset: { width: 0, height: -2 }
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 0
   }
 })

@@ -110,6 +110,7 @@ export const ImageField = (props: ImageFieldProps) => {
       <View style={[styles.imageContainer, stylesProp?.imageContainer]}>
         <HarmonyImage
           source={source}
+          immediate
           onLoad={() => setIsLoading(false)}
           resizeMode={isDefaultImage ? 'repeat' : undefined}
           style={[styles.image, stylesProp?.image]}

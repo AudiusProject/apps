@@ -3,32 +3,53 @@ import { useCallback, useContext } from 'react'
 
 import type { LayoutChangeEvent } from 'react-native'
 import { View } from 'react-native'
-import Animated, { useAnimatedStyle } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Animated, {
+  interpolate,
+  useAnimatedStyle
+} from 'react-native-reanimated'
 
 import { GradientText } from 'app/components/core'
-import { GlassSurface } from 'app/components/core/Screen/GlassSurface'
-import { OtaUpdateBanner } from 'app/components/ota-update-banner/OtaUpdateBanner'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { makeStyles } from 'app/styles'
 
 import { AppDrawerContext } from '../app-drawer-screen'
 
 import { AccountPictureHeader } from './AccountPictureHeader'
+import { CompactTitlePill } from './CompactHeader'
 import {
-  useChromeHiddenProgress,
+  useCompactTitleProgress,
   useGlassScrollY,
-  useRootHeaderHeight,
+  useHeaderScrollOffset,
+  useHeaderTopInset,
   useSetRootHeaderHeight
 } from './GlassChromeContext'
+import {
+  EDGE_FADE_FROM_OPACITY,
+  EDGE_FADE_TAIL,
+  GlassEdgeFade
+} from './GlassEdgeFade'
+
+const EDGE_FADE_DISTANCE = 24
 
 type MobileRootHeaderProps = {
   title: string
   children?: ReactNode
   showDivider?: boolean
+  hasSubHeader?: boolean
 }
 
-const useStyles = makeStyles(({ spacing, typography }) => ({
+const useStyles = makeStyles(({ palette, spacing, typography }) => ({
+  block: {
+    backgroundColor: palette.white
+  },
+  overscrollFill: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: '100%',
+    height: 1000,
+    backgroundColor: palette.white
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -44,34 +65,34 @@ const useStyles = makeStyles(({ spacing, typography }) => ({
   titleContainer: {
     flex: 1,
     minWidth: 0
+  },
+  divider: {
+    height: 1,
+    backgroundColor: palette.neutralLight8
   }
 }))
 
-/**
- * Custom header for root (bottom-bar) tab screens.
- *
- * Layout (single row): [Avatar] [GradientText title] [right content]
- *
- * The header floats over its screen so content scrolls behind the frosted
- * glass, matching the desktop client's `Frosted` surface. It reports its
- * measured height through `GlassChromeContext` so the screen underneath
- * can pad its scrollable content to start below the header.
- */
 export const MobileRootHeader = (props: MobileRootHeaderProps) => {
-  const { title, children, showDivider = true } = props
-  const insets = useSafeAreaInsets()
+  const { title, children, showDivider = true, hasSubHeader = false } = props
+  const topInset = useHeaderTopInset()
   const styles = useStyles()
   const { drawerHelpers } = useContext(AppDrawerContext)
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
   const setRootHeaderHeight = useSetRootHeaderHeight()
   const scrollY = useGlassScrollY()
-  const hidden = useChromeHiddenProgress()
-  const headerHeight = useRootHeaderHeight()
+  const scrollOffset = useHeaderScrollOffset()
+  const compactProgress = useCompactTitleProgress()
 
-  // Slide the header off the top as the chrome hides. Visual only: the list
-  // keeps its padding so content doesn't reflow.
-  const hideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -headerHeight * hidden.value }]
+  const scrollStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -scrollOffset.value }]
+  }))
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      scrollY.value,
+      [0, EDGE_FADE_DISTANCE],
+      [0, 1],
+      'clamp'
+    )
   }))
 
   const handleOpenLeftNavDrawer = useCallback(() => {
@@ -87,25 +108,35 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
   )
 
   return (
-    <Animated.View style={hideStyle}>
-      <GlassSurface
-        showBorder={showDivider}
-        scrollY={scrollY}
-        onLayout={handleLayout}
+    <View pointerEvents='box-none' onLayout={handleLayout}>
+      <Animated.View
+        style={[styles.block, { paddingTop: topInset }, scrollStyle]}
       >
-        <View style={{ marginTop: insets.top }}>
-          <OtaUpdateBanner />
-          <View style={styles.row}>
-            <AccountPictureHeader onPress={handleOpenLeftNavDrawer} />
-            <View style={styles.titleContainer}>
-              <GradientText accessibilityRole='header' style={styles.title}>
-                {title}
-              </GradientText>
-            </View>
-            {children}
+        <View style={styles.overscrollFill} />
+        <View style={styles.row}>
+          <AccountPictureHeader onPress={handleOpenLeftNavDrawer} />
+          <View style={styles.titleContainer}>
+            <GradientText
+              accessibilityRole='header'
+              numberOfLines={1}
+              style={styles.title}
+            >
+              {title}
+            </GradientText>
           </View>
+          {children}
         </View>
-      </GlassSurface>
-    </Animated.View>
+        {showDivider ? <View style={styles.divider} /> : null}
+      </Animated.View>
+      <GlassEdgeFade
+        height={topInset + EDGE_FADE_TAIL}
+        fromOpacity={EDGE_FADE_FROM_OPACITY}
+        toOpacity={0}
+        style={fadeStyle}
+      />
+      {!hasSubHeader ? (
+        <CompactTitlePill title={title} progress={compactProgress} />
+      ) : null}
+    </View>
   )
 }

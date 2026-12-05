@@ -25,11 +25,12 @@ import { SettingsRow } from './SettingsRow'
 
 const { version: appVersion } = packageInfo
 
+const SUPPORT_EMAIL_LINK = 'mailto:support@audius.co'
+
 const messages = {
   title: 'About',
   appName: 'Audius Music',
   version: 'Audius Version',
-  /** Shown after app version when a CodePush OTA bundle is running (e.g. " · OTA v3"). */
   ota: 'OTA',
   copyright: COPYRIGHT_TEXT,
   discord: 'Join our community on Discord',
@@ -126,7 +127,7 @@ export const AboutScreen = () => {
         <SettingsRow url={route.AUDIUS_INSTAGRAM_LINK}>
           <SettingsRowLabel label={messages.instagram} icon={IconInstagram} />
         </SettingsRow>
-        <SettingsRow url={route.AUDIUS_HELP_LINK}>
+        <SettingsRow url={SUPPORT_EMAIL_LINK}>
           <SettingsRowLabel label={messages.contact} icon={IconMessage} />
         </SettingsRow>
         <SettingsRow url={route.AUDIUS_CAREERS_LINK}>

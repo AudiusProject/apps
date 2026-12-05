@@ -1,6 +1,3 @@
-import { EthWallet } from '@audius/hedgehog'
-import type { ChangeCredentialsArgs } from '@audius/hedgehog/dist/types'
-
 import type { LocalStorage } from '../local-storage'
 
 import {
@@ -8,6 +5,7 @@ import {
   HedgehogConfig,
   createHedgehog
 } from './hedgehog'
+import type { ChangeCredentialsArgs, EthWallet } from './hedgehogLib'
 
 export type AuthServiceConfig = {
   identityServiceEndpoint: string
@@ -20,9 +18,7 @@ export type SignInResponse = {
 }
 
 export type GetWalletAddressesResult = {
-  /** Wallet address of the current (acting-as) user. */
   accountWalletAddress: string
-  /** Wallet address of the signed-in user */
   web3WalletAddress: string
 }
 

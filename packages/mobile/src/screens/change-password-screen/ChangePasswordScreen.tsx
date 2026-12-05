@@ -67,9 +67,7 @@ const ChangePasswordHeaderLeft = ({ page }: { page: ChangePasswordPage }) => {
     return <BackButton />
   } else {
     return (
-      <TouchableOpacity
-        onPress={() => navigation.navigate('AccountSettingsScreen')}
-      >
+      <TouchableOpacity onPress={() => navigation.getParent()?.goBack()}>
         <IconClose size='l' color='subdued' />
       </TouchableOpacity>
     )
@@ -87,7 +85,6 @@ const ChangePasswordNavigator = ({
   const styles = useStyles()
   const navigation = useNavigation()
 
-  // Only show the back button on the OTP page
   const screenOptions = useAppScreenOptions({
     headerRight: () => null,
     headerLeft: () => {
@@ -95,12 +92,13 @@ const ChangePasswordNavigator = ({
     }
   })
 
-  // Map hook page state to screen navigations
   useEffect(() => {
-    navigation.navigate(ChangePasswordPage[page])
+    navigation.navigate('ChangePassword', {
+      screen: ChangePasswordPage[page],
+      pop: true
+    })
   }, [page, navigation])
 
-  // Map navigations back to the hook page state
   const stateListener = useCallback<
     EventListenerCallback<EventMapCore<NavigationState>, 'state'>
   >(
@@ -169,7 +167,7 @@ const ChangePasswordScreen = () => {
   const { toast } = useToast()
 
   const onSuccess = useCallback(() => {
-    navigation.navigate('AccountSettingsScreen')
+    navigation.goBack()
     toast({ content: messages.success, type: 'info' })
   }, [navigation, toast])
 

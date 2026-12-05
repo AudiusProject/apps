@@ -195,7 +195,6 @@ export class PaymentRouterClient {
 
     const mint = parseMint(args.mint, this.mints)
 
-    // Check for cached account
     const existingTokenAccount = this.existingTokenAccounts[mint.toBase58()]
     if (existingTokenAccount) {
       return existingTokenAccount
@@ -207,16 +206,13 @@ export class PaymentRouterClient {
       true
     )
 
+    const connection = await this.client.getConnection()
     let account: Account | null = null
     try {
-      account = await getAccount(
-        this.client.connection,
-        associatedTokenAdddress
-      )
+      account = await getAccount(connection, associatedTokenAdddress)
       this.existingTokenAccounts[mint.toBase58()] = account
     } catch (error: unknown) {
       if (error instanceof TokenAccountNotFoundError) {
-        // As this isn't atomic, it's possible others can create associated accounts meanwhile.
         try {
           const instruction = createAssociatedTokenAccountIdempotentInstruction(
             await this.client.getFeePayer(),
@@ -225,7 +221,7 @@ export class PaymentRouterClient {
             mint
           )
           const { lastValidBlockHeight, blockhash } =
-            await this.client.connection.getLatestBlockhash()
+            await connection.getLatestBlockhash()
           const msg = new TransactionMessage({
             payerKey: await this.client.getFeePayer(),
             recentBlockhash: blockhash,
@@ -233,7 +229,7 @@ export class PaymentRouterClient {
           })
           const transaction = new VersionedTransaction(msg.compileToV0Message())
           const signature = await this.client.sendTransaction(transaction)
-          await this.client.connection.confirmTransaction(
+          await connection.confirmTransaction(
             { signature, blockhash, lastValidBlockHeight },
             'finalized'
           )
@@ -242,11 +238,7 @@ export class PaymentRouterClient {
           // instruction error if the associated account exists already.
         }
 
-        // Now this should always succeed
-        account = await getAccount(
-          this.client.connection,
-          associatedTokenAdddress
-        )
+        account = await getAccount(connection, associatedTokenAdddress)
       } else {
         throw error
       }

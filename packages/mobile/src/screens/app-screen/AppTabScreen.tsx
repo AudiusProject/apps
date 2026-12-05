@@ -32,8 +32,8 @@ import { SetAppTabNavigationContext } from 'app/screens/app-screen/AppTabNavigat
 import type { AppTabNavigation } from 'app/screens/app-screen/AppTabNavigationProvider'
 import { AudioScreen } from 'app/screens/audio-screen'
 import { CashScreen } from 'app/screens/cash-screen'
-import { ChangeEmailModalScreen } from 'app/screens/change-email-screen/ChangeEmailScreen'
 import { ChatListScreen } from 'app/screens/chat-screen/ChatListScreen'
+import { ChatMembersScreen } from 'app/screens/chat-screen/ChatMembersScreen'
 import { ChatScreen } from 'app/screens/chat-screen/ChatScreen'
 import { ChatUserListScreen } from 'app/screens/chat-screen/ChatUserListScreen'
 import {
@@ -54,7 +54,10 @@ import {
   InboxSettingsScreen,
   CommentSettingsScreen,
   NotificationSettingsScreen,
-  SettingsScreen
+  SettingsScreen,
+  AccountsManagingYouScreen,
+  AccountsYouManageScreen,
+  FindAccountManagerScreen
 } from 'app/screens/settings-screen'
 import { TrackScreen } from 'app/screens/track-screen'
 import { TrackRemixesScreen } from 'app/screens/track-screen/TrackRemixesScreen'
@@ -114,7 +117,6 @@ export type AppTabScreenParamList = {
   SettingsScreen: undefined
   AboutScreen: undefined
   ListeningHistoryScreen: undefined
-  // No handle: the signed-in user's own mix. With one: a shared mix.
   WeeklyRotationScreen: { handle?: string } | undefined
   AccountSettingsScreen: undefined
   ChangeEmail: undefined
@@ -124,6 +126,9 @@ export type AppTabScreenParamList = {
   CommentSettingsScreen: undefined
   DownloadSettingsScreen: undefined
   NotificationSettingsScreen: undefined
+  AccountsManagingYouScreen: undefined
+  AccountsYouManageScreen: undefined
+  FindAccountManagerScreen: undefined
 
   AudioScreen: undefined
   RewardsScreen: undefined
@@ -162,6 +167,7 @@ export type AppTabScreenParamList = {
     chatId: string
     presetMessage?: string
   }
+  ChatMembers: { chatId: string }
   ChatBlastSelectContent: {
     valueName: string
     title: string
@@ -184,10 +190,6 @@ type AppTabScreenProps = {
   Stack: ReturnType<typeof createNativeStackNavigator>
 }
 
-/**
- * This is the base tab screen that includes common screens
- * like track and profile
- */
 export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
   const screenOptions = useAppScreenOptions()
   const { drawerNavigation, setIsAtStackRoot, gesturesDisabled } =
@@ -201,9 +203,6 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
   const applyDrawerSwipe = useCallback(
     (isAtRoot: boolean) => {
       setIsAtStackRoot?.(isAtRoot)
-      // NowPlayingDrawer calls setOptions({ swipeEnabled: false }) imperatively
-      // on pan release, and that override outlives a re-render of
-      // screenOptions, so we re-assert it imperatively here too.
       drawerNavigation?.setOptions({
         swipeEnabled: isAtRoot && !isNowPlayingDrawerOpen
       })
@@ -213,7 +212,6 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
 
   const handleChangeState = useCallback(
     (event: NavigationStateEvent) => {
-      // Nested navigator state changes bubble up; only act on the outer stack.
       if (event?.data?.state?.type !== 'stack') return
       const isAtRoot = event.data.state.routes.length === 1
       isAtStackRootRef.current = isAtRoot
@@ -223,24 +221,14 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
     [isFocused, applyDrawerSwipe]
   )
 
-  /**
-   * Reset lastNavAction on transitionEnd
-   * Need to do this via screenListeners on the Navigator because listening
-   * via navigation.addListener inside a screen does not always
-   * catch events from other screens
-   */
   const handleTransitionEnd = useCallback(() => {
     setLastNavAction(undefined)
   }, [])
 
-  // Re-apply on tab focus so the drawer reflects the active tab's stack depth.
   useEffect(() => {
     if (isFocused) applyDrawerSwipe(isAtStackRootRef.current)
   }, [isFocused, applyDrawerSwipe])
 
-  // Keep AppTabNavigationContext pointed at the active tab's stack so external
-  // surfaces like NowPlayingDrawer push onto whichever tab is currently in
-  // focus, regardless of stack depth.
   const screenListeners = useCallback(
     ({ navigation }: { navigation: any }) => ({
       state: handleChangeState,
@@ -250,16 +238,11 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
     [handleChangeState, handleTransitionEnd, setNavigation]
   )
 
-  // Mid-screen swipe-to-open on the tab's root screen. Off when a screen handles
-  // horizontal gestures itself (gesturesDisabled, e.g. Feed) or when a right
-  // swipe means back.
   const openDrawerGesture = useOpenDrawerGesture(
     isFocused && isAtStackRoot && !gesturesDisabled && !isNowPlayingDrawerOpen
   )
 
   return (
-    // Publishes the floating header heights and scroll signal to this tab's
-    // screens.
     <GlassChromeProvider>
       {/* Hands the scroll signal to the tab bar, which renders outside this provider. */}
       <TabBarAutoHideBridge isAtStackRoot={isAtStackRoot} />
@@ -270,137 +253,166 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
             screenListeners={screenListeners}
           >
             {baseScreen(Stack)}
-            <Stack.Screen name='Track' component={TrackScreen} />
-            <Stack.Screen name='TrackRemixes' component={TrackRemixesScreen} />
-            <Stack.Screen name='Collection' component={CollectionScreen} />
+            <Stack.Screen name='Track' getComponent={() => TrackScreen} />
+            <Stack.Screen
+              name='TrackRemixes'
+              getComponent={() => TrackRemixesScreen}
+            />
+            <Stack.Screen
+              name='Collection'
+              getComponent={() => CollectionScreen}
+            />
             <Stack.Screen
               name='Profile'
-              component={ProfileScreen}
-              // Profile uses a collapsible tab view (horizontal pager + vertical
-              // scroll). The global `fullScreenGestureEnabled: true` makes the
-              // swipe-to-pop recognizer span the whole screen, so a slightly diagonal
-              // vertical scroll gets hijacked as a back gesture. Restrict swipe-back
-              // to the left edge here (same treatment as the Chat screen) so
-              // mid-screen scrolling reaches the list untouched.
+              getComponent={() => ProfileScreen}
               options={{ headerShown: false, fullScreenGestureEnabled: false }}
             />
             <Stack.Group>
-              <Stack.Screen name='Followers' component={FollowersScreen} />
-              <Stack.Screen name='Following' component={FollowingScreen} />
-              <Stack.Screen name='Favorited' component={FavoritedScreen} />
-              <Stack.Screen name='Mutuals' component={MutualsScreen} />
+              <Stack.Screen
+                name='Followers'
+                getComponent={() => FollowersScreen}
+              />
+              <Stack.Screen
+                name='Following'
+                getComponent={() => FollowingScreen}
+              />
+              <Stack.Screen
+                name='Favorited'
+                getComponent={() => FavoritedScreen}
+              />
+              <Stack.Screen name='Mutuals' getComponent={() => MutualsScreen} />
               <Stack.Screen
                 name='RelatedArtists'
-                component={RelatedArtistsScreen}
+                getComponent={() => RelatedArtistsScreen}
               />
               <Stack.Screen
                 name='NotificationUsers'
-                component={NotificationUsersScreen}
+                getComponent={() => NotificationUsersScreen}
               />
             </Stack.Group>
-            <Stack.Screen name='Reposts' component={RepostsScreen} />
+            <Stack.Screen name='Reposts' getComponent={() => RepostsScreen} />
             <Stack.Screen
               name='CoinLeaderboard'
-              component={CoinLeaderboardScreen}
+              getComponent={() => CoinLeaderboardScreen}
             />
 
-            <Stack.Screen name='AudioScreen' component={AudioScreen} />
-            <Stack.Screen name='RewardsScreen' component={RewardsScreen} />
+            <Stack.Screen name='AudioScreen' getComponent={() => AudioScreen} />
             <Stack.Screen
-              name='Contests'
-              component={ContestsScreen}
-              // Contests is reached from the left nav drawer, which passes
-              // `fromAppDrawer: true` and drops the screen animation to 'none'.
-              // That leaves a jarring instant pop when navigating away. Force the
-              // standard horizontal push so it transitions like the Track screen.
-              options={{ animation: 'simple_push' }}
+              name='RewardsScreen'
+              getComponent={() => RewardsScreen}
             />
-            <Stack.Screen name='Contest' component={ContestScreen} />
+            <Stack.Screen name='Contests' getComponent={() => ContestsScreen} />
+            <Stack.Screen name='Contest' getComponent={() => ContestScreen} />
             <Stack.Screen
               name='ContestFollowers'
-              component={ContestFollowersScreen}
+              getComponent={() => ContestFollowersScreen}
             />
-            <Stack.Screen name='wallet' component={WalletScreen} />
-            <Stack.Screen name='CashScreen' component={CashScreen} />
+            <Stack.Screen name='wallet' getComponent={() => WalletScreen} />
+            <Stack.Screen name='CashScreen' getComponent={() => CashScreen} />
             <Stack.Screen
               name='CoinDetailsScreen'
-              component={CoinDetailsScreen}
+              getComponent={() => CoinDetailsScreen}
             />
             <Stack.Screen
               name='CoinRedeemScreen'
-              component={CoinRedeemScreen}
+              getComponent={() => CoinRedeemScreen}
             />
             <Stack.Screen
               name='EditCoinDetailsScreen'
-              component={EditCoinDetailsScreen}
+              getComponent={() => EditCoinDetailsScreen}
             />
             <Stack.Screen
               name='FanClubsExplore'
-              component={FanClubsExploreScreen}
+              getComponent={() => FanClubsExploreScreen}
             />
             <Stack.Screen
               name='WeeklyRotationScreen'
-              component={WeeklyRotationScreen}
+              getComponent={() => WeeklyRotationScreen}
             />
-            <Stack.Screen name='FanClubSort' component={FanClubSortScreen} />
+            <Stack.Screen
+              name='FanClubSort'
+              getComponent={() => FanClubSortScreen}
+            />
 
             <Stack.Group>
-              <Stack.Screen name='EditProfile' component={EditProfileScreen} />
-              <Stack.Screen name='SettingsScreen' component={SettingsScreen} />
-              <Stack.Screen name='AboutScreen' component={AboutScreen} />
+              <Stack.Screen
+                name='EditProfile'
+                getComponent={() => EditProfileScreen}
+              />
+              <Stack.Screen
+                name='SettingsScreen'
+                getComponent={() => SettingsScreen}
+              />
+              <Stack.Screen
+                name='AboutScreen'
+                getComponent={() => AboutScreen}
+              />
               <Stack.Screen
                 name='ListeningHistoryScreen'
-                component={ListeningHistoryScreen}
+                getComponent={() => ListeningHistoryScreen}
               />
               <Stack.Screen
                 name='AccountSettingsScreen'
-                component={AccountSettingsScreen}
+                getComponent={() => AccountSettingsScreen}
               />
               <Stack.Screen
                 name='InboxSettingsScreen'
-                component={InboxSettingsScreen}
+                getComponent={() => InboxSettingsScreen}
               />
               <Stack.Screen
                 name='CommentSettingsScreen'
-                component={CommentSettingsScreen}
+                getComponent={() => CommentSettingsScreen}
               />
               <Stack.Screen
                 name='DownloadSettingsScreen'
-                component={DownloadSettingsScreen}
+                getComponent={() => DownloadSettingsScreen}
               />
               <Stack.Screen
                 name='NotificationSettingsScreen'
-                component={NotificationSettingsScreen}
+                getComponent={() => NotificationSettingsScreen}
               />
               <Stack.Screen
-                name='ChangeEmail'
-                component={ChangeEmailModalScreen}
+                name='AccountsManagingYouScreen'
+                getComponent={() => AccountsManagingYouScreen}
+              />
+              <Stack.Screen
+                name='AccountsYouManageScreen'
+                getComponent={() => AccountsYouManageScreen}
+              />
+              <Stack.Screen
+                name='FindAccountManagerScreen'
+                getComponent={() => FindAccountManagerScreen}
               />
             </Stack.Group>
 
             <Stack.Screen
               name='FilterButton'
-              component={FilterButtonScreen}
+              getComponent={() => FilterButtonScreen}
               options={{ ...screenOptions, presentation: 'fullScreenModal' }}
             />
             <Stack.Group>
-              <Stack.Screen name='ChatList' component={ChatListScreen} />
+              <Stack.Screen
+                name='ChatList'
+                getComponent={() => ChatListScreen}
+                options={{ ...screenOptions, fullScreenGestureEnabled: false }}
+              />
               <Stack.Screen
                 name='ChatUserList'
-                component={ChatUserListScreen}
+                getComponent={() => ChatUserListScreen}
               />
               <Stack.Screen
                 name='SendTokensUserSelection'
-                component={SendTokensUserSelectionScreen}
+                getComponent={() => SendTokensUserSelectionScreen}
               />
               <Stack.Screen
                 name='Chat'
-                component={ChatScreen}
-                getId={({ params }) =>
-                  // @ts-ignore hard to correctly type navigation params (PAY-1141)
-                  params?.chatId
-                }
+                getComponent={() => ChatScreen}
+                getId={({ params }) => params?.chatId}
                 options={{ ...screenOptions, fullScreenGestureEnabled: false }}
+              />
+              <Stack.Screen
+                name='ChatMembers'
+                getComponent={() => ChatMembersScreen}
               />
             </Stack.Group>
           </Stack.Navigator>

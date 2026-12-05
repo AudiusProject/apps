@@ -91,6 +91,11 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@mipmap/ic_notification" />
+        <!-- @react-native-firebase/messaging defaults the accent to white.
+             Keep the system default we had before. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            tools:node="remove" />
 
         <provider
             android:authorities="${applicationId}.tiktokopensdkfileprovider;${applicationId}.fileprovider"
@@ -133,5 +138,7 @@
         </intent>
         <package android:name="com.zhiliaoapp.musically" />
         <package android:name="com.ss.android.ugc.trill" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.snapchat.android" />
     </queries>
 </manifest>

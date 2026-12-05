@@ -20,6 +20,73 @@ const fixedDecimalPath = path.resolve(__dirname, '../../packages/fixed-decimal')
 const resolveModule = (module) =>
   path.resolve(__dirname, '../../node_modules', module)
 
+const strippedBip39Wordlist = path.resolve(
+  __dirname,
+  'src/shims/stripped-bip39-wordlist.js'
+)
+const resolveStrippedBip39Wordlist = (moduleName, originModulePath) => {
+  const scure = moduleName.match(/^@scure\/bip39\/wordlists\/([\w-]+?)(\.js)?$/)
+  if (scure && scure[1] !== 'english') return { type: 'empty' }
+  const legacy = moduleName.match(/^\.\/wordlists\/(\w+)\.json$/)
+  if (
+    legacy &&
+    legacy[1] !== 'english' &&
+    /[/\\]bip39[/\\]src[/\\]/.test(originModulePath ?? '')
+  ) {
+    return { filePath: strippedBip39Wordlist, type: 'sourceFile' }
+  }
+  return null
+}
+
+const rootModules = path.resolve(__dirname, '../../node_modules')
+const canonicalPackages = {
+  '@noble/curves': `${rootModules}/@solana/wallet-standard-util/node_modules/@noble/curves`,
+  '@noble/ciphers': path.resolve(
+    __dirname,
+    '../common/node_modules/@noble/ciphers'
+  ),
+  '@babel/runtime': path.resolve(
+    __dirname,
+    '../web/node_modules/@babel/runtime'
+  ),
+  buffer: path.resolve(__dirname, 'node_modules/buffer'),
+  color: path.resolve(__dirname, 'node_modules/color'),
+  'react-use': `${rootModules}/react-use`,
+  semver: `${rootModules}/@bravemobile/react-native-code-push/node_modules/semver`,
+  uuid: `${rootModules}/jayson/node_modules/uuid`
+}
+const majorVersions = new Map()
+const getMajorVersion = (packageDir) => {
+  if (!majorVersions.has(packageDir)) {
+    let major = null
+    try {
+      const { version } = JSON.parse(
+        fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8')
+      )
+      major = version.split('.')[0]
+    } catch {}
+    majorVersions.set(packageDir, major)
+  }
+  return majorVersions.get(packageDir)
+}
+const dedupedPackagePattern = new RegExp(
+  `^(.*[/\\\\]node_modules[/\\\\](${Object.keys(canonicalPackages)
+    .map((name) => name.replace('/', '[/\\\\]'))
+    .join('|')}))([/\\\\].*)$`
+)
+const dedupeResolution = (resolution) => {
+  if (resolution?.type !== 'sourceFile') return resolution
+  const match = resolution.filePath.match(dedupedPackagePattern)
+  if (!match) return resolution
+  const [, packageDir, name, rest] = match
+  const canonicalDir = canonicalPackages[name.replace('\\', '/')]
+  if (packageDir === canonicalDir) return resolution
+  const major = getMajorVersion(canonicalDir)
+  if (!major || getMajorVersion(packageDir) !== major) return resolution
+  const filePath = canonicalDir + rest
+  return fs.existsSync(filePath) ? { ...resolution, filePath } : resolution
+}
+
 const getClientAliases = () => {
   const clientAbsolutePaths = [
     'assets',
@@ -53,13 +120,11 @@ const config = {
   server: {
     enhanceMiddleware: (middleware) => {
       return (req, res, next) => {
-        // Android dev check expects this exact string for /status endpoint
         if (req.url === '/status') {
           res.writeHead(200, { 'Content-Type': 'text/plain' })
           res.end('packager-status:running')
           return
         }
-        // Handle CORS for Android requests in React Native 0.78
         const userAgent = req.headers['user-agent'] || ''
         const isAndroid =
           userAgent.includes('Android') || userAgent.includes('okhttp')
@@ -67,7 +132,6 @@ const config = {
           res.setHeader('Access-Control-Allow-Origin', '*')
           res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
           res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-          // Handle OPTIONS preflight requests
           if (req.method === 'OPTIONS') {
             res.writeHead(200)
             res.end()
@@ -109,14 +173,11 @@ const config = {
     extraNodeModules: {
       ...require('node-libs-react-native'),
 
-      // Alias for 'src' to allow for absolute paths
       app: path.resolve(__dirname, 'src'),
       '@audius/harmony-native': path.resolve(__dirname, 'src/harmony-native'),
       '~': path.resolve(__dirname, '../common/src'),
       '~harmony': path.resolve(__dirname, '../harmony/src'),
       '@audius/sdk': path.resolve(__dirname, '../sdk/src/index.ts'),
-      // Workspace packages used by SDK (and similar) whose package.json main is
-      // dist/* — Metro must point at source so CI/CodePush works without turbo build.
       '@audius/fixed-decimal': path.resolve(
         __dirname,
         '../fixed-decimal/src/index.ts'
@@ -124,19 +185,14 @@ const config = {
       '@audius/spl': path.resolve(__dirname, '../spl/src/index.ts'),
       '@audius/eth': path.resolve(__dirname, '../eth/src/index.ts'),
 
-      // The following imports are needed for @audius/common
-      // and @audius/web to compile correctly
       'react-redux': resolveModule('react-redux'),
       'react-native-svg': path.resolve(
         __dirname,
         './node_modules',
         'react-native-svg'
       ),
-      'react-native-reanimated': path.resolve(
-        __dirname,
-        './node_modules',
-        'react-native-reanimated'
-      ),
+      'react-native-reanimated': resolveModule('react-native-reanimated'),
+      'react-native-worklets': resolveModule('react-native-worklets'),
       'react-native-gesture-handler': path.resolve(
         __dirname,
         './node_modules',
@@ -146,100 +202,113 @@ const config = {
       react: resolveModule('react'),
       'react-native': resolveModule('react-native'),
 
-      // Aliases for '@audius/web' to allow for absolute paths
       ...getClientAliases(),
 
-      // Various polyfills to enable @audius/sdk to run in react-native
+      crypto: path.resolve(__dirname, 'src/shims/crypto.js'),
       child_process: emptyPolyfill,
-      fs: resolveModule('react-native-fs'),
+      fs: resolveModule('@dr.pogodin/react-native-fs'),
       net: emptyPolyfill,
       tls: resolveModule('tls-browserify')
     },
-    resolveRequest: (context, moduleName, platform) => {
-      // TS packages often use NodeNext-style `./file.js` in source; Metro looks for
-      // that path literally. If only `./file.ts` exists, resolve to it.
-      if (
-        moduleName.startsWith('.') &&
-        moduleName.endsWith('.js') &&
-        context.originModulePath
-      ) {
-        const fromDir = path.dirname(context.originModulePath)
-        const candidateJs = path.resolve(fromDir, moduleName)
-        if (!fs.existsSync(candidateJs)) {
-          const base = candidateJs.replace(/\.js$/, '')
-          const candidateTs = `${base}.ts`
-          const candidateTsx = `${base}.tsx`
-          if (fs.existsSync(candidateTs)) {
-            return { filePath: candidateTs, type: 'sourceFile' }
-          }
-          if (fs.existsSync(candidateTsx)) {
-            return { filePath: candidateTsx, type: 'sourceFile' }
-          }
-        }
-      }
-
-      if (moduleName === 'react') {
-        return {
-          filePath: `${resolveModule('react')}/index.js`,
-          type: 'sourceFile'
-        }
-      }
-
-      if (moduleName === 'react-redux') {
-        return {
-          filePath: `${resolveModule('react-redux')}/lib/index.js`,
-          type: 'sourceFile'
-        }
-      }
-
-      if (moduleName === '@metaplex-foundation/umi/serializers') {
-        return {
-          filePath: `${resolveModule(
-            '@metaplex-foundation/umi'
-          )}/dist/cjs/serializers.cjs`,
-          type: 'sourceFile'
-        }
-      }
-
-      if (moduleName === 'react-merge-refs') {
-        return {
-          filePath: `${resolveModule('react-merge-refs')}/dist/index.mjs`,
-          type: 'sourceFile'
-        }
-      }
-
-      if (moduleName === '@audius/sdk') {
-        return {
-          filePath: path.resolve(__dirname, '../sdk/src/index.ts'),
-          type: 'sourceFile'
-        }
-      }
-
-      if (moduleName === '@audius/fixed-decimal') {
-        return {
-          filePath: path.resolve(__dirname, '../fixed-decimal/src/index.ts'),
-          type: 'sourceFile'
-        }
-      }
-
-      if (moduleName === '@audius/spl') {
-        return {
-          filePath: path.resolve(__dirname, '../spl/src/index.ts'),
-          type: 'sourceFile'
-        }
-      }
-
-      if (moduleName === '@audius/eth') {
-        return {
-          filePath: path.resolve(__dirname, '../eth/src/index.ts'),
-          type: 'sourceFile'
-        }
-      }
-
-      return context.resolveRequest(context, moduleName, platform)
-    }
+    resolveRequest: (context, moduleName, platform) =>
+      dedupeResolution(resolveRequest(context, moduleName, platform))
   },
   maxWorkers: 2
+}
+
+function resolveRequest(context, moduleName, platform) {
+  if (
+    moduleName.startsWith('.') &&
+    moduleName.endsWith('.js') &&
+    context.originModulePath
+  ) {
+    const fromDir = path.dirname(context.originModulePath)
+    const candidateJs = path.resolve(fromDir, moduleName)
+    if (!fs.existsSync(candidateJs)) {
+      const base = candidateJs.replace(/\.js$/, '')
+      const candidateTs = `${base}.ts`
+      const candidateTsx = `${base}.tsx`
+      if (fs.existsSync(candidateTs)) {
+        return { filePath: candidateTs, type: 'sourceFile' }
+      }
+      if (fs.existsSync(candidateTsx)) {
+        return { filePath: candidateTsx, type: 'sourceFile' }
+      }
+    }
+  }
+
+  const strippedWordlist = resolveStrippedBip39Wordlist(
+    moduleName,
+    context.originModulePath
+  )
+  if (strippedWordlist) return strippedWordlist
+
+  if (moduleName === 'react-router') {
+    return {
+      filePath: path.resolve(__dirname, 'src/shims/react-router.ts'),
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === 'react') {
+    return {
+      filePath: `${resolveModule('react')}/index.js`,
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === 'react-redux') {
+    return {
+      filePath: `${resolveModule('react-redux')}/lib/index.js`,
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === '@metaplex-foundation/umi/serializers') {
+    return {
+      filePath: `${resolveModule(
+        '@metaplex-foundation/umi'
+      )}/dist/cjs/serializers.cjs`,
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === 'react-merge-refs') {
+    return {
+      filePath: `${resolveModule('react-merge-refs')}/dist/index.mjs`,
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === '@audius/sdk') {
+    return {
+      filePath: path.resolve(__dirname, '../sdk/src/index.ts'),
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === '@audius/fixed-decimal') {
+    return {
+      filePath: path.resolve(__dirname, '../fixed-decimal/src/index.ts'),
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === '@audius/spl') {
+    return {
+      filePath: path.resolve(__dirname, '../spl/src/index.ts'),
+      type: 'sourceFile'
+    }
+  }
+
+  if (moduleName === '@audius/eth') {
+    return {
+      filePath: path.resolve(__dirname, '../eth/src/index.ts'),
+      type: 'sourceFile'
+    }
+  }
+
+  return context.resolveRequest(context, moduleName, platform)
 }
 
 const mergedConfig = mergeConfig(defaultConfig, config)

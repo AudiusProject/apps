@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 
 import { useFavoriteTrack, useUnfavoriteTrack } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
 import {
   Variant,
   Status,
@@ -10,6 +11,7 @@ import {
   FavoriteSource,
   PlayableType
 } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
   CollectionTrack,
   CollectionsPageType,
@@ -19,6 +21,7 @@ import {
 import { removeNullable } from '@audius/common/utils'
 import { Divider, Flex, Paper, Text } from '@audius/harmony'
 import { Id } from '@audius/sdk'
+import cn from 'classnames'
 
 import { CollectionDogEar } from 'components/collection'
 import { CollectionHeader } from 'components/collection/desktop/CollectionHeader'
@@ -96,6 +99,9 @@ type CollectionPageProps = {
 
 const CollectionPage = ({ type }: CollectionPageProps) => {
   const mainContentRef = useMainContentRef()
+  const { isEnabled: isTrackRowsEnabled } = useFeatureFlag(
+    FeatureFlags.TRACK_ROWS
+  )
   const {
     collection,
     user,
@@ -156,8 +162,6 @@ const CollectionPage = ({ type }: CollectionPageProps) => {
     [favoriteTrack, unfavoriteTrack]
   )
 
-  // Compute values needed for useMemo (handle undefined collection case)
-  // These need to be computed before the conditional return to ensure hooks are always called
   const isAlbum = collection?.is_album ?? false
   const areAllTracksPremium =
     collection && tracks.entries.length > 0
@@ -168,7 +172,6 @@ const CollectionPage = ({ type }: CollectionPageProps) => {
         )
       : false
 
-  // useMemo must be called before any conditional returns
   const tracksTableColumns = useMemo(() => {
     const columns = [
       isAlbum ? 'playButton' : undefined,
@@ -182,13 +185,11 @@ const CollectionPage = ({ type }: CollectionPageProps) => {
     return columns.filter(removeNullable)
   }, [areAllTracksPremium, isAlbum])
 
-  // Now we can do conditional returns after all hooks
   if (!collection) return null
 
   const metadata = collection
   const statusValue = status
 
-  // TODO: Consider dynamic lineups, esp. for caching improvement.
   const [dataSource, activeIndex] =
     tracks.status === Status.SUCCESS
       ? getFilteredData(tracks.entries)
@@ -228,11 +229,9 @@ const CollectionPage = ({ type }: CollectionPageProps) => {
   } = computeCollectionMetadataProps(metadata, tracks)
   const numTracks = tracks.entries.length
   const areAllTracksDeleted = tracks.entries.every((track) => track.is_delete)
-  // areAllTracksPremium and isAlbum are already computed above for useMemo
 
   const isPlayable = !areAllTracksDeleted && numTracks > 0
 
-  // Handle deleted collections
   if ((metadata?.is_delete || metadata?._marked_deleted) && user) {
     return (
       <DeletedPage
@@ -273,7 +272,6 @@ const CollectionPage = ({ type }: CollectionPageProps) => {
       saves={playlistSaveCount}
       playing={queuedAndPlaying}
       previewing={queuedAndPreviewing}
-      // Actions
       onPlay={onPlay}
       onPreview={onPreview}
       onClickReposts={onClickReposts}
@@ -331,6 +329,7 @@ const CollectionPage = ({ type }: CollectionPageProps) => {
               <TrackBulkActionsBar
                 collectionId={playlistId}
                 orderedTrackIds={orderedTrackIds}
+                isAlbum={isAlbum}
               />
             ) : null}
             {!pageLoading && isEmpty ? (
@@ -344,12 +343,17 @@ const CollectionPage = ({ type }: CollectionPageProps) => {
               dataSource.length === 0 ? (
               <NoSearchResultsContent />
             ) : (
-              <div className={styles.tableWrapper}>
+              <div
+                className={cn(styles.tableWrapper, {
+                  [styles.tableWrapperDense]: isTrackRowsEnabled
+                })}
+              >
                 <EditAwareTracksTable
                   collectionId={playlistId!}
                   // @ts-ignore
                   columns={tracksTableColumns}
                   wrapperClassName={styles.tracksTableWrapper}
+                  isDense={isTrackRowsEnabled}
                   key={playlistName}
                   scrollRef={mainContentRef}
                   loading={pageLoading}

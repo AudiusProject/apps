@@ -2,6 +2,7 @@ import { mainnet, solana, type AppKitNetwork } from '@reown/appkit/networks'
 import { createAppKit } from '@reown/appkit/react'
 import { SolanaAdapter } from '@reown/appkit-adapter-solana/react'
 import { WagmiAdapter } from '@reown/appkit-adapter-wagmi'
+import { reconnect } from '@wagmi/core'
 
 import { env } from 'services/env'
 import zIndex from 'utils/zIndex'
@@ -28,7 +29,7 @@ export const appkitModal = createAppKit({
   networks,
   projectId,
   themeVariables: {
-    '--w3m-z-index': zIndex.REOWN_APPKIT_MODAL // above ConnectWalletModal
+    '--w3m-z-index': zIndex.REOWN_APPKIT_MODAL
   },
   features: {
     send: false,
@@ -40,3 +41,5 @@ export const appkitModal = createAppKit({
 })
 
 registerLoadedAppKit({ appkitModal, wagmiAdapter })
+
+reconnect(wagmiAdapter.wagmiConfig)

@@ -17,9 +17,9 @@ import {
   IconStars,
   IconRemix,
   IconRepost,
-  Button
+  Button,
+  useTheme
 } from '@audius/harmony-native'
-import { GradientIcon, GradientText } from 'app/components/core'
 import { NativeDrawer } from 'app/components/drawer'
 import { useDrawer } from 'app/hooks/useDrawer'
 const { togglePushNotificationSetting } = settingsPageActions
@@ -71,6 +71,7 @@ const actions = [
 export const EnablePushNotificationsDrawer = () => {
   const dispatch = useDispatch()
   const { onClose } = useDrawer('EnablePushNotifications')
+  const { color } = useTheme()
 
   const enablePushNotifications = useCallback(() => {
     dispatch(
@@ -91,19 +92,43 @@ export const EnablePushNotificationsDrawer = () => {
         gap='2xl'
       >
         <Flex column alignItems='center' gap='l'>
-          <GradientIcon icon={IconNotificationOn} height={66} width={66} />
+          <Flex
+            alignItems='center'
+            justifyContent='center'
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 36,
+              backgroundColor: `${color.primary.primary}1F`
+            }}
+          >
+            <IconNotificationOn size='2xl' color='accent' />
+          </Flex>
           <Flex column gap='xs' alignItems='center'>
-            <GradientText style={{ fontSize: 28 }}>
+            <Text variant='heading' size='m' color='heading'>
               {messages.dontMiss}
-            </GradientText>
-            <Text variant='heading'>{messages.turnOn}</Text>
+            </Text>
+            <Text variant='body' size='l' color='subdued'>
+              {messages.turnOn}
+            </Text>
           </Flex>
         </Flex>
-        <Flex column>
+        <Flex
+          column
+          w='100%'
+          ph='l'
+          pv='s'
+          style={{
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: color.border.default,
+            backgroundColor: color.background.surface1
+          }}
+        >
           {actions.map(({ label, icon: Icon }) => (
-            <Flex row alignItems='center' mb='m' gap='l' key={label}>
-              <Icon size='xl' color='default' colorSecondary='white' />
-              <Text variant='title' size='l' color='default'>
+            <Flex row alignItems='center' pv='s' gap='l' key={label}>
+              <Icon size='l' color='accent' colorSecondary='staticWhite' />
+              <Text variant='body' size='l' color='default'>
                 {label}
               </Text>
             </Flex>

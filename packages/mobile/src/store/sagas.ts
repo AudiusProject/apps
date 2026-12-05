@@ -14,9 +14,10 @@ import {
   gatedContentSagas,
   purchaseContentSagas,
   withdrawUSDCSagas,
-  confirmerSagas
+  confirmerSagas,
+  tokenDashboardPageActions
 } from '@audius/common/store'
-import { sagaWithErrorHandler } from '@audius/common/utils'
+import { lazySagas, sagaWithErrorHandler } from '@audius/common/utils'
 import addToCollectionSagas from 'common/store/add-to-collection/sagas'
 import analyticsSagas from 'common/store/analytics/sagas'
 import backendSagas from 'common/store/backend/sagas'
@@ -24,7 +25,6 @@ import rewardsPageSagas from 'common/store/pages/audio-rewards/sagas'
 import collectionPageSagas from 'common/store/pages/collection/sagas'
 import deactivateAccountSagas from 'common/store/pages/deactivate-account/sagas'
 import signOnSagas from 'common/store/pages/signon/sagas'
-import tokenDashboardSagas from 'common/store/pages/token-dashboard/sagas'
 import trackPageSagas from 'common/store/pages/track/sagas'
 import playbackEngineSagas from 'common/store/playback/sagas'
 import profileSagas from 'common/store/profile/sagas'
@@ -43,33 +43,42 @@ import settingsSagas from './settings/sagas'
 import signOutSagas from './sign-out/sagas'
 import signUpSagas from './sign-up/sagas'
 import themeSagas from './theme/sagas'
-import walletsSagas from './wallet-connect/sagas'
+import {
+  connect as connectWallet,
+  connectNewWallet,
+  signMessage
+} from './wallet-connect/slice'
+
+const tokenDashboardSagas = lazySagas({
+  pattern: [
+    tokenDashboardPageActions.fetchAssociatedWallets.type,
+    tokenDashboardPageActions.confirmRemoveWallet.type
+  ],
+  load: () => import('common/store/pages/token-dashboard/sagas')
+})
+const walletsSagas = lazySagas({
+  pattern: [connectWallet.type, connectNewWallet.type, signMessage.type],
+  load: () => import('./wallet-connect/sagas')
+})
 
 export default function* rootSaga() {
   const sagas = [
-    // Config
     ...backendSagas(),
     ...analyticsSagas(),
     ...confirmerSagas(),
 
-    // Account
     ...accountSagas(),
 
-    // Cache
     ...collectionsSagas(),
     ...savedCollectionsSagas(),
 
-    // Playback
     ...playbackEngineSagas(),
 
-    // Sign in / Sign out
     ...signOnSagas(),
     ...signOutSagas(),
 
-    // Sign up
     ...signUpSagas(),
 
-    // Premium content
     ...gatedContentSagas(),
     ...purchaseContentSagas(),
     ...buyUSDCSagas(),
@@ -79,7 +88,6 @@ export default function* rootSaga() {
     ...modalsSagas(),
     ...niceModalBridgeSagas(),
 
-    // Pages
     ...trackPageSagas(),
     ...chatSagas(),
     ...mobileChatSagas(),
@@ -89,10 +97,8 @@ export default function* rootSaga() {
     ...rewardsPageSagas(),
     ...settingsSagas(),
 
-    // Cast
     ...castSagas(),
 
-    // Application
     ...addToCollectionSagas(),
 
     ...overflowMenuSagas(),
@@ -102,13 +108,13 @@ export default function* rootSaga() {
     ...duplicateAddConfirmationModalSagas(),
     ...shareModalSagas(),
     ...themeSagas(),
-    ...tokenDashboardSagas(),
+    tokenDashboardSagas,
     ...offlineDownloadSagas(),
     ...reachabilitySagas(),
     ...toastSagas(),
 
     initKeyboardEvents,
-    ...walletsSagas()
+    walletsSagas
   ]
 
   yield* all(sagas.map((saga) => spawn(sagaWithErrorHandler, saga)))

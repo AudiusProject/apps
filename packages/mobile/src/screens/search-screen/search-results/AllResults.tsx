@@ -15,7 +15,7 @@ import { Flex, Paper, Text } from '@audius/harmony-native'
 
 import { NoResultsTile } from '../NoResultsTile'
 import { SearchItem, SearchItemSkeleton } from '../SearchItem'
-import { SearchContext } from '../searchState'
+import { ALL_RESULTS_LIMIT, SearchContext } from '../searchState'
 
 const { addItem: addRecentSearch } = searchActions
 
@@ -87,10 +87,11 @@ const skeletonSections = [
 ]
 
 export const AllResults = () => {
-  const searchParams = useContext(SearchContext)
+  const { query, filters } = useContext(SearchContext)
   const { data, isLoading, isSuccess } = useSearchAllResults({
-    ...searchParams,
-    pageSize: 5
+    query,
+    ...filters,
+    pageSize: ALL_RESULTS_LIMIT
   })
 
   const sections = useMemo(

@@ -46,7 +46,7 @@ export const initialState = {
     [PushNotificationSetting.Mentions]: true,
     [PushNotificationSetting.Reactions]: true
   },
-  [emailFrequency]: EmailFrequency.Daily
+  [emailFrequency]: EmailFrequency.Weekly
 }
 
 const actionsMap: ActionsMap<SettingsPageState> = {
@@ -109,7 +109,6 @@ const actionsMap: ActionsMap<SettingsPageState> = {
     state: SettingsPageState,
     action: ToggleNotificationSetting
   ) {
-    // If the browser push notifications are turned off, don't allow toggle other settings
     if (!state.browserNotifications[BrowserNotificationSetting.BrowserPush])
       return state
     return {

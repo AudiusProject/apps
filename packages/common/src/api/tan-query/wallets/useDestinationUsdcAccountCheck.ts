@@ -1,9 +1,6 @@
-import { getAssociatedTokenAddressSync } from '@solana/spl-token'
-import { PublicKey } from '@solana/web3.js'
 import { useQuery } from '@tanstack/react-query'
 
 import { SolanaWalletAddress } from '~/models/Wallet'
-import { getJupiterQuoteByMintWithRetry } from '~/services/Jupiter'
 import { SOL_MINT, TOKEN_LISTING_MAP } from '~/store/ui/shared/tokenConstants'
 import { isValidSolAddress } from '~/store/wallet/utils'
 
@@ -11,7 +8,6 @@ import { QUERY_KEYS } from '../queryKeys'
 import type { QueryKey, QueryOptions } from '../types'
 import { useQueryContext } from '../utils'
 
-/** Result of checking whether a destination wallet has a USDC token account */
 export type DestinationUsdcAccountStatus =
   | { hasUsdcAccount: true }
   | { hasUsdcAccount: false; ataCreationFeeUsdc: number }
@@ -29,11 +25,6 @@ export const getDestinationUsdcAccountQueryKey = (
     destinationAddress
   ] as unknown as QueryKey<DestinationUsdcAccountStatus>
 
-/**
- * Checks whether a destination Solana address has a USDC token account.
- * When it doesn't, returns the estimated one-time fee to create it.
- * Use when the user pastes a destination address during USDC withdrawal (wallet route).
- */
 export const useDestinationUsdcAccountCheck = (
   destinationAddress: string | null | undefined,
   options?: QueryOptions<DestinationUsdcAccountStatus>
@@ -46,8 +37,18 @@ export const useDestinationUsdcAccountCheck = (
   return useQuery<DestinationUsdcAccountStatus>({
     queryKey: getDestinationUsdcAccountQueryKey(destinationAddress),
     queryFn: async () => {
-      const sdk = await audiusSdk()
-      const connection = sdk.services.solanaClient.connection
+      const [
+        sdk,
+        { getAssociatedTokenAddressSync },
+        { PublicKey },
+        { getJupiterQuoteByMintWithRetry }
+      ] = await Promise.all([
+        audiusSdk(),
+        import('@solana/spl-token'),
+        import('@solana/web3.js'),
+        import('~/services/Jupiter')
+      ])
+      const connection = await sdk.services.solanaClient.getConnection()
       const mint = new PublicKey(env.USDC_MINT_ADDRESS)
       const destinationWallet = new PublicKey(destinationAddress!)
 
@@ -84,8 +85,8 @@ export const useDestinationUsdcAccountCheck = (
 
       return { hasUsdcAccount: false, ataCreationFeeUsdc }
     },
-    enabled: isValidAddress && options?.enabled !== false,
     staleTime: 60_000,
-    ...options
+    ...options,
+    enabled: isValidAddress && options?.enabled !== false
   })
 }

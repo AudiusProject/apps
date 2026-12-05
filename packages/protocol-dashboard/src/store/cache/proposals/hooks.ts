@@ -25,7 +25,6 @@ import {
   setVotingPeriod
 } from './slice'
 
-// -------------------------------- Selectors  --------------------------------
 export const getActiveProposals = (state: AppState) =>
   state.cache.proposals.activeProposals
 export const getRecentProposals = (state: AppState) =>
@@ -50,13 +49,9 @@ export const getVotingPeriod = (state: AppState) =>
 export const getExecutionDelay = (state: AppState) =>
   state.cache.proposals.executionDelay
 
-// -------------------------------- Thunk Actions  --------------------------------
-
-// Filter proposals impacted by
-// https://blog.audius.co/article/audius-governance-takeover-post-mortem-7-23-22
 const filteredProposals = new Set([82, 83, 84, 85])
-filteredProposals.add(130) // Incorrect slash amount applied via sla-auditor
-filteredProposals.add(131) // Incorrect slash amount applied via sla-auditor
+filteredProposals.add(130)
+filteredProposals.add(131)
 
 export function fetchActiveProposals(): ThunkAction<
   void,
@@ -80,11 +75,13 @@ export function fetchActiveProposals(): ThunkAction<
           return proposal
         })
       )
-    ).reverse() // Reverse chronological
+    ).reverse()
 
     dispatch(setActiveProposals({ proposals }))
   }
 }
+
+const proposalHistoryRequests = new WeakMap<Audius, Promise<void>>()
 
 export function fetchAllProposals(): ThunkAction<
   void,
@@ -93,30 +90,77 @@ export function fetchAllProposals(): ThunkAction<
   Action<string>
 > {
   return async (dispatch, getState, aud) => {
-    const proposalEvents = await aud.Governance.getProposals()
-    const allProposals: (Proposal | null)[] = await Promise.all(
-      proposalEvents.map(async (p: ProposalEvent) => {
-        const { proposalId, description, name } = p
-        if (filteredProposals.has(proposalId)) {
-          return null
-        }
-        const proposal = await aud.Governance.getProposalById(proposalId)
-        const quorum = await aud.Governance.getProposalQuorum(proposalId)
-        proposal.description = description
-        proposal.name = name
-        proposal.quorum = quorum
-        if (proposal.outcome !== Outcome.InProgress) {
-          const evaluationBlockNumber =
-            await aud.Governance.getProposalEvaluationBlock(proposalId)
-          proposal.evaluatedBlock = evaluationBlockNumber
-        }
-        return proposal
-      })
-    )
+    const pending = proposalHistoryRequests.get(aud)
+    if (pending) return pending
 
-    const proposals = allProposals.filter(Boolean) as Proposal[]
+    const request = (async () => {
+      const proposalEvents: ProposalEvent[] =
+        await aud.Governance.getProposals()
+      const cached = getState().cache.proposals.allProposals
+      const proposals: Proposal[] = []
+      const pendingEvents = proposalEvents
+        .filter((p) => !filteredProposals.has(p.proposalId))
+        .sort((a, b) => b.proposalId - a.proposalId)
+        .filter((event) => {
+          const proposal = cached[event.proposalId]
+          if (
+            proposal &&
+            proposal.outcome !== Outcome.InProgress &&
+            proposal.outcome !== Outcome.Evaluating &&
+            proposal.evaluatedBlock
+          ) {
+            proposals.push(proposal)
+            return false
+          }
+          return true
+        })
+      const publish = () => {
+        dispatch(
+          setAllProposals({
+            proposals: [...proposals].sort(
+              (a, b) => a.proposalId - b.proposalId
+            )
+          })
+        )
+      }
 
-    dispatch(setAllProposals({ proposals }))
+      if (proposals.length || !pendingEvents.length) publish()
+
+      for (let i = 0; i < pendingEvents.length; i += 5) {
+        const batch = await Promise.allSettled(
+          pendingEvents.slice(i, i + 5).map(async (event) => {
+            const { proposalId, description, name } = event
+            const [proposal, quorum] = await Promise.all([
+              aud.Governance.getProposalById(proposalId),
+              aud.Governance.getProposalQuorum(proposalId)
+            ])
+            proposal.description = description
+            proposal.name = name
+            proposal.quorum = quorum
+            if (proposal.outcome !== Outcome.InProgress) {
+              proposal.evaluatedBlock =
+                await aud.Governance.getProposalEvaluationBlock(
+                  proposalId,
+                  proposal.submissionBlockNumber
+                )
+            }
+            return proposal
+          })
+        )
+        for (const result of batch) {
+          if (result.status === 'fulfilled') proposals.push(result.value)
+          else
+            console.error('Unable to load governance proposal', result.reason)
+        }
+        if (proposals.length) publish()
+      }
+    })()
+    proposalHistoryRequests.set(aud, request)
+    try {
+      await request
+    } finally {
+      proposalHistoryRequests.delete(aud)
+    }
   }
 }
 
@@ -127,7 +171,7 @@ export function fetchRecentProposals(): ThunkAction<
   Action<string>
 > {
   return async (dispatch, getState, aud) => {
-    const proposalEvents = (await aud.Governance.getProposals()).slice(-5) // Get the last 5 proposals
+    const proposalEvents = (await aud.Governance.getProposals()).slice(-5)
     const allProposals: (Proposal | null)[] = await Promise.all(
       proposalEvents.map(async (p: ProposalEvent) => {
         const { proposalId, description, name } = p
@@ -141,7 +185,10 @@ export function fetchRecentProposals(): ThunkAction<
         proposal.quorum = quorum
         if (proposal.outcome !== Outcome.InProgress) {
           const evaluationBlockNumber =
-            await aud.Governance.getProposalEvaluationBlock(proposalId)
+            await aud.Governance.getProposalEvaluationBlock(
+              proposalId,
+              proposal.submissionBlockNumber
+            )
           proposal.evaluatedBlock = evaluationBlockNumber
         }
         return proposal
@@ -150,12 +197,10 @@ export function fetchRecentProposals(): ThunkAction<
 
     const proposals = allProposals.filter(Boolean) as Proposal[]
 
-    // Sort the 5 recent proposals by evaluatedBlock timestamp (executed date) in descending order (newest first)
-    // For in-progress proposals or those without evaluatedBlock, use submissionBlockNumber as fallback
     const sortedProposals = proposals.sort((a, b) => {
       const timestampA = a.evaluatedBlock?.timestamp || a.submissionBlockNumber
       const timestampB = b.evaluatedBlock?.timestamp || b.submissionBlockNumber
-      return timestampB - timestampA // Descending order (newest first)
+      return timestampB - timestampA
     })
 
     dispatch(setRecentProposals({ proposals: sortedProposals }))
@@ -175,7 +220,10 @@ export function fetchProposal(
     proposal.quorum = quorum
     if (proposal.outcome !== Outcome.InProgress) {
       const evaluationBlockNumber =
-        await aud.Governance.getProposalEvaluationBlock(proposalId)
+        await aud.Governance.getProposalEvaluationBlock(
+          proposalId,
+          proposal.submissionBlockNumber
+        )
       proposal.evaluatedBlock = evaluationBlockNumber
     }
 
@@ -206,8 +254,6 @@ export function fetchExecutionDelay(): ThunkAction<
     dispatch(setExecutionDelay({ executionDelay }))
   }
 }
-
-// -------------------------------- Hooks  --------------------------------
 
 export const useActiveProposals = () => {
   const activeProposals = useSelector(getActiveProposals)
@@ -242,7 +288,6 @@ export const useProposals = () => {
   const recentProposals = useSelector(getRecentProposals)
   const dispatch: ThunkDispatch<AppState, Audius, AnyAction> = useDispatch()
 
-  // Get all proposals
   useEffectOnce(() => {
     if (recentProposals === null) {
       dispatch(fetchRecentProposals())
@@ -320,13 +365,6 @@ export const useAmountAbstained = (proposal: Proposal) => {
   return totalStaked.sub(voteMagnitude)
 }
 
-/**
- * Although a proposal can be InProgress, there's several substates like:
- * InProgress - can be voted on
- * InProgressExecutionDelay - cannot be voted on, but not yet ready for execution
- * InProgressAwaitingExecution - can be executed
- * @param proposal Proposal object
- */
 export const useGetInProgressProposalSubstate = (proposal: Proposal) => {
   const { votingPeriod } = useVotingPeriod()
   const { executionDelay } = useExecutionDelay()
@@ -359,13 +397,6 @@ export const useGetInProgressProposalSubstate = (proposal: Proposal) => {
   return Outcome.InProgress
 }
 
-/**
- * Calculate the block numbers for major milestones along a proposal's lifetime
- * submissionBlock - block where the submission occurred
- * votingDeadlineBlock - block before which all voting must occure
- * executionDeadlineBlock - block after which a proposal can be executed
- * @param proposal Proposal object
- */
 export const useProposalMilestoneBlocks = (proposal: Proposal) => {
   const { votingPeriod } = useVotingPeriod()
   const { executionDelay } = useExecutionDelay()

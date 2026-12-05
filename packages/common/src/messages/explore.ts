@@ -30,12 +30,12 @@ export const exploreMessages = {
   weeklyRotation: 'Your Weekly Rotation',
   weeklyRotationFor: (name: string) => `${name}'s Weekly Rotation`,
   weeklyRotationSubtitle: 'Updated every Wednesday',
-  weeklyRotationBadge: 'New',
   weeklyRotationPitch:
     'A fresh mix of tracks picked just for you. Updated every Wednesday.',
   weeklyRotationCta: 'Listen Now',
   weeklyRotationTrackCount: (count: number) =>
     `${count} ${count === 1 ? 'track' : 'tracks'}`,
   undergroundTrending: 'Underground Trending',
+  lookingForFeedback: 'Looking for Feedback',
   verified: 'Verified'
 }

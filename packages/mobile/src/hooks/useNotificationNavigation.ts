@@ -1,6 +1,10 @@
 import { useCallback, useMemo } from 'react'
 
-import { getEventQueryKey } from '@audius/common/api'
+import { getEventQueryKey, getTrackQueryKey } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
+import { ShareSource } from '@audius/common/models'
+import type { ID } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import type {
   AnnouncementNotification,
   UserSubscriptionNotification,
@@ -23,9 +27,14 @@ import type {
   RemixCosignNotification,
   RemixCosignPushNotification,
   TrendingTrackNotification,
+  TrendingGenreNotification,
+  TrendingUndergroundNotification,
+  TrendingPushFields,
+  ShareMilestoneStat,
   ChallengeRewardNotification,
   TierChangeNotification,
   AddTrackToPlaylistNotification,
+  AddTrackToPlaylistPushFields,
   AddTrackToPlaylistPushNotification,
   MessagePushNotification,
   MessageReactionPushNotification,
@@ -49,29 +58,47 @@ import type {
   FanRemixContestSubmissionNotification,
   ArtistRemixContestEndedNotification,
   ArtistRemixContestEndingSoonNotification,
-  ArtistRemixContestSubmissionsNotification
+  ArtistRemixContestSubmissionsNotification,
+  WeeklyRotationFeaturedNotification,
+  WeeklyRotationFeaturedPushNotification
 } from '@audius/common/store'
 import {
   NotificationType,
   PushNotificationType,
   Entity,
-  Achievement
+  Achievement,
+  getFeaturedPlaylistName,
+  shareModalUIActions
 } from '@audius/common/store'
 import { OptionalId } from '@audius/sdk'
 import { useLinkTo } from '@react-navigation/native'
 import { useQueryClient } from '@tanstack/react-query'
+import { useDispatch } from 'react-redux'
 
 import { useNavigation } from './useNavigation'
 
-/**
- * Navigator for notifications
- *
- * Uses the useNavigation hook under the hood
- */
 export const useNotificationNavigation = () => {
   const navigation = useNavigation()
   const linkTo = useLinkTo()
   const queryClient = useQueryClient()
+  const dispatch = useDispatch()
+  const { isEnabled: isManagerModeEnabled } = useFeatureFlag(
+    FeatureFlags.MOBILE_MANAGER_MODE
+  )
+
+  const openShareCard = useCallback(
+    (trackId: ID, stat: ShareMilestoneStat) => {
+      dispatch(
+        shareModalUIActions.requestOpen({
+          type: 'milestone',
+          trackId,
+          stat,
+          source: ShareSource.NOTIFICATION
+        })
+      )
+    },
+    [dispatch]
+  )
 
   const socialActionHandler = useCallback(
     (
@@ -96,7 +123,6 @@ export const useNotificationNavigation = () => {
           navigation.navigate('Profile', { id: firstUserId })
         }
       } else {
-        // TODO: Need to handle the payload from identity when there are multiple users
         navigation.navigate('Profile', { id: notification.initiator })
       }
     },
@@ -109,9 +135,15 @@ export const useNotificationNavigation = () => {
         | ApproveManagerRequestNotification
         | RequestManagerNotification
     ) => {
-      navigation.navigate('Profile', { id: notification.userId })
+      if (!isManagerModeEnabled) {
+        navigation.navigate('Profile', { id: notification.userId })
+      } else if (notification.type === NotificationType.RequestManager) {
+        navigation.navigate('AccountsYouManageScreen')
+      } else {
+        navigation.navigate('AccountsManagingYouScreen')
+      }
     },
-    [navigation]
+    [navigation, isManagerModeEnabled]
   )
 
   const entityHandler = useCallback(
@@ -149,12 +181,6 @@ export const useNotificationNavigation = () => {
       ) {
         navigation.navigate('Collection', { id: entityId })
       } else if (entityType === Entity.Event) {
-        // Event-typed comment notifications carry entityId = event_id.
-        // The Contest screen takes a track id (or handle/slug), so chase
-        // the cached event to find its underlying parent track. The row
-        // that triggered this navigation already mounted
-        // `useNotificationEntity`, which primes the event cache via
-        // `useEvent`, so this read is synchronous in the common case.
         const cachedEvent = queryClient.getQueryData(
           getEventQueryKey(entityId)
         ) as { entityId?: number | null } | undefined
@@ -193,10 +219,21 @@ export const useNotificationNavigation = () => {
       } else if (notification.type === PushNotificationType.MilestoneFollow) {
         navigation.navigate('Profile', { id: notification.initiator })
       } else if (notification.actions[0].actionEntityType === Entity.Track) {
+        const trackId = Number(notification.entityId)
         navigation.navigate('Track', {
-          trackId: notification.entityId,
+          trackId,
           canBeUnlisted: false
         })
+        if (
+          notification.type === PushNotificationType.MilestoneListen &&
+          notification.shareCard &&
+          notification.threshold
+        ) {
+          openShareCard(trackId, {
+            kind: 'listens',
+            count: notification.threshold
+          })
+        }
       } else {
         navigation.navigate('Collection', {
           id: notification.entityId,
@@ -204,7 +241,32 @@ export const useNotificationNavigation = () => {
         })
       }
     },
-    [navigation]
+    [navigation, openShareCard]
+  )
+
+  const trendingHandler = useCallback(
+    (
+      notification: (
+        | TrendingTrackNotification
+        | TrendingUndergroundNotification
+      ) &
+        TrendingPushFields
+    ) => {
+      navigation.navigate('Track', {
+        trackId: notification.entityId,
+        canBeUnlisted: false
+      })
+      if (notification.shareCard && notification.rank) {
+        openShareCard(notification.entityId, {
+          kind:
+            notification.type === NotificationType.TrendingUnderground
+              ? 'underground'
+              : 'trending',
+          rank: notification.rank
+        })
+      }
+    },
+    [navigation, openShareCard]
   )
 
   const messagesHandler = useCallback(
@@ -221,8 +283,6 @@ export const useNotificationNavigation = () => {
   const announcementHandler = useCallback(
     (notification: AnnouncementNotification | AnnouncementPushNotification) => {
       if (!notification.route) {
-        // fallback to linking to the coins explore screen
-        // TODO: Update this later, this will eventually be a bug
         navigation.navigate('CoinExploreScreen')
       } else {
         linkTo(notification.route)
@@ -231,9 +291,6 @@ export const useNotificationNavigation = () => {
     [navigation, linkTo]
   )
 
-  // All contest-related notifications carry the contest's host track in
-  // `entityId` and should land on that contest's screen. The Contest
-  // screen accepts `{ trackId }` and resolves its own event/comments.
   const contestHandler = useCallback(
     (
       notification:
@@ -254,29 +311,60 @@ export const useNotificationNavigation = () => {
   const notificationTypeHandlerMap = useMemo(
     () => ({
       [NotificationType.AddTrackToPlaylist]: (
-        notification:
+        notification: (
           | AddTrackToPlaylistNotification
           | AddTrackToPlaylistPushNotification
+        ) &
+          AddTrackToPlaylistPushFields
       ) => {
-        navigation.navigate('Collection', {
-          id:
-            'playlistId' in notification
-              ? notification.playlistId
-              : notification.metadata.playlistId
-        })
+        const playlistId =
+          'playlistId' in notification
+            ? notification.playlistId
+            : notification.metadata.playlistId
+        navigation.navigate('Collection', { id: playlistId })
+        const playlistName = getFeaturedPlaylistName(playlistId)
+        if (notification.shareCard && notification.trackId && playlistName) {
+          openShareCard(notification.trackId, {
+            kind: 'featured',
+            playlistName
+          })
+        }
       },
-      // Will handle NotificationType.Announcement and PushNotificationType.Announcement
       [NotificationType.Announcement]: announcementHandler,
       [NotificationType.ChallengeReward]: (
         notification: ChallengeRewardNotification
       ) => {
         navigation.navigate('RewardsScreen')
       },
-      // Handles both the in-app tile and the push payload (`type:
-      // 'WeeklyRotation'`); neither carries an entity, the mix is fetched on
-      // demand for the signed-in user.
       [NotificationType.WeeklyRotation]: () => {
         navigation.navigate('WeeklyRotationScreen')
+      },
+      [NotificationType.WeeklyArtistRecap]: () => {
+        navigation.navigate('notifications', { screen: 'Notifications' })
+      },
+      [NotificationType.WeeklyRotationFeatured]: (
+        notification:
+          | WeeklyRotationFeaturedNotification
+          | WeeklyRotationFeaturedPushNotification
+      ) => {
+        const { entityType, entityId } = notification
+        if (entityType === Entity.User) {
+          navigation.navigate('Profile', { id: entityId })
+          return
+        }
+        if ('trackCount' in notification && notification.trackCount > 1) {
+          const cachedTrack = queryClient.getQueryData(
+            getTrackQueryKey(entityId)
+          ) as { owner_id?: number } | undefined
+          if (cachedTrack?.owner_id) {
+            navigation.navigate('Profile', { id: cachedTrack.owner_id })
+            return
+          }
+        }
+        navigation.navigate('Track', {
+          trackId: entityId,
+          canBeUnlisted: false
+        })
       },
       [PushNotificationType.FavoriteAlbum]: socialActionHandler,
       [PushNotificationType.FavoritePlaylist]: socialActionHandler,
@@ -322,18 +410,24 @@ export const useNotificationNavigation = () => {
       [NotificationType.TierChange]: (notification: TierChangeNotification) => {
         navigation.navigate('AudioScreen')
       },
-      [NotificationType.TrendingTrack]: (
-        notification: TrendingTrackNotification
+      [NotificationType.TrendingTrack]: trendingHandler,
+      [NotificationType.TrendingUnderground]: trendingHandler,
+      [NotificationType.TrendingGenre]: (
+        notification: TrendingGenreNotification & TrendingPushFields
       ) => {
-        navigation.navigate('Track', {
-          trackId: notification.entityId,
-          canBeUnlisted: false
-        })
+        const trackId = Number(notification.entityId)
+        navigation.navigate('Track', { trackId, canBeUnlisted: false })
+        if (notification.shareCard && notification.rank) {
+          openShareCard(trackId, {
+            kind: 'genre',
+            rank: notification.rank,
+            genre: notification.genre
+          })
+        }
       },
       [NotificationType.UserSubscription]: (
         notification: UserSubscriptionNotification
       ) => {
-        // TODO: Need to handle the payload from identity
         const multiUpload = notification.entityIds.length > 1
 
         if (notification.entityType === Entity.Track && multiUpload) {
@@ -393,9 +487,6 @@ export const useNotificationNavigation = () => {
       [NotificationType.FanRemixContestSubmission]: (
         notification: FanRemixContestSubmissionNotification
       ) => {
-        // The submission notification fires when a fan's remix is submitted
-        // to a contest — landing on the submitted track (not the contest)
-        // matches the web destination and lets the recipient play it.
         navigation.navigate('Track', {
           trackId: notification.submissionTrackId,
           canBeUnlisted: false
@@ -422,9 +513,12 @@ export const useNotificationNavigation = () => {
       entityHandler,
       contestHandler,
       milestoneHandler,
+      trendingHandler,
       userIdHandler,
       messagesHandler,
-      navigation
+      openShareCard,
+      navigation,
+      queryClient
     ]
   )
 

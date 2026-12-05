@@ -3,16 +3,17 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   useCurrentAccountUser,
   selectIsAccountComplete,
-  useAccountStatus
+  useAccountStatus,
+  useHasAccount,
+  useIsAccountLoaded
 } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
 import { MobileOS, Status } from '@audius/common/models'
-import {
-  buyUSDCActions,
-  chatActions,
-  playbackActions
-} from '@audius/common/store'
+import { FeatureFlags } from '@audius/common/services'
+import { chatActions, playbackActions } from '@audius/common/store'
 import { route } from '@audius/common/utils'
 import { PortalHost } from '@gorhom/portal'
+import type { NavigatorScreenParams } from '@react-navigation/native'
 import { useLinkTo } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useIsRestoring } from '@tanstack/react-query'
@@ -22,10 +23,11 @@ import {
   getStartedSignUpProcess,
   getWelcomeModalShown
 } from 'common/store/pages/signon/selectors'
-import { Platform } from 'react-native'
+import { InteractionManager, Platform } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import { useEffectOnce } from 'react-use'
 
+import { useManagedAccountAccessCheck } from 'app/components/manager-mode/useManagedAccountAccessCheck'
 import { useActivityPing } from 'app/hooks/useActivityPing'
 import useAppState from 'app/hooks/useAppState'
 import { useDrawer } from 'app/hooks/useDrawer'
@@ -40,6 +42,7 @@ import { AppDrawerScreen } from '../app-drawer-screen'
 import { OAuthScreen } from '../oauth-screen/OAuthScreen'
 import { ResetPasswordModalScreen } from '../reset-password-screen'
 import { SignOnStack } from '../sign-on-screen'
+import type { SignOnScreenParamList } from '../sign-on-screen/types'
 
 import { StatusBar } from './StatusBar'
 import { useResetNotificationBadgeCount } from './useResetNotificationBadgeCount'
@@ -47,32 +50,43 @@ import { useResetNotificationBadgeCount } from './useResetNotificationBadgeCount
 const { fetchMoreChats, fetchUnreadMessagesCount, connect, disconnect } =
   chatActions
 const { reset } = playbackActions
-const { startRecoveryIfNecessary } = buyUSDCActions
 const { FEED_PAGE } = route
 
 const Stack = createNativeStackNavigator()
+
+const STARTUP_DEFER_MAX_MS = 3000
+
+const runAfterStartup = (fn: () => void) => {
+  let done = false
+  const run = () => {
+    if (done) return
+    done = true
+    clearTimeout(timeout)
+    task.cancel()
+    fn()
+  }
+  const timeout = setTimeout(run, STARTUP_DEFER_MAX_MS)
+  const task = InteractionManager.runAfterInteractions(run)
+  return () => {
+    done = true
+    clearTimeout(timeout)
+    task.cancel()
+  }
+}
 
 export type RootScreenParamList = {
   UpdateStack: undefined
   HomeStack: undefined
   SignUp: undefined
   SignIn: undefined
-  SignOnStack: undefined
+  SignOnStack: NavigatorScreenParams<SignOnScreenParamList> | undefined
   ResetPassword: { login: string; email: string }
   OAuthScreen: { search: string }
 }
 
-/**
- * The top level navigator. Switches between sign on screens and main tab navigator
- * based on if the user is authed
- */
 export const RootScreen = () => {
   const { updateRequired } = useUpdateRequired()
   const dispatch = useDispatch()
-  // Keep the native splash up until the query-client cache is fully restored
-  // from AsyncStorage. The skeleton→real content swap happens under the splash,
-  // so the user never sees the brief layout settling that caused a visible
-  // "slide down/up" glitch on content load.
   const isRestoring = useIsRestoring()
   usePrefetchTrendingImages()
   const { data: accountStatus } = useAccountStatus()
@@ -80,8 +94,26 @@ export const RootScreen = () => {
     select: selectIsAccountComplete
   })
 
+  const hasAccount = useHasAccount()
+  const isAccountLoaded = useIsAccountLoaded()
+  const { isEnabled: isListenBeforeSignUpEnabled } = useFeatureFlag(
+    FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP
+  )
+
   const hasFinishedSignUp = useSelector(getStartedAndFinishedSignup)
-  const showHomeStack = hasCompleteAccount && hasFinishedSignUp
+  const isSignedIn = Boolean(hasCompleteAccount && hasFinishedSignUp)
+
+  const [startedWithoutAccount, setStartedWithoutAccount] = useState(false)
+  useEffect(() => {
+    if (isListenBeforeSignUpEnabled && isAccountLoaded && !hasAccount) {
+      setStartedWithoutAccount(true)
+    }
+  }, [isListenBeforeSignUpEnabled, isAccountLoaded, hasAccount])
+  const isListeningFirst =
+    startedWithoutAccount || (isListenBeforeSignUpEnabled && !hasAccount)
+
+  const showHomeStack = isSignedIn || isListeningFirst
+  const showSignOnStack = !isSignedIn
   const startedSignUp = useSelector(getStartedSignUpProcess)
   const welcomeModalShown = useSelector(getWelcomeModalShown)
   const isAndroid = Platform.OS === MobileOS.ANDROID
@@ -99,22 +131,23 @@ export const RootScreen = () => {
 
   useResetNotificationBadgeCount()
   useActivityPing()
+  useManagedAccountAccessCheck()
 
-  // Reset the player on first mount so a crash doesn't leak previous playback
-  // state into the next session. PAY-1412.
   useEffectOnce(() => {
     dispatch(reset({ shouldAutoplay: false }))
   })
 
-  // Connect to chats once the server confirms the account.
   useEffect(() => {
+    let cancelConnect: (() => void) | undefined
     if (accountStatus === Status.SUCCESS) {
-      dispatch(connect())
-      dispatch(fetchMoreChats())
+      cancelConnect = runAfterStartup(() => {
+        dispatch(connect())
+        dispatch(fetchMoreChats())
+      })
       dispatch(fetchUnreadMessagesCount())
-      dispatch(startRecoveryIfNecessary())
     }
     return () => {
+      cancelConnect?.()
       dispatch(disconnect())
     }
   }, [dispatch, accountStatus])
@@ -124,20 +157,18 @@ export const RootScreen = () => {
   }, [])
 
   useEffect(() => {
-    if (showHomeStack && startedSignUp && !welcomeModalShown) {
+    if (isSignedIn && startedSignUp && !welcomeModalShown) {
       openWelcomeDrawer()
-      // On iOS this will auto-navigate when we un-render sign up but on Android we have to navigate intentionally
       if (isAndroid && navigate) {
         navigate('HomeStack')
       }
     }
-    if (showHomeStack && routeOnCompletion && routeOnCompletion !== FEED_PAGE) {
-      // Route to the original deep link after user signs up
+    if (isSignedIn && routeOnCompletion && routeOnCompletion !== FEED_PAGE) {
       linkTo(routeOnCompletion)
     }
   }, [
     openWelcomeDrawer,
-    showHomeStack,
+    isSignedIn,
     startedSignUp,
     welcomeModalShown,
     navigate,
@@ -157,31 +188,39 @@ export const RootScreen = () => {
         screenOptions={{ gestureEnabled: false, headerShown: false }}
       >
         {updateRequired ? (
-          <Stack.Screen name='UpdateStack' component={UpdateRequiredScreen} />
+          <Stack.Screen
+            name='UpdateStack'
+            getComponent={() => UpdateRequiredScreen}
+          />
         ) : null}
 
         {showHomeStack ? (
           <Stack.Screen
             name='HomeStack'
             component={AppDrawerScreen}
-            // animation: none here is a workaround to prevent "white screen of death" on Android
             options={isAndroid ? { animation: 'none' } : undefined}
           />
-        ) : (
-          <Stack.Screen name='SignOnStack'>
+        ) : null}
+        {showSignOnStack ? (
+          <Stack.Screen
+            name='SignOnStack'
+            options={
+              isListeningFirst ? { presentation: 'fullScreenModal' } : undefined
+            }
+          >
             {() => (
               <SignOnStack isSplashScreenDismissed={isSplashScreenDismissed} />
             )}
           </Stack.Screen>
-        )}
+        ) : null}
         <Stack.Screen
           name='ResetPassword'
-          component={ResetPasswordModalScreen}
+          getComponent={() => ResetPasswordModalScreen}
           options={{ presentation: 'modal' }}
         />
         <Stack.Screen
           name='OAuthScreen'
-          component={OAuthScreen}
+          getComponent={() => OAuthScreen}
           options={{ presentation: 'modal' }}
         />
         <Stack.Screen name='TokenPicker' options={{ presentation: 'modal' }}>

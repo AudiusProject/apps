@@ -26,8 +26,7 @@ import type {
 import { useDispatch, useSelector } from 'react-redux'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
-import { Paper, useTheme, Flex } from '@audius/harmony-native'
-import { ScrollView } from 'app/components/core'
+import { useTheme, Flex } from '@audius/harmony-native'
 import { HarmonyTextField } from 'app/components/fields'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { make, track } from 'app/services/analytics'
@@ -35,7 +34,13 @@ import { EventNames } from 'app/types/analytics'
 import { launchSelectImageActionSheet } from 'app/utils/launchSelectImageActionSheet'
 
 import { AccountHeader } from '../components/AccountHeader'
-import { Heading, Page, PageFooter } from '../components/layout'
+import {
+  FormCard,
+  Heading,
+  Page,
+  PageFooter,
+  PageScrollView
+} from '../components/layout'
 import { useFastReferral } from '../hooks/useFastReferral'
 import type { SignOnScreenParamList } from '../types'
 import { useTrackScreen } from '../utils/useTrackScreen'
@@ -64,11 +69,9 @@ export const FinishProfileScreen = () => {
       const { displayName } = values
       dispatch(setValueField('name', displayName))
       if (isFastReferral) {
-        // Fast referral: create account immediately and skip genre/artist selection
         dispatch(signUp())
         navigation.navigate('AccountLoading')
       } else {
-        // Normal flow: don't create account yet, let user select genres/artists first
         navigation.navigate('SelectGenre')
       }
     },
@@ -96,33 +99,38 @@ export const FinishProfileScreen = () => {
       onSubmit={handleSubmit}
       validationSchema={finishProfileFormikSchema}
     >
-      <Page>
-        <ScrollView>
-          <Flex gap='2xl'>
-            <Heading
-              heading={finishProfilePageMessages.header}
-              description={finishProfilePageMessages.description}
-            />
-            <Paper>
-              <AccountHeaderField />
-              <HarmonyTextField
-                name='displayName'
-                label={finishProfilePageMessages.displayName}
-                placeholder={finishProfilePageMessages.inputPlaceholder}
-                maxLength={MAX_DISPLAY_NAME_LENGTH}
-                autoComplete='off'
-                value={displayNameValue}
-                onChange={saveDisplayName}
-                style={css({
-                  padding: spacing.l,
-                  paddingTop: spacing.unit10
-                })}
+      {({ submitForm }) => (
+        <Page>
+          <PageScrollView>
+            <Flex gap='2xl'>
+              <Heading
+                step={3}
+                heading={finishProfilePageMessages.header}
+                description={finishProfilePageMessages.description}
               />
-            </Paper>
-          </Flex>
-        </ScrollView>
-        <PageFooter />
-      </Page>
+              <FormCard flush>
+                <AccountHeaderField />
+                <HarmonyTextField
+                  name='displayName'
+                  label={finishProfilePageMessages.displayName}
+                  placeholder={finishProfilePageMessages.inputPlaceholder}
+                  maxLength={MAX_DISPLAY_NAME_LENGTH}
+                  autoComplete='off'
+                  value={displayNameValue}
+                  onChange={saveDisplayName}
+                  returnKeyType='done'
+                  onSubmitEditing={() => submitForm()}
+                  style={css({
+                    padding: spacing.l,
+                    paddingTop: spacing.unit10
+                  })}
+                />
+              </FormCard>
+            </Flex>
+          </PageScrollView>
+          <PageFooter />
+        </Page>
+      )}
     </Formik>
   )
 }

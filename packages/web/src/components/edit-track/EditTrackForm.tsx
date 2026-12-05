@@ -1,4 +1,11 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState
+} from 'react'
 
 import { DownloadQuality } from '@audius/common/models'
 import { TrackMetadataFormSchema } from '@audius/common/schemas'
@@ -64,10 +71,10 @@ const messages = {
   next: 'Next Track',
   preview: 'Preview',
   uploadNavigationPrompt: {
-    title: 'Discard upload?',
-    body: "Are you sure you want to leave this page?\nAny changes you've made will be lost.",
-    cancel: 'Cancel',
-    proceed: 'Discard'
+    title: 'Leave upload?',
+    body: 'Your upload is saved as a draft on this device. Come back to the upload page to pick up where you left off.',
+    cancel: 'Stay',
+    proceed: 'Leave'
   },
   editNavigationPrompt: {
     title: 'Discard Edit?',
@@ -83,6 +90,7 @@ type EditTrackFormProps = {
   onSubmit: (values: TrackEditFormValues) => void | Promise<void>
   hideContainer?: boolean
   disableNavigationPrompt?: boolean
+  children?: ReactNode
 }
 
 const EditFormValidationSchema = z.object({
@@ -90,8 +98,13 @@ const EditFormValidationSchema = z.object({
 })
 
 export const EditTrackForm = (props: EditTrackFormProps) => {
-  const { initialValues, onSubmit, hideContainer, disableNavigationPrompt } =
-    props
+  const {
+    initialValues,
+    onSubmit,
+    hideContainer,
+    disableNavigationPrompt,
+    children
+  } = props
   const initialTrackValues = initialValues.trackMetadatas[0] ?? {}
   const isUpload = initialTrackValues.track_id === undefined
   const initiallyHidden = initialTrackValues.is_unlisted
@@ -117,7 +130,6 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
         !isUpload && initiallyHidden && !values.trackMetadatas[0].is_unlisted
 
       if (replaceFile) {
-        // Replace audio confirmation is handled in the edit track page if needed
         return onSubmit(values)
       } else if (usersMayLoseAccess) {
         openHideContentConfirmation({ confirmCallback })
@@ -156,6 +168,7 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
               disableNavigationPrompt={disableNavigationPrompt}
               updatedArtwork={initialTrackValues.artwork}
             />
+            {children}
           </>
         )}
       </Formik>
@@ -229,8 +242,6 @@ const TrackEditForm = (
   const getArtworkUrl = (artwork: typeof updatedArtwork) => {
     if (!artwork) return undefined
     if ('url' in artwork) return artwork.url
-    // For the case where it's a record of sizes, we can return undefined
-    // or potentially return one of the size URLs if needed
     return undefined
   }
   const fileName = values.trackMetadatas[trackIdx].orig_filename
@@ -262,7 +273,6 @@ const TrackEditForm = (
 
         const newFile = files[0]
 
-        // Preserve clientId for upload tracking
         const track = formValues.tracks[trackIdx]
         if ('clientId' in track) {
           newFile.clientId = track.clientId
@@ -311,6 +321,7 @@ const TrackEditForm = (
     <Form id={formId}>
       <NavigationPrompt
         when={dirty && !isSubmitting && !disableNavigationPrompt}
+        blockInAppNavigation={isUpload}
         messages={
           isUpload
             ? messages.uploadNavigationPrompt

@@ -1,6 +1,6 @@
 import EventEmitter from 'events'
 
-import * as secp from '@noble/secp256k1'
+import { secp256k1 } from '@noble/curves/secp256k1'
 import { base64 } from '@scure/base'
 import WebSocket from 'isomorphic-ws'
 import type TypedEmitter from 'typed-emitter'
@@ -29,6 +29,9 @@ import {
   ChatCreateRequestSchema,
   ChatDeleteRequest,
   ChatDeleteRequestSchema,
+  ChatLeaveRequest,
+  ChatLeaveRequestSchema,
+  makeGroupChatId,
   ChatEvents,
   ChatGetAllRequest,
   ChatGetAllRequestSchema,
@@ -164,7 +167,6 @@ export class ChatsApi
       ChatGetAllRequestSchema
     )(params)
 
-    // Get new blasts and upgrade them to chats
     this.upgradeBlasts(userId)
 
     const path = `/comms/chats`
@@ -454,13 +456,18 @@ export class ChatsApi
    * @returns the rpc object
    */
   public async create(params: ChatCreateRequest): Promise<ChatCreateRPC> {
-    const { currentUserId, userId, invitedUserIds } = await parseParams(
-      'create',
-      ChatCreateRequestSchema
-    )(params)
+    const {
+      currentUserId,
+      userId,
+      invitedUserIds,
+      chatId: requestedChatId
+    } = await parseParams('create', ChatCreateRequestSchema)(params)
 
-    const chatId = [userId, ...invitedUserIds].sort().join(':')
-    const chatSecret = secp.utils.randomPrivateKey()
+    const isGroup = invitedUserIds.length > 1
+    const chatId = isGroup
+      ? (requestedChatId ?? makeGroupChatId())
+      : [userId, ...invitedUserIds].sort().join(':')
+    const chatSecret = secp256k1.utils.randomPrivateKey()
     const invites = await this.createInvites(userId, invitedUserIds, chatSecret)
 
     return (await this.sendRpc({
@@ -495,6 +502,26 @@ export class ChatsApi
       params: {
         chat_id: chatId,
         invites
+      }
+    })
+  }
+
+  /**
+   * Leaves a group chat
+   * @param params.chatId the group chat to leave
+   * @param params.currentUserId the user to act on behalf of
+   * @returns the rpc object
+   */
+  public async leave(params: ChatLeaveRequest) {
+    const { currentUserId, chatId } = await parseParams(
+      'leave',
+      ChatLeaveRequestSchema
+    )(params)
+    return await this.sendRpc({
+      current_user_id: currentUserId,
+      method: 'chat.leave',
+      params: {
+        chat_id: chatId
       }
     })
   }
@@ -744,7 +771,6 @@ export class ChatsApi
   ): Promise<ChatInvite[]> {
     const allUserIds = [userId, ...invitedUserIds]
 
-    // Fetch all public keys in parallel to avoid sequential network requests
     const publicKeyPromises = allUserIds.map((id) => this.getPublicKey(id))
     const publicKeys = await Promise.all(publicKeyPromises)
 
@@ -856,7 +882,13 @@ export class ChatsApi
 
   private async getPublicKey(userId: string): Promise<Uint8Array> {
     if (!this.publicKeyCache[userId]) {
-      this.publicKeyCache[userId] = this.fetchPublicKey(userId)
+      const promise = this.fetchPublicKey(userId)
+      this.publicKeyCache[userId] = promise
+      promise.catch(() => {
+        if (this.publicKeyCache[userId] === promise) {
+          delete this.publicKeyCache[userId]
+        }
+      })
     }
     const cachedPromise = this.publicKeyCache[userId]
     if (!cachedPromise) {
@@ -899,7 +931,6 @@ export class ChatsApi
         this.eventEmitter.emit('message', {
           chatId: blast.pending_chat_id,
           message: {
-            // the order of blast_id + pending_chat_id needs to match Misc.BlastMessageID in comms
             message_id: blast.blast_id + blast.pending_chat_id,
             message: blast.plaintext,
             sender_user_id: encodedSenderId,
@@ -1021,7 +1052,12 @@ export class ChatsApi
           })
         }
       }
-      handleAsync()
+      handleAsync().catch((e) => {
+        this.logger.error(
+          '[audius-sdk]: Error: Failed to handle websocket event',
+          e
+        )
+      })
     })
     ws.addEventListener('open', () => {
       this.eventEmitter.emit('open')

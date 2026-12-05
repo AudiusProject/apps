@@ -4,6 +4,7 @@ import type { DrawerContentComponentProps } from '@react-navigation/drawer'
 import { createDrawerNavigator } from '@react-navigation/drawer'
 import { useNavigation } from '@react-navigation/native'
 import { Platform, View, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { IconAudiusLogoHorizontal } from '@audius/harmony-native'
 import { AudioPlayer } from 'app/components/audio/AudioPlayer'
@@ -16,6 +17,8 @@ import { AppDrawerContextProvider } from './AppDrawerContext'
 import { LeftNavDrawer } from './left-nav-drawer'
 
 const DRAWER_SWIPE_EDGE_WIDTH = 40
+const ISLAND_LOGO_TOP = 14
+const ISLAND_LOGO_HEIGHT = 25
 
 const Drawer = createDrawerNavigator()
 
@@ -26,9 +29,6 @@ type AppTabScreenProps = {
   setIsAtStackRoot: (isAtStackRoot: boolean) => void
 }
 
-/**
- * The app stack after signing up or signing in
- */
 const AppStack = memo(function AppStack(props: AppTabScreenProps) {
   const {
     navigation: drawerHelpers,
@@ -56,6 +56,9 @@ export const AppDrawerScreen = memo(() => {
   const [gesturesDisabled, setGesturesDisabled] = useState(false)
   const [isAtStackRoot, setIsAtStackRootState] = useState(true)
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
+  const insets = useSafeAreaInsets()
+  const showIslandLogo =
+    Platform.OS === 'ios' && insets.top >= ISLAND_LOGO_TOP + ISLAND_LOGO_HEIGHT
   const drawerHelpersRef = useRef<
     DrawerContentComponentProps['navigation'] | null
   >(null)
@@ -64,12 +67,6 @@ export const AppDrawerScreen = memo(() => {
     setIsAtStackRootState((prev) => (prev === next ? prev : next))
   }, [])
 
-  // Drawer swipe-to-open is enabled only when at the tab stack's root, so
-  // the right-swipe gesture inside a nested stack falls through to the native
-  // stack's fullScreenSwipe back behavior. The navigator's pan (fixed 5pt
-  // thresholds) is limited to the left edge so it can't take vertical scrolls;
-  // mid-screen opening uses `useOpenDrawerGesture`. swipeEdgeWidth only applies
-  // while closed, so swipe-to-close stays full-width.
   const drawerScreenOptions = useMemo(
     () => ({
       headerShown: false,
@@ -82,7 +79,6 @@ export const AppDrawerScreen = memo(() => {
     [isAtStackRoot, gesturesDisabled, isNowPlayingDrawerOpen]
   )
 
-  // Close the left nav drawer if it's open when the now-playing drawer opens
   useEffect(() => {
     if (isNowPlayingDrawerOpen && drawerHelpersRef.current) {
       drawerHelpersRef.current.closeDrawer()
@@ -103,7 +99,6 @@ export const AppDrawerScreen = memo(() => {
         screenOptions={drawerScreenOptions}
         defaultStatus='closed'
         drawerContent={(props) => {
-          // Store drawer helpers in ref so we can close the drawer when needed
           drawerHelpersRef.current = props.navigation
           return <LeftNavDrawer {...gestureProps} {...props} />
         }}
@@ -120,9 +115,13 @@ export const AppDrawerScreen = memo(() => {
         push/pop transitions instead of fading with the leaving screen.
         pointerEvents=none lets touches pass through to the navigator below.
       */}
-      {Platform.OS === 'ios' ? (
+      {showIslandLogo ? (
         <View pointerEvents='none' style={styles.dynamicIslandLogo}>
-          <IconAudiusLogoHorizontal height={25} width={120} color='subdued' />
+          <IconAudiusLogoHorizontal
+            height={ISLAND_LOGO_HEIGHT}
+            width={120}
+            color='subdued'
+          />
         </View>
       ) : null}
     </>
@@ -132,7 +131,7 @@ export const AppDrawerScreen = memo(() => {
 const styles = StyleSheet.create({
   dynamicIslandLogo: {
     position: 'absolute',
-    top: 14,
+    top: ISLAND_LOGO_TOP,
     left: 0,
     right: 0,
     alignItems: 'center',

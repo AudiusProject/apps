@@ -9,6 +9,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Button, IconCompose, IconMessage } from '@audius/harmony-native'
 import { Text, Screen, ScreenContent, HeaderShadow } from 'app/components/core'
 import { ScreenPrimaryContent } from 'app/components/core/Screen/ScreenPrimaryContent'
+import { withManagedAccountRestriction } from 'app/components/manager-mode/ManagedAccountUnavailableScreen'
 import { useNavigation } from 'app/hooks/useNavigation'
 import type { AppTabScreenParamList } from 'app/screens/app-screen'
 import { makeStyles } from 'app/styles'
@@ -30,17 +31,9 @@ const {
 const { fetchMoreMessages, fetchLatestChats, fetchMoreChats } = chatActions
 
 const CHATS_MESSAGES_PREFETCH_LIMIT = 10
-/**
- * Chats are paginated by recency across all categories, so a tab can be
- * empty while older pages still hold chats that belong in it. Keep fetching
- * until the tab has at least this many rows or there is nothing left.
- */
 const MIN_VISIBLE_CHATS_PER_TAB = 10
-// Stop backfilling after this many pages per tab visit, so a mostly empty tab
-// doesn't page through the whole chat history.
 const MAX_BACKFILL_PAGES = 5
-// Precalculated height for perf optimization
-const CHAT_ITEM_HEIGHT = 88 // Calculated height: pv='l' (32px) + ProfilePicture unit12 (48px) + text/margins (~8px)
+const MVCP_DISABLED = { disabled: true }
 
 const messages = {
   title: 'Messages',
@@ -137,7 +130,7 @@ const TabEmpty = ({ tab }: { tab: InboxTab }) => {
   )
 }
 
-export const ChatListScreen = () => {
+const ChatListScreenContent = () => {
   const styles = useStyles()
   const palette = useThemePalette()
   const dispatch = useDispatch()
@@ -154,8 +147,6 @@ export const ChatListScreen = () => {
   const hasMore = useSelector(getHasMoreChats)
   const hasAnyChats = chats.length > 0
 
-  // If this is the first fetch, we want to show the fade-out loading skeleton
-  // On subsequent loads, we want to show a skeleton in each incoming chat row.
   const isLoadingFirstTime =
     chats.length === 0 && (chatsStatus ?? Status.LOADING) === Status.LOADING
   const navigateToChatUserList = () => navigation.navigate('ChatUserList')
@@ -174,7 +165,6 @@ export const ChatListScreen = () => {
     dispatch(fetchLatestChats())
   }, [dispatch])
 
-  // Backfill the current tab from older pages when it is nearly empty
   const [backfillPages, setBackfillPages] = useState(0)
   useEffect(() => {
     setBackfillPages(0)
@@ -191,7 +181,6 @@ export const ChatListScreen = () => {
     }
   }, [chatsStatus, needsBackfill, dispatch])
 
-  // Prefetch messages for initial loaded chats
   useEffect(() => {
     if (
       chats.length > 0 &&
@@ -253,7 +242,6 @@ export const ChatListScreen = () => {
                     hasMore &&
                     chatsStatus !== Status.ERROR &&
                     !isBackfillExhausted ? (
-                      // Still backfilling this tab from older pages
                       <>
                         <ChatListItemSkeleton index={0} shouldFade />
                         <ChatListItemSkeleton index={1} shouldFade />
@@ -266,7 +254,7 @@ export const ChatListScreen = () => {
                   }
                   onEndReached={handleLoadMore}
                   onEndReachedThreshold={0.7}
-                  estimatedItemSize={CHAT_ITEM_HEIGHT}
+                  maintainVisibleContentPosition={MVCP_DISABLED}
                 />
               </View>
             )}
@@ -276,3 +264,7 @@ export const ChatListScreen = () => {
     </Screen>
   )
 }
+
+export const ChatListScreen = withManagedAccountRestriction(
+  ChatListScreenContent
+)

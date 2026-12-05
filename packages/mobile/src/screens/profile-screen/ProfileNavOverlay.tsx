@@ -14,16 +14,17 @@ import { useDispatch } from 'react-redux'
 
 import {
   Flex,
-  IconButton,
   IconCaretLeft,
   IconKebabHorizontal,
   IconShare
 } from '@audius/harmony-native'
+import { GlassIconButton } from 'app/components/core/Screen/GlassIconButton'
 import { UserLink } from 'app/components/user-link'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { makeStyles } from 'app/styles'
 import { isDarkTheme, useThemeColors, useThemeVariant } from 'app/utils/theme'
 
+import { COVER_PHOTO_CONTENT_HEIGHT } from './ProfileCoverPhoto'
 import { useProfileScrollY } from './ProfileScrollContext'
 
 const { requestOpen: requestOpenShareModal } = shareModalUIActions
@@ -31,13 +32,22 @@ const { setVisibility } = modalsActions
 
 const AnimatedBlurView = Animated.createAnimatedComponent(BlurView)
 
-// Height of the nav controls row. Exported so ProfileTabNavigator can reserve
-// the matching amount of space via minHeaderHeight.
+const messages = {
+  back: 'Back',
+  share: 'Share profile',
+  actions: 'Profile actions'
+}
+
 export const PROFILE_NAV_CONTROLS_HEIGHT = 56
 
-// Scroll distance (in px) over which the blur background fades in and the
-// button icons transition from white to the neutral theme color.
-export const PROFILE_NAV_SCROLL_FADE_PX = 60
+const BLUR_FADE_PX = 60
+
+export const PROFILE_NAV_SCROLL_FADE_PX = COVER_PHOTO_CONTENT_HEIGHT
+
+const CONTENT_FADE_RANGE = [
+  COVER_PHOTO_CONTENT_HEIGHT - PROFILE_NAV_CONTROLS_HEIGHT / 2,
+  COVER_PHOTO_CONTENT_HEIGHT
+]
 
 const useStyles = makeStyles(({ spacing }) => ({
   root: {
@@ -59,20 +69,11 @@ const useStyles = makeStyles(({ spacing }) => ({
   },
   title: {
     ...StyleSheet.absoluteFillObject,
-    // Leave space for the icon buttons on either side of the row so the
-    // title doesn't visually collide with them when it fades in.
     paddingHorizontal: spacing(14),
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: spacing(1)
-  },
-  iconStack: {
-    // Wrapper so the two stacked IconButton layers occupy the same space.
-    position: 'relative'
-  },
-  iconLayer: {
-    ...StyleSheet.absoluteFillObject
   }
 }))
 
@@ -96,38 +97,16 @@ export const ProfileNavOverlay = () => {
 
   const blurBackgroundStyle = useAnimatedStyle(() => ({
     opacity: scrollY
-      ? interpolate(scrollY.value, [0, PROFILE_NAV_SCROLL_FADE_PX], [0, 1], {
+      ? interpolate(scrollY.value, [0, BLUR_FADE_PX], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp'
         })
       : 0
   }))
 
-  // White icons fade out as the user scrolls past the cover photo.
-  const whiteIconsStyle = useAnimatedStyle(() => ({
-    opacity: scrollY
-      ? interpolate(scrollY.value, [0, PROFILE_NAV_SCROLL_FADE_PX], [1, 0], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp'
-        })
-      : 1
-  }))
-
-  // Neutral icons fade in as the user scrolls past the cover photo.
-  const neutralIconsStyle = useAnimatedStyle(() => ({
-    opacity: scrollY
-      ? interpolate(scrollY.value, [0, PROFILE_NAV_SCROLL_FADE_PX], [0, 1], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp'
-        })
-      : 0
-  }))
-
-  // Title fades in alongside the blur background so it only appears once
-  // the cover photo has scrolled away.
   const titleStyle = useAnimatedStyle(() => ({
     opacity: scrollY
-      ? interpolate(scrollY.value, [0, PROFILE_NAV_SCROLL_FADE_PX], [0, 1], {
+      ? interpolate(scrollY.value, CONTENT_FADE_RANGE, [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp'
         })
@@ -161,7 +140,7 @@ export const ProfileNavOverlay = () => {
   if (!user_id) return null
 
   const actionsIcon = isOwner ? IconShare : IconKebabHorizontal
-  const actionsLabel = isOwner ? 'Share profile' : 'Profile actions'
+  const actionsLabel = isOwner ? messages.share : messages.actions
 
   return (
     <View
@@ -193,50 +172,16 @@ export const ProfileNavOverlay = () => {
         <Animated.View pointerEvents='none' style={[styles.title, titleStyle]}>
           <UserLink userId={user_id} textVariant='title' size='m' disabled />
         </Animated.View>
-        <View style={styles.iconStack}>
-          <Animated.View style={whiteIconsStyle}>
-            <IconButton
-              icon={IconCaretLeft}
-              color='staticWhite'
-              shadow='emphasis'
-              onPress={handleBack}
-              aria-label='Back'
-            />
-          </Animated.View>
-          <Animated.View
-            pointerEvents='none'
-            style={[styles.iconLayer, neutralIconsStyle]}
-          >
-            <IconButton
-              icon={IconCaretLeft}
-              color='default'
-              onPress={handleBack}
-              aria-label='Back'
-            />
-          </Animated.View>
-        </View>
-        <View style={styles.iconStack}>
-          <Animated.View style={whiteIconsStyle}>
-            <IconButton
-              icon={actionsIcon}
-              color='staticWhite'
-              shadow='emphasis'
-              onPress={handlePressActions}
-              aria-label={actionsLabel}
-            />
-          </Animated.View>
-          <Animated.View
-            pointerEvents='none'
-            style={[styles.iconLayer, neutralIconsStyle]}
-          >
-            <IconButton
-              icon={actionsIcon}
-              color='default'
-              onPress={handlePressActions}
-              aria-label={actionsLabel}
-            />
-          </Animated.View>
-        </View>
+        <GlassIconButton
+          icon={IconCaretLeft}
+          onPress={handleBack}
+          accessibilityLabel={messages.back}
+        />
+        <GlassIconButton
+          icon={actionsIcon}
+          onPress={handlePressActions}
+          accessibilityLabel={actionsLabel}
+        />
       </Flex>
     </View>
   )

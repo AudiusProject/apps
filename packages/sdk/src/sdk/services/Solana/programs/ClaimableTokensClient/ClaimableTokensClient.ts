@@ -137,22 +137,18 @@ export class ClaimableTokensClient {
     const feePayer = feePayerOverride ?? (await this.client.getFeePayer())
     const userBank = await this.deriveUserBank(args)
 
-    // If already fetching/creating this user bank, wait for the existing promise.
-    // Then assume the user bank has been created and return with didExist=true.
-    // Don't attempt to catch and retry or concurrency will again be introduced.
     if (this._pendingUserBankCreationPromises[userBank.toBase58()]) {
       await this._pendingUserBankCreationPromises[userBank.toBase58()]
       return { userBank, didExist: true }
     }
 
-    // Create a new lock on the fetch/creation process for this user bank
     this._pendingUserBankCreationPromises[userBank.toBase58()] = (async () => {
-      const userBankAccount =
-        await this.client.connection.getAccountInfo(userBank)
+      const connection = await this.client.getConnection()
+      const userBankAccount = await connection.getAccountInfo(userBank)
       if (!userBankAccount) {
         this.logger.debug(`User bank ${userBank} does not exist. Creating...`)
         const { blockhash, lastValidBlockHeight } =
-          await this.client.connection.getLatestBlockhash()
+          await connection.getLatestBlockhash()
         const instructions = await this.createUserBankInstructions({
           ethWallet,
           mint,
@@ -166,7 +162,7 @@ export class ClaimableTokensClient {
           recentBlockhash: blockhash
         })
         const signature = await this.sendTransaction(transaction)
-        await this.client.connection.confirmTransaction(
+        await connection.confirmTransaction(
           { blockhash, lastValidBlockHeight, signature },
           'finalized'
         )
@@ -176,12 +172,8 @@ export class ClaimableTokensClient {
       return { userBank, didExist: true }
     })()
     try {
-      // Wait for the promise and return the result.
-      // Note that the lock is not removed on success. Keep it as an in-memory
-      // cache that the user bank exists. Reduces RPC calls to check existence.
       return await this._pendingUserBankCreationPromises[userBank.toBase58()]!
     } catch (e) {
-      // Remove lock on error so that the next attempt retries creation.
       delete this._pendingUserBankCreationPromises[userBank.toBase58()]
       throw e
     }
@@ -214,13 +206,13 @@ export class ClaimableTokensClient {
     const feePayer = feePayerOverride ?? (await this.client.getFeePayer())
     const userBank = await this.deriveUserBank({ ethWallet, mint: args.mint })
 
-    const userBankAccount =
-      await this.client.connection.getAccountInfo(userBank)
+    const connection = await this.client.getConnection()
+    const userBankAccount = await connection.getAccountInfo(userBank)
     if (!userBankAccount) {
       this.logger.debug(
         `User bank ${userBank} does not exist. Returning create instructions.`
       )
-      const { blockhash } = await this.client.connection.getLatestBlockhash()
+      const { blockhash } = await connection.getLatestBlockhash()
       const instructions = await this.createUserBankInstructions({
         ethWallet,
         mint,
@@ -389,7 +381,8 @@ export class ClaimableTokensClient {
         authority: this.deriveAuthority(mint),
         programId: this.programId
       })
-      const nonceAccount = await this.client.connection.getAccountInfo(nonceKey)
+      const connection = await this.client.getConnection()
+      const nonceAccount = await connection.getAccountInfo(nonceKey)
       const encodedNonceData = nonceAccount?.data
       if (encodedNonceData) {
         const nonceData =
@@ -434,7 +427,8 @@ export class ClaimableTokensClient {
       authority: this.deriveAuthority(mint),
       programId: this.programId
     })
-    const nonceAccount = await this.client.connection.getAccountInfo(nonceKey)
+    const connection = await this.client.getConnection()
+    const nonceAccount = await connection.getAccountInfo(nonceKey)
     const encodedNonceData = nonceAccount?.data
     if (encodedNonceData) {
       const nonceData =
@@ -512,7 +506,6 @@ export class ClaimableTokensClient {
           if (nestedError instanceof ClaimableTokensError) {
             throw nestedError
           } else {
-            // If failed to provide user friendly error, surface original error
             this.logger.warn(
               'Failed to parse ClaimableTokensError error',
               nestedError

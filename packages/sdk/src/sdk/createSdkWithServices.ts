@@ -1,6 +1,5 @@
 import { createPublicClient, createWalletClient, http, type Hex } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
-import { mainnet } from 'viem/chains'
 
 import { ResolveApi } from './api/ResolveApi'
 import { AlbumsApi } from './api/albums/AlbumsApi'
@@ -37,10 +36,6 @@ import {
 } from './middleware'
 import { OAuth } from './oauth'
 import { TokenStoreLocalStorage } from './oauth/TokenStoreLocalStorage'
-import {
-  PaymentRouterClient,
-  getDefaultPaymentRouterClientConfig
-} from './services'
 import { AntiAbuseOracle } from './services/AntiAbuseOracle/AntiAbuseOracle'
 import { getDefaultAntiAbuseOracleSelectorConfig } from './services/AntiAbuseOracleSelector'
 import { AntiAbuseOracleSelector } from './services/AntiAbuseOracleSelector/AntiAbuseOracleSelector'
@@ -50,22 +45,15 @@ import {
   EntityManagerClient,
   getDefaultEntityManagerConfig
 } from './services/EntityManager'
-import {
-  EthereumService,
-  getDefaultEthereumServiceConfig
-} from './services/Ethereum'
+import { LazyEthereumService } from './services/Ethereum/LazyEthereumService'
+import { getDefaultEthereumServiceConfig } from './services/Ethereum/getDefaultConfig'
 import { Logger } from './services/Logger'
 import { SolanaRelay } from './services/Solana/SolanaRelay'
 import { SolanaRelayWalletAdapter } from './services/Solana/SolanaRelayWalletAdapter'
-import {
-  getDefaultClaimableTokensConfig,
-  ClaimableTokensClient
-} from './services/Solana/programs/ClaimableTokensClient'
-import {
-  RewardManagerClient,
-  getDefaultRewardManagerClentConfig
-} from './services/Solana/programs/RewardManagerClient'
-import { SolanaClient } from './services/Solana/programs/SolanaClient'
+import { LazyClaimableTokensClient } from './services/Solana/programs/ClaimableTokensClient/LazyClaimableTokensClient'
+import { LazySolanaClient } from './services/Solana/programs/LazySolanaClient'
+import { LazyPaymentRouterClient } from './services/Solana/programs/PaymentRouterClient/LazyPaymentRouterClient'
+import { LazyRewardManagerClient } from './services/Solana/programs/RewardManagerClient/LazyRewardManagerClient'
 import { getDefaultSolanaClientConfig } from './services/Solana/programs/getDefaultConfig'
 import { Storage, getDefaultStorageServiceConfig } from './services/Storage'
 import {
@@ -75,6 +63,7 @@ import {
 import { SolanaWallet } from './solanaWallet'
 import { SdkConfig, SdkConfigSchema, ServicesContainer } from './types'
 import fetch from './utils/fetch'
+import { mainnet } from './utils/mainnet'
 
 const ensureHex = (str: string): Hex =>
   str.startsWith('0x') ? (str as Hex) : `0x${str}`
@@ -98,12 +87,10 @@ export const createSdkWithServices = (config: SdkConfig) => {
   const apiSecret = 'apiSecret' in config ? config.apiSecret : undefined
   const bearerToken = 'bearerToken' in config ? config.bearerToken : undefined
 
-  // Default apiKey to derived key from apiSecret if not provided
   if (apiSecret && !apiKey) {
     apiKey = privateKeyToAccount(ensureHex(apiSecret)).address
   }
 
-  // Initialize services
   const services = initializeServices({
     config,
     apiKey,
@@ -111,14 +98,12 @@ export const createSdkWithServices = (config: SdkConfig) => {
     bearerToken
   })
 
-  // Warn if using private key in the browser
   if (apiSecret && isBrowser) {
     services.logger.warn(
       "apiSecret should only be provided server side so that it isn't exposed"
     )
   }
 
-  // Warn if provided apiKey doesn't match apiSecret if both are provided
   if (apiSecret && apiKey) {
     const derivedKey = privateKeyToAccount(ensureHex(apiSecret)).address
     if (derivedKey.toLowerCase() !== ensureHex(apiKey.toLowerCase())) {
@@ -128,14 +113,12 @@ export const createSdkWithServices = (config: SdkConfig) => {
     }
   }
 
-  // Warn if only appName is provided
   if (!apiKey) {
     services.logger.warn(
       'No apiKey provided, some endpoints may have lower rate limits or require additional authentication'
     )
   }
 
-  // Initialize APIs (also creates tokenStore and oauth)
   const apis = initializeApis({
     config,
     apiKey,
@@ -171,7 +154,6 @@ const initializeServices = ({
   const audiusWalletClient =
     config.services?.audiusWalletClient ??
     createAppWalletClient({
-      // Allow undefined apiKey for now, use dummy wallet
       apiKey: apiKey ?? '0x0000000000000000000000000000000000000000',
       apiSecret
     })
@@ -224,7 +206,6 @@ const initializeServices = ({
     })
   ]
 
-  /* Solana Programs */
   const solanaRelay = config.services?.solanaRelay
     ? config.services.solanaRelay.withMiddleware(
         addRequestSignatureMiddleware({
@@ -268,35 +249,32 @@ const initializeServices = ({
 
   const solanaClient =
     config.services?.solanaClient ??
-    new SolanaClient({
+    (new LazySolanaClient({
       ...getDefaultSolanaClientConfig(servicesConfig),
       solanaWalletAdapter,
       logger
-    })
+    }) as unknown as ServicesContainer['solanaClient'])
 
   const claimableTokensClient =
     config.services?.claimableTokensClient ??
-    new ClaimableTokensClient({
-      ...getDefaultClaimableTokensConfig(servicesConfig),
-      solanaClient,
-      audiusWalletClient,
-      logger
-    })
+    (new LazyClaimableTokensClient(
+      { solanaClient, audiusWalletClient, logger },
+      servicesConfig
+    ) as unknown as ServicesContainer['claimableTokensClient'])
 
   const rewardManagerClient =
     config.services?.rewardManagerClient ??
-    new RewardManagerClient({
-      ...getDefaultRewardManagerClentConfig(servicesConfig),
-      solanaClient,
-      logger
-    })
+    (new LazyRewardManagerClient(
+      { solanaClient, logger },
+      servicesConfig
+    ) as unknown as ServicesContainer['rewardManagerClient'])
 
   const paymentRouterClient =
     config.services?.paymentRouterClient ??
-    new PaymentRouterClient({
-      ...getDefaultPaymentRouterClientConfig(servicesConfig),
-      solanaClient
-    })
+    (new LazyPaymentRouterClient(
+      { solanaClient },
+      servicesConfig
+    ) as unknown as ServicesContainer['paymentRouterClient'])
 
   const ethPublicClient =
     config.services?.ethPublicClient ??
@@ -314,12 +292,12 @@ const initializeServices = ({
 
   const ethereum =
     config.services?.ethereum ??
-    new EthereumService({
+    (new LazyEthereumService({
       ...getDefaultEthereumServiceConfig(servicesConfig),
       publicClient: ethPublicClient,
       walletClient: ethWalletClient,
       audiusWalletClient
-    })
+    }) as unknown as ServicesContainer['ethereum'])
 
   const services: ServicesContainer = {
     storageNodeSelector,
@@ -383,10 +361,8 @@ const initializeApis = ({
     addSolanaWalletSignatureMiddleware({ solanaWallet })
   ]
 
-  // Token store for PKCE flow — provides dynamic accessToken to Configuration
   const tokenStore = services.tokenStore ?? new TokenStoreLocalStorage()
 
-  // Auto-refresh middleware — intercepts 401s and retries with a fresh token.
   const oauth = new OAuth({
     apiKey,
     tokenStore,
@@ -411,20 +387,15 @@ const initializeApis = ({
     middleware,
     basePath,
     accessToken: (name, _scopes) => {
-      // 'OAuth2' comes from the name in the securitySchemes in the OpenAPI spec
       if (name === 'OAuth2') {
-        // For OAuth2, we need to return the token with the 'Bearer ' prefix ourselves
-        // See: https://github.com/OpenAPITools/openapi-generator/issues/12514#issuecomment-1166293860
         return tokenStore
           .getAccessToken()
           .then((t) => (t ? `Bearer ${t}` : undefined))
       }
       // 'BearerAuth' comes from the name in the securitySchemes in the OpenAPI spec
       else if (name === 'BearerAuth') {
-        // The template adds the 'Bearer ' prefix, so we don't need to add it here
         return bearerToken
       }
-      // Default to bearerToken for any other auth schemes that require a token, for backward compatibility with older SDK versions
       return bearerToken
     }
   })

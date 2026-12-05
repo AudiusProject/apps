@@ -4,7 +4,7 @@ import { Track } from '~/models'
 import { ID } from '~/models/Identifiers'
 import { getContext } from '~/store/effects'
 import { getSDK } from '~/store/sdkUtils'
-import { removeNullable, Uid } from '~/utils'
+import { removeNullable } from '~/utils'
 
 import { TQTrack } from '../models'
 import { QUERY_KEYS } from '../queryKeys'
@@ -46,10 +46,8 @@ export function* queryTracks(
 ): Generator<any, Track[], any> {
   if (!ids.length) return [] as Track[]
 
-  // Query each track in parallel using queryTrack
   const tracks = yield* all(ids.map((id) => call(queryTrack, id, queryOptions)))
 
-  // Filter out null and undefined results and return as Track[]
   return tracks.filter(removeNullable)
 }
 
@@ -69,27 +67,18 @@ export function* queryAllTracks() {
   )
 }
 
-export function* queryTrackByUid(uid: string | null | undefined) {
-  if (!uid) return null
-  const trackId = Number(Uid.fromString(uid).id)
-  return yield* queryTrack(trackId)
-}
-
 export function* queryCollectionTracks(
   collectionId: ID | null | undefined,
   queryOptions?: QueryOptions
 ): Generator<any, Track[], any> {
   if (!collectionId) return [] as Track[]
 
-  // Get collection data
   const collection = yield* call(queryCollection, collectionId, queryOptions)
   if (!collection) return [] as Track[]
 
-  // Extract track IDs from collection
   const trackIds = collection.playlist_contents.track_ids.map(
     ({ track }: { track: ID }) => track
   )
 
-  // Query all tracks in parallel
   return yield* call(queryTracks, trackIds, queryOptions)
 }

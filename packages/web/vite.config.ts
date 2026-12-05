@@ -1,9 +1,10 @@
 /// <reference types="vitest" />
 
+import fs from 'fs'
 import path from 'path'
 
 import { NodeGlobalsPolyfillPlugin } from '@esbuild-plugins/node-globals-polyfill'
-import react from '@vitejs/plugin-react-swc'
+import react from '@vitejs/plugin-react'
 import fixReactVirtualized from 'esbuild-plugin-react-virtualized'
 import { visualizer } from 'rollup-plugin-visualizer'
 import vike from 'vike/plugin'
@@ -13,32 +14,125 @@ import {
   defaultServerConditions,
   loadEnv
 } from 'vite'
+import type { Plugin } from 'vite'
 import glslify from 'vite-plugin-glslify'
 import svgr from 'vite-plugin-svgr'
 
+const canonicalNoblePackages: Record<string, string> = {
+  '@noble/curves': path.resolve(
+    __dirname,
+    '../../node_modules/viem/node_modules/@noble/curves'
+  ),
+  '@noble/ciphers': path.resolve(
+    __dirname,
+    '../common/node_modules/@noble/ciphers'
+  )
+}
+
+const packageVersions = new Map<string, number[] | null>()
+const getVersion = (packageDir: string) => {
+  if (!packageVersions.has(packageDir)) {
+    let version: number[] | null = null
+    try {
+      version = JSON.parse(
+        fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8')
+      )
+        .version.split('.')
+        .map(Number)
+    } catch {}
+    packageVersions.set(packageDir, version)
+  }
+  return packageVersions.get(packageDir)
+}
+
+const isSameMajorAndNotNewer = (a: number[], b: number[]) => {
+  if (a[0] !== b[0]) return false
+  for (let i = 1; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] < b[i]
+  }
+  return true
+}
+
+const nobleDedupe = (): Plugin => ({
+  name: 'noble-dedupe',
+  enforce: 'pre',
+  async resolveId(source, importer, options) {
+    const name = source.match(/^@noble\/[^/]+/)?.[0]
+    if (!name || !(name in canonicalNoblePackages)) return null
+    const resolved = await this.resolve(source, importer, {
+      ...options,
+      skipSelf: true
+    })
+    const match = resolved?.id.match(
+      /^(.*\/node_modules\/@noble\/[^/]+)(\/.*)$/
+    )
+    if (!resolved || !match) return resolved
+    const [, packageDir, rest] = match
+    const canonicalDir = canonicalNoblePackages[name]
+    if (packageDir === canonicalDir) return resolved
+    const version = getVersion(packageDir)
+    const canonicalVersion = getVersion(canonicalDir)
+    if (
+      !version ||
+      !canonicalVersion ||
+      !isSameMajorAndNotNewer(version, canonicalVersion)
+    ) {
+      return resolved
+    }
+    const id = canonicalDir + rest
+    return fs.existsSync(id) ? { ...resolved, id } : resolved
+  }
+})
+
+const stripHarmonyFonts = (): Plugin => ({
+  name: 'strip-harmony-fonts',
+  enforce: 'pre',
+  transform(code, id) {
+    const file = id.split('?')[0]
+    if (file.endsWith('/harmony/src/foundations/typography/avenir.css')) {
+      return { code: '', map: null }
+    }
+    if (file.endsWith('/harmony/dist/harmony.css')) {
+      return {
+        code: code.replace(
+          /@font-face\s*\{[^}]*Avenir Next LT Pro[^}]*\}/g,
+          ''
+        ),
+        map: null
+      }
+    }
+    return null
+  }
+})
+
 const SOURCEMAP_URL = 'https://s3.us-west-1.amazonaws.com/sourcemaps.audius.co/'
 
+const svgoConfig = {
+  multipass: true,
+  plugins: [
+    {
+      name: 'preset-default',
+      params: {
+        overrides: {
+          removeViewBox: false,
+          convertColors: false,
+          removeUnknownsAndDefaults: false,
+          cleanupIds: { minify: false, remove: false },
+          removeUselessDefs: false,
+          removeTitle: false,
+          inlineStyles: { onlyMatchedOnce: false },
+          convertPathData: { convertToQ: false, makeArcs: false },
+          convertTransform: false
+        }
+      }
+    }
+  ]
+}
+
 export default defineConfig(async ({ mode }) => {
-  // Despite loading env here, the result is the same as a filtered process.env
-  // rather than dynamically loading the correct env file by mode.
-  // Since the build/start scripts use turbo, and other packages don't use vite,
-  // --mode isn't an allowed parameter. Instead, each script sets the
-  // environment manually using env-cmd.
-  // The only exception is test (vitest), which does not set the env manually,
-  // and uses the "test" mode to load .env.test which sets VITE_ENVIRONMENT to
-  // "development". Even in that case, process.env gets explicitly set
-  // anyway because that's what the application code looks at.
-  // Despite loading .env.production (which notably doesn't exist anyway),
-  // loadEnv prioritizes process.env anyway so we're not at risk of overrides.
   const env = loadEnv(mode, path.join(process.cwd(), 'env'), 'VITE_')
-  // Explicitly set VITE_ENVIRONMENT to "development" when in test mode.
-  // Better than defaulting to using env.VITE_ENVIRONMENT, which would lead to
-  // accidentally using "production"!
   process.env.VITE_ENVIRONMENT =
     mode === 'test' ? 'development' : process.env.VITE_ENVIRONMENT
-  // Dynamically import the app environment so that process.env.VITE_ENVIRONMENT
-  // is already set before evaluating the switch/case. The app env is used for
-  // transforming the index.html file.
   const { env: APP_ENV } = await import('./src/services/env')
   const port = parseInt(env.VITE_PORT ?? '3000')
   const analyze = env.VITE_BUNDLE_ANALYZE === 'true'
@@ -58,13 +152,26 @@ export default defineConfig(async ({ mode }) => {
       rollupOptions: {
         output: {
           sourcemapBaseUrl:
-            env.VITE_ENV === 'production' ? SOURCEMAP_URL : undefined
+            env.VITE_ENV === 'production' ? SOURCEMAP_URL : undefined,
+          manualChunks: ssr
+            ? undefined
+            : {
+                vendor: [
+                  'react',
+                  'react/jsx-runtime',
+                  'react-dom',
+                  'react-dom/client',
+                  'react-router',
+                  'redux',
+                  'react-redux',
+                  'redux-saga',
+                  '@tanstack/query-core'
+                ]
+              }
         }
       }
     },
     define: {
-      // Using `process.env` to support mobile,
-      // This can be removed once the common migration is complete
       'process.env': env
     },
     optimizeDeps: {
@@ -91,14 +198,16 @@ export default defineConfig(async ({ mode }) => {
     plugins: [
       glslify(),
       svgr({
+        svgrOptions: {
+          plugins: ['@svgr/plugin-svgo', '@svgr/plugin-jsx'],
+          svgoConfig
+        },
         include: '**/*.svg',
         exclude: [
           'src/assets/img/wallet-link.svg',
           'src/assets/img/phantom-icon-purple.svg'
         ]
       }),
-      // Import workerscript as raw string
-      // Could use ?raw suffix but it breaks on mobile
       {
         name: 'workerscript',
         transform(code, id) {
@@ -111,9 +220,27 @@ export default defineConfig(async ({ mode }) => {
           }
         }
       },
+      nobleDedupe(),
+      stripHarmonyFonts(),
+      {
+        name: 'bip39-english-only',
+        enforce: 'pre',
+        resolveId(source, importer) {
+          if (
+            importer?.includes('/bip39/') &&
+            /^\.\/wordlists\/(?!english\.json$)\w+\.json$/.test(source)
+          ) {
+            return '\0bip39-empty-wordlist'
+          }
+        },
+        load(id) {
+          if (id === '\0bip39-empty-wordlist') {
+            return 'export default []'
+          }
+        }
+      },
       {
         transformIndexHtml(html) {
-          // Replace HTML env vars with values from the system env
           return html.replace(/%(\S+?)%/g, (text: string, key) => {
             if (key in APP_ENV) {
               const value = APP_ENV[key as keyof typeof APP_ENV]
@@ -148,15 +275,7 @@ export default defineConfig(async ({ mode }) => {
       conditions: [...defaultClientConditions],
       dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
       alias: {
-        // Force chart.js v4 from this package's node_modules. The root
-        // workspace also resolves chart.js v2 (protocol-dashboard), and
-        // chartjs-adapter-dayjs-4 hoists to root, so its `chart.js` import
-        // would otherwise pick up v2 and silently break the date adapter.
-        'chart.js': path.resolve(
-          __dirname,
-          'node_modules/chart.js'
-        ),
-        // Ensure single React instance to prevent ReactCurrentDispatcher errors
+        'chart.js': path.resolve(__dirname, 'node_modules/chart.js'),
         ...(!ssr
           ? {
               react: path.resolve(__dirname, '../../node_modules/react'),
@@ -183,7 +302,6 @@ export default defineConfig(async ({ mode }) => {
                 '../../node_modules/@emotion/css'
               )
             }),
-        // Can't use vite-tsconfig-paths because of vike
         app: '/src/app',
         assets: '/src/assets',
         common: '/src/common',
@@ -208,21 +326,20 @@ export default defineConfig(async ({ mode }) => {
         path: require.resolve('path-browserify'),
         url: require.resolve('url'),
         zlib: require.resolve('browserify-zlib'),
-        crypto: require.resolve('crypto-browserify'),
+        crypto: ssr
+          ? require.resolve('crypto-browserify')
+          : path.resolve(__dirname, 'src/crypto-shim.ts'),
         http: require.resolve('stream-http'),
         https: require.resolve('https-browserify'),
         stream: require.resolve('stream-browserify'),
-        // Resolve to lodash-es to support tree-shaking
         lodash: 'lodash-es'
       }
     },
     ssr: {
       external: ['react', 'react-dom', 'react-dom/server'],
       resolve: {
-        // Affects *non-externalized* deps in the SSR pipeline
         conditions: [...defaultServerConditions],
 
-        // Affects *externalized* imports resolution (important since you're externalizing react-dom)
         externalConditions: [...defaultServerConditions]
       }
     },
@@ -241,11 +358,6 @@ export default defineConfig(async ({ mode }) => {
           }
         }
       },
-      // Patterns must be globs — bare strings like `'node_modules'`
-      // were matching only top-level paths, so nested
-      // `examples/trending/node_modules/**/*.test.*` files were
-      // getting picked up and run against happy-dom (where they
-      // network out and fail). Match the vitest defaults shape.
       exclude: [
         '**/node_modules/**',
         '**/dist/**',

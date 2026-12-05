@@ -10,6 +10,7 @@ import {
 import { getFollowIds } from '@audius/web/src/common/store/pages/signon/selectors'
 import type { AppState } from '@audius/web/src/store/types'
 import { css } from '@emotion/native'
+import Color from 'color'
 import LottieView from 'lottie-react-native'
 import { Pressable } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
@@ -17,13 +18,13 @@ import { useDispatch, useSelector } from 'react-redux'
 import type { IconComponent } from '@audius/harmony-native'
 import {
   Box,
-  Divider,
   Flex,
   FollowButton,
   IconNote,
   IconPause,
   IconPlay,
   IconUser,
+  LinearGradient,
   Paper,
   RadialGradient,
   SoundwaveCircle,
@@ -49,7 +50,7 @@ type FollowArtistCardProps = {
 export const FollowArtistCard = (props: FollowArtistCardProps) => {
   const { artist, showPreviewHint } = props
   const { user_id, track_count, follower_count } = artist
-  const { spacing } = useTheme()
+  const { spacing, color } = useTheme()
   const dispatch = useDispatch()
 
   const isFollowing = useSelector((state: AppState) =>
@@ -101,7 +102,6 @@ export const FollowArtistCard = (props: FollowArtistCardProps) => {
     }
   }, [artist.name, isPreviewing, playPreview, togglePreview, user_id])
 
-  // The play/pause icon over the user avatar
   const renderPreviewElement = () => {
     let PreviewIcon: IconComponent | null = null
 
@@ -126,19 +126,40 @@ export const FollowArtistCard = (props: FollowArtistCardProps) => {
         center={[50, 50]}
         radius={50}
       >
-        <PreviewIcon size='l' color='white' shadow='drop' />
+        <PreviewIcon size='l' color='staticWhite' shadow='drop' />
       </RadialGradient>
     )
   }
 
+  const cardColor = color.background.white
+
   return (
-    <Paper>
+    <Paper
+      borderRadius='xl'
+      shadow='near'
+      style={{
+        borderWidth: isFollowing ? 2 : 1,
+        borderColor: isFollowing ? color.primary.primary : color.border.default,
+        overflow: 'hidden'
+      }}
+    >
       <Pressable onPress={handlePress}>
         <UserCoverPhoto
           userId={user_id}
-          style={css({ height: 68 })}
-          topCornerRadius='m'
+          style={css({ height: 76 })}
+          topCornerRadius='xl'
         >
+          <LinearGradient
+            pointerEvents='none'
+            colors={[new Color(cardColor).alpha(0).rgb().string(), cardColor]}
+            style={css({
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 40
+            })}
+          />
           {isPreviewing && isPlaying ? (
             <Box
               h='xl'
@@ -179,20 +200,9 @@ export const FollowArtistCard = (props: FollowArtistCardProps) => {
       <Flex pt='unit12' ph='s' pb='l' alignItems='center' gap='l'>
         <Flex gap='s' alignItems='center'>
           <UserDisplayName userId={user_id} />
-          <Flex direction='row' gap='s' alignItems='center'>
-            <Flex direction='row' gap='xs' alignItems='center'>
-              <IconNote size='s' color='subdued' />
-              <Text variant='body' size='s' strength='strong'>
-                {formatCount(track_count)}
-              </Text>
-            </Flex>
-            <Divider orientation='vertical' />
-            <Flex direction='row' gap='xs' alignItems='center'>
-              <IconUser size='s' color='subdued' />
-              <Text variant='body' size='s' strength='strong'>
-                {formatCount(follower_count)}
-              </Text>
-            </Flex>
+          <Flex direction='row' gap='xs' alignItems='center'>
+            <StatChip icon={IconNote} value={formatCount(track_count)} />
+            <StatChip icon={IconUser} value={formatCount(follower_count)} />
           </Flex>
         </Flex>
         <Box w='100%'>
@@ -209,9 +219,46 @@ export const FollowArtistCard = (props: FollowArtistCardProps) => {
   )
 }
 
+type StatChipProps = {
+  icon: IconComponent
+  value: string
+}
+
+const StatChip = ({ icon: Icon, value }: StatChipProps) => {
+  const { color } = useTheme()
+  return (
+    <Flex
+      direction='row'
+      gap='xs'
+      alignItems='center'
+      ph='s'
+      pv='xs'
+      borderRadius='circle'
+      style={{
+        backgroundColor: new Color(color.primary.primary)
+          .alpha(0.08)
+          .rgb()
+          .string()
+      }}
+    >
+      <Icon size='xs' color='subdued' />
+      <Text variant='body' size='xs' strength='strong'>
+        {value}
+      </Text>
+    </Flex>
+  )
+}
+
 export const FollowArtistTileSkeleton = () => {
   return (
-    <Paper h={220} direction='column' ph='m' pb='l'>
+    <Paper
+      h={220}
+      direction='column'
+      ph='m'
+      pb='l'
+      borderRadius='xl'
+      shadow='near'
+    >
       <Flex
         direction='column'
         gap='s'

@@ -1,5 +1,4 @@
-import { getAccount } from '@solana/spl-token'
-import { PublicKey } from '@solana/web3.js'
+import type { PublicKey } from '@solana/web3.js'
 import { call, delay } from 'typed-redux-saga'
 
 import { queryAccountUser } from '~/api'
@@ -17,10 +16,6 @@ import { getSDK } from '../sdkUtils'
 const POLL_ACCOUNT_INFO_DELAY_MS = 1000
 const POLL_ACCOUNT_INFO_RETRIES = 30
 
-/**
- * Derives a USDC user bank for a given eth address, creating it if necessary.
- * Defaults to the wallet of the current user.
- */
 export function* getOrCreateUSDCUserBank(ethAddress?: string) {
   const audiusSdk = yield* getContext('audiusSdk')
   const sdk = yield* call(audiusSdk)
@@ -45,9 +40,6 @@ export function* getOrCreateUSDCUserBank(ethAddress?: string) {
   return userBank
 }
 
-/** Polls for the given token account info up to a maximum retry count. Useful
- * for ensuring account is returned if it may have just been created.
- */
 export function* pollForTokenAccountInfo({
   retryDelayMs = POLL_ACCOUNT_INFO_DELAY_MS,
   maxRetryCount = POLL_ACCOUNT_INFO_RETRIES,
@@ -58,15 +50,16 @@ export function* pollForTokenAccountInfo({
   maxRetryCount?: number
 }) {
   const sdk = yield* getSDK()
+  const { getAccount } = yield* call(() => import('@solana/spl-token'))
+  const connection = yield* call([
+    sdk.services.solanaClient,
+    sdk.services.solanaClient.getConnection
+  ])
 
   let retries = 0
   let result
   while (retries < maxRetryCount && !result) {
-    result = yield* call(
-      getAccount,
-      sdk.services.solanaClient.connection,
-      tokenAccount
-    )
+    result = yield* call(getAccount, connection, tokenAccount)
     retries += 1
     yield* delay(retryDelayMs)
   }

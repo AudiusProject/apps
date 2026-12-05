@@ -1,7 +1,11 @@
 import { View } from 'react-native'
-import LinearGradient from 'react-native-linear-gradient'
 
-import { IconLock, IconLockUnlocked, useTheme } from '@audius/harmony-native'
+import {
+  LinearGradient,
+  IconLock,
+  IconLockUnlocked,
+  useTheme
+} from '@audius/harmony-native'
 import { makeStyles } from 'app/styles'
 import { spacing } from 'app/styles/spacing'
 import { useColor } from 'app/utils/theme'
@@ -31,12 +35,10 @@ export type LockedStatusBadgeProps = {
   locked: boolean
   variant?: 'premium' | 'gated' | 'tokenGated'
   text?: string
-  /** Whether the badge is colored when locked */
   coloredWhenLocked?: boolean
   iconSize?: 'medium' | 'small'
 }
 
-/** Renders a small badge with locked or unlocked icon */
 export const LockedStatusBadge = (props: LockedStatusBadgeProps) => {
   const {
     locked,

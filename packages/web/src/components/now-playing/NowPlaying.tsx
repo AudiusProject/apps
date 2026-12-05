@@ -152,22 +152,16 @@ const NowPlaying = g(
 
     const albumInfo = track?.album_backlink
 
-    // Keep a ref for the artwork and dynamically resize the width of the
-    // image as the height changes (which is flexed).
     const artworkRef = useRef<HTMLDivElement | null>(null)
     useEffect(() => {
       if (artworkRef.current) {
-        // 4px accounts for the borders on the image
         artworkRef.current.style.width = `${
           artworkRef.current.offsetHeight - 4
         }px`
       }
     }, [artworkRef, playCounter])
 
-    // Store position and duration together so they only trigger one state change
     const [timing, setTiming] = useState({ position: 0, duration: 0 })
-    // Additional media key to refresh scrubber in account for out of sync mobile seek position
-    // and UI seek position
     const [mediaKey, setMediaKey] = useState(0)
     const seekInterval = useRef<number | undefined>(undefined)
     const [prevPlayCounter, setPrevPlayCounter] = useState<number | null>(null)
@@ -178,22 +172,25 @@ const NowPlaying = g(
 
     const startSeeking = useCallback(() => {
       clearInterval(seekInterval.current)
-      seekInterval.current = window.setInterval(async () => {
+      seekInterval.current = window.setInterval(() => {
         if (!audioPlayer) return
-        const position = await audioPlayer.getPosition()
-        const duration = await audioPlayer.getDuration()
-        setTiming({ position, duration })
+        const position = audioPlayer.getPosition()
+        const duration = audioPlayer.getDuration()
+        setTiming((prev) =>
+          Object.is(Math.floor(prev.position), Math.floor(position)) &&
+          Object.is(prev.duration, duration)
+            ? prev
+            : { position, duration }
+        )
       }, SEEK_INTERVAL)
     }, [setTiming])
 
-    // Clean up
     useEffect(() => {
       return () => {
         if (seekInterval.current) clearInterval(seekInterval.current)
       }
     }, [seekInterval])
 
-    // The play counter changes (same song again or new song)
     useEffect(() => {
       if (playCounter !== prevPlayCounter) {
         setPrevPlayCounter(playCounter)
@@ -325,19 +322,18 @@ const NowPlaying = g(
     const onPrevious = () => {
       const isLongFormContent =
         track?.genre === Genre.Podcasts || track?.genre === Genre.Audiobooks
+      const position = audioPlayer?.getPosition() ?? timing.position
       if (isLongFormContent) {
-        const position = timing.position
         const newPosition = position - SKIP_DURATION_SEC
         seek(Math.max(0, newPosition))
-        // Update mediakey so scrubber updates
         setTiming({ position: newPosition, duration: timing.duration })
         setMediaKey((mediaKey) => mediaKey + 1)
       } else {
-        const shouldGoToPrevious = timing.position < RESTART_THRESHOLD_SEC
+        const shouldGoToPrevious = position < RESTART_THRESHOLD_SEC
         if (shouldGoToPrevious) {
           previous()
         } else {
-          reset(true /* shouldAutoplay */)
+          reset(true)
         }
       }
     }
@@ -346,9 +342,9 @@ const NowPlaying = g(
       const isLongFormContent =
         track?.genre === Genre.Podcasts || track?.genre === Genre.Audiobooks
       if (isLongFormContent) {
-        const newPosition = timing.position + SKIP_DURATION_SEC
+        const position = audioPlayer?.getPosition() ?? timing.position
+        const newPosition = position + SKIP_DURATION_SEC
         seek(Math.min(newPosition, timing.duration))
-        // Update mediakey so scrubber updates
         setTiming({ position: newPosition, duration: timing.duration })
         setMediaKey((mediaKey) => mediaKey + 1)
       } else {
@@ -466,8 +462,6 @@ const NowPlaying = g(
         </div>
         <div className={styles.timeControls}>
           <Scrubber
-            // Include the duration in the media key because the play counter can
-            // potentially update before the duration coming from the native layer if present
             mediaKey={`${queueTrackId}${mediaKey}${timing.duration}`}
             isPlaying={isPlaying && !isBuffering}
             isDisabled={!queueTrackId}

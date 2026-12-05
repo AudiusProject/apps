@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+
 import { EntityType, OptionalId } from '@audius/sdk'
 import {
   InfiniteData,
@@ -12,7 +14,7 @@ import { UserTrackMetadata, UserCollectionMetadata, ID } from '~/models'
 import { QUERY_KEYS } from '../queryKeys'
 import { QueryKey, LineupData, QueryOptions } from '../types'
 import { useCurrentUserId } from '../users/account/useCurrentUserId'
-import { makeLoadNextPage } from '../utils/infiniteQueryLoadNextPage'
+import { useLoadNextPage } from '../utils/infiniteQueryLoadNextPage'
 import { primeCollectionData } from '../utils/primeCollectionData'
 import { primeTrackData } from '../utils/primeTrackData'
 
@@ -52,7 +54,6 @@ export const useProfileReposts = (
       const sdk = await audiusSdk()
       if (!handle) return []
 
-      // If the @ is still at the beginning of the handle, trim it off
       const handleNoAt = handle.startsWith('@') ? handle.substring(1) : handle
       const { data: repostsSDKData } = await sdk.users.getRepostsByHandle({
         handle: handleNoAt,
@@ -63,7 +64,6 @@ export const useProfileReposts = (
 
       if (!repostsSDKData) return []
 
-      // Transform the reposts data and get just the items
       const reposts = transformAndCleanList(
         repostsSDKData,
         (activity) => repostActivityFromSDK(activity)?.item
@@ -88,7 +88,6 @@ export const useProfileReposts = (
         queryClient
       })
 
-      // Return only ids
       return reposts.map((t) =>
         'track_id' in t
           ? { id: t.track_id, type: EntityType.TRACK }
@@ -102,10 +101,14 @@ export const useProfileReposts = (
     enabled: options?.enabled !== false && !!handle
   })
 
-  const data = query.data ?? []
-  const trackIds = data
-    .filter((d) => d.type === EntityType.TRACK)
-    .map((d) => d.id as ID)
+  const data = useMemo(() => query.data ?? [], [query.data])
+  const trackIds = useMemo(
+    () =>
+      data.filter((d) => d.type === EntityType.TRACK).map((d) => d.id as ID),
+    [data]
+  )
+
+  const loadNextPage = useLoadNextPage(query)
 
   return {
     data,
@@ -118,7 +121,7 @@ export const useProfileReposts = (
     isInitialLoading: query.isInitialLoading,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
-    loadNextPage: makeLoadNextPage(query),
+    loadNextPage,
     refetch: query.refetch,
     queryKey
   }

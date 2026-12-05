@@ -1,3 +1,4 @@
+import { getCoinLogoUrl } from '@audius/common/utils'
 import { Image } from 'react-native'
 
 import { HexagonalIcon, useTheme } from '@audius/harmony-native'
@@ -13,13 +14,12 @@ export const TokenIcon = ({ logoURI, size = 's' }: TokenIconProps) => {
 
   if (!logoURI) return null
 
-  // Handle both IconSize (string) and number types
   const iconSize = typeof size === 'number' ? size : iconSizes[size]
 
   return (
     <HexagonalIcon size={iconSize}>
       <Image
-        source={{ uri: logoURI }}
+        source={{ uri: getCoinLogoUrl(logoURI, iconSize) }}
         style={{
           width: iconSize,
           height: iconSize

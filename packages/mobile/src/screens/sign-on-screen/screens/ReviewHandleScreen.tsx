@@ -14,12 +14,12 @@ import { Formik } from 'formik'
 import { useDispatch, useSelector } from 'react-redux'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
-import { Paper } from '@audius/harmony-native'
+import { Flex } from '@audius/harmony-native'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { ReadOnlyAccountHeader } from '../components/AccountHeader'
 import { HandleField } from '../components/HandleField'
-import { Heading, Page, PageFooter } from '../components/layout'
+import { FormCard, Heading, Page, PageFooter } from '../components/layout'
 import type { SignOnScreenParamList } from '../types'
 import { restrictedHandles } from '../utils/restrictedHandles'
 import { useTrackScreen } from '../utils/useTrackScreen'
@@ -28,7 +28,6 @@ type ReviewHandleValues = {
   handle: string
 }
 
-// Users land here if their handle doesn't work with our validation for some reason
 export const ReviewHandleScreen = () => {
   const dispatch = useDispatch()
   const { value: handle } = useSelector(getHandleField)
@@ -71,16 +70,21 @@ export const ReviewHandleScreen = () => {
       {({ isValid }) => (
         <Page>
           <Heading
+            step={2}
             heading={reviewHandlePageMessages.heading}
             description={reviewHandlePageMessages.description}
           />
           {hasImages ? (
-            <Paper gap='xl' direction='column'>
+            <FormCard flush>
               <ReadOnlyAccountHeader />
-              <HandleField />
-            </Paper>
+              <Flex p='l' pt='unit14'>
+                <HandleField />
+              </Flex>
+            </FormCard>
           ) : (
-            <HandleField />
+            <FormCard>
+              <HandleField />
+            </FormCard>
           )}
           <PageFooter buttonProps={{ disabled: !isValid }} />
         </Page>

@@ -1,6 +1,13 @@
-// 32px icon + 8px top padding + 1px top border
 export const BOTTOM_BAR_HEIGHT = 41
-// Accounting for border
-// see: https://github.com/facebook/react-native/issues/23994
 export const BOTTOM_BAR_BUTTON_HEIGHT = 32
 export const BOTTOM_BAR_TOP_PADDING = 8
+
+export const FLOATING_BAR_HEIGHT = 54
+export const FLOATING_BAR_SIDE_MARGIN = 16
+export const FLOATING_BAR_TOP_GAP = 6
+export const FLOATING_BAR_INDICATOR_INSET = 4
+export const FLOATING_BAR_ITEM_GAP = 8
+export const COLLAPSED_PLAY_BAR_INSET =
+  FLOATING_BAR_SIDE_MARGIN + FLOATING_BAR_HEIGHT + FLOATING_BAR_ITEM_GAP
+export const COLLAPSE_SHRINK_END = 0.55
+export const COLLAPSE_DROP_START = 0.45

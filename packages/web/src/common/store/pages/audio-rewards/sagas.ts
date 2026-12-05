@@ -27,11 +27,11 @@ import {
   musicConfettiActions,
   getSDK
 } from '@audius/common/store'
-import { waitForValue, isPlayCountChallenge } from '@audius/common/utils'
+import { waitForValue, isPlayCountChallenge, route } from '@audius/common/utils'
 import { Id, AudiusSdk, ChallengeId } from '@audius/sdk'
+import { eventChannel } from 'redux-saga'
 import {
   call,
-  fork,
   put,
   race,
   select,
@@ -42,11 +42,11 @@ import {
   all
 } from 'typed-redux-saga'
 
-import { waitForRead } from 'utils/sagaHelpers'
 import {
-  foregroundPollingDaemon,
-  visibilityPollingDaemon
-} from 'utils/sagaPollingDaemons'
+  ENTER_BACKGROUND,
+  ENTER_FOREGROUND
+} from 'common/store/lifecycle/actions'
+import { waitForRead } from 'utils/sagaHelpers'
 
 const { show: showMusicConfetti } = musicConfettiActions
 const { setVisibility } = modalsActions
@@ -75,7 +75,8 @@ const {
   resetUserChallengeCurrentStepCount,
   updateOptimisticListenStreak,
   updateOptimisticPlayCount,
-  setUndisbursedChallenges
+  setUndisbursedChallenges,
+  setChallengeRewardsModalType
 } = audioRewardsPageActions
 const fetchAccountSucceeded = accountActions.fetchAccountSucceeded
 
@@ -113,7 +114,6 @@ function* retryClaimChallengeReward({
   const claim = yield* select(getClaimToRetry)
   if (!claim) return
   if (claimStatus === ClaimStatus.WAITING_FOR_RETRY) {
-    // Restore the challenge rewards modal if necessary
     yield* put(
       setVisibility({ modal: CHALLENGE_REWARDS_MODAL_NAME, visible: true })
     )
@@ -366,8 +366,6 @@ function* watchClaimChallengeReward() {
   yield* takeLatest(
     claimChallengeReward.type,
     function* (args: ReturnType<typeof claimChallengeReward>) {
-      // Race the claim against the user clicking "close" on the modal,
-      // so that the claim saga gets canceled if the modal is closed
       yield* race({
         task: call(claimChallengeRewardAsync, args),
         cancel: take(resetAndCancelClaimReward.type)
@@ -397,13 +395,11 @@ function* fetchUserChallengesAsync() {
       }
     )
 
-    // Fetch monthly play counts from 2025
     const { data: monthlyPlays = {} } = yield* call(
       [sdk.users, sdk.users.getUserMonthlyTrackListens],
       {
         id: Id.parse(currentUserId),
         startTime: '2025-01-01',
-        // Making the end time one year from the current date since the challenge is technically never ending
         endTime: new Date(new Date().setFullYear(new Date().getFullYear() + 1))
           .toISOString()
           .split('T')[0]
@@ -417,7 +413,6 @@ function* fetchUserChallengesAsync() {
 
     let userChallenges = challengesData.map(userChallengeFromSDK)
 
-    // Only update play count milestone challenges if they exist and there are plays
     if (
       userChallenges.some((challenge) =>
         isPlayCountChallenge(challenge.challenge_id)
@@ -471,7 +466,6 @@ function* checkForNewDisbursements(
       prevChallenges[challenge.challenge_id]?.[challenge.specifier]
     const challengeOverrides = challengesOverrides[challenge.challenge_id]
 
-    // Check for new disbursements
     const wasNotPreviouslyDisbursed =
       prevChallenge && !prevChallenge.is_disbursed
     const wasNotDisbursedThisSession =
@@ -485,7 +479,6 @@ function* checkForNewDisbursements(
     }
   }
   if (newDisbursement) {
-    // Trigger a refetch for all audio balances
     queryClient.invalidateQueries({
       queryKey: [QUERY_KEYS.audioBalance]
     })
@@ -511,10 +504,6 @@ function* watchFetchUserChallenges() {
   })
 }
 
-/**
- * Resets the listen streak override if current_step_count is fetched and non-zero
- * This handles the case where API can reset the user's listen streak
- */
 function* handleOptimisticListenStreakUpdate(
   challenge: UserChallenge,
   challengeOverrides?: Partial<UserChallenge>
@@ -531,9 +520,6 @@ function* handleOptimisticListenStreakUpdate(
   }
 }
 
-/**
- * Handles challenge override updates on user challenge updates
- */
 function* handleOptimisticChallengesOnUpdate(
   action: ReturnType<typeof fetchUserChallengesSucceeded>
 ) {
@@ -555,9 +541,6 @@ function* handleOptimisticChallengesOnUpdate(
   }
 }
 
-/**
- * Updates the listen streak optimistically if current_step_count is zero and a track is played
- */
 function* watchUpdateOptimisticListenStreak() {
   yield* takeEvery(updateOptimisticListenStreak.type, function* () {
     const listenStreakChallenge = yield* select(getUserChallenge, {
@@ -574,25 +557,17 @@ function* watchUpdateOptimisticListenStreak() {
   })
 }
 
-/**
- * Updates the play count challenges optimistically when a user plays their own track
- * All three play count challenges (p1, p2, p3) will show the same play count value
- */
 function* watchUpdateOptimisticPlayCount() {
   yield* takeEvery(updateOptimisticPlayCount.type, function* () {
-    // Define array of play count milestone challenge IDs
     const playCountChallengeIds = [
       ChallengeName.PlayCount250,
       ChallengeName.PlayCount1000,
       ChallengeName.PlayCount10000
     ]
 
-    // Iterate through each challenge ID
     for (const challengeId of playCountChallengeIds) {
-      // Get the challenge
       const challenge = yield* select(getUserChallenge, { challengeId })
 
-      // If the challenge exists, increment its step count
       if (challenge) {
         yield* put(
           setUserChallengeCurrentStepCount({
@@ -637,29 +612,83 @@ function* pollUserChallenges(frequency: number) {
   }
 }
 
+const CHALLENGE_IDLE_REFRESH_INTERVAL_MS = 5 * 60 * 1000
+const CHALLENGE_ACTIVE_WINDOW_MS = 2 * 60 * 1000
+
+const challengeActivityActions = [
+  fetchUserChallenges.type,
+  setChallengeRewardsModalType.type,
+  updateOptimisticListenStreak.type,
+  updateOptimisticPlayCount.type,
+  claimChallengeReward.type,
+  claimAllChallengeRewards.type
+]
+
+function createDocumentVisibilityChannel() {
+  return eventChannel<boolean>((emit) => {
+    const handleVisibilityChange = () => emit(!document.hidden)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  })
+}
+
 function* userChallengePollingDaemon() {
   const remoteConfigInstance = yield* getContext('remoteConfigInstance')
 
   const isNativeMobile = yield* getContext('isNativeMobile')
 
   yield* call(remoteConfigInstance.waitForRemoteConfig)
-  const defaultChallengePollingTimeout = remoteConfigInstance.getRemoteVar(
+  const activeInterval = remoteConfigInstance.getRemoteVar(
     IntKeys.CHALLENGE_REFRESH_INTERVAL_MS
   )!
+  const idleInterval = Math.max(
+    activeInterval,
+    CHALLENGE_IDLE_REFRESH_INTERVAL_MS
+  )
 
   yield* take(fetchAccountSucceeded.type)
-  if (!isNativeMobile) {
-    yield* fork(function* () {
-      yield* call(visibilityPollingDaemon, fetchUserChallenges())
-    })
-  }
 
-  yield* call(
-    foregroundPollingDaemon,
-    fetchUserChallenges(),
-    defaultChallengePollingTimeout,
-    {}
-  )
+  const visibilityChannel = isNativeMobile
+    ? null
+    : createDocumentVisibilityChannel()
+  let isInBackground = isNativeMobile ? false : document.hidden
+  let activeUntil = 0
+  let nextFetchAt = Date.now()
+
+  const isActive = () =>
+    Date.now() < activeUntil ||
+    (!isNativeMobile && window.location.pathname.startsWith(route.REWARDS_PAGE))
+
+  while (true) {
+    if (!isInBackground && Date.now() >= nextFetchAt) {
+      yield* put(fetchUserChallenges())
+      nextFetchAt = Date.now() + (isActive() ? activeInterval : idleInterval)
+    }
+
+    const effects: Record<string, any> = {
+      activity: take(challengeActivityActions),
+      background: take(ENTER_BACKGROUND),
+      foreground: take(ENTER_FOREGROUND)
+    }
+    if (visibilityChannel) effects.visibility = take(visibilityChannel)
+    if (!isInBackground) {
+      effects.timeout = delay(Math.max(0, nextFetchAt - Date.now()))
+    }
+    const result = yield* race(effects)
+
+    if (result.activity) {
+      activeUntil = Date.now() + CHALLENGE_ACTIVE_WINDOW_MS
+      nextFetchAt = Math.min(nextFetchAt, Date.now() + activeInterval)
+    } else if (result.background) {
+      isInBackground = true
+    } else if (result.foreground) {
+      isInBackground = false
+    } else if (result.visibility !== undefined) {
+      isInBackground = !result.visibility
+    }
+  }
 }
 
 const sagas = () => {

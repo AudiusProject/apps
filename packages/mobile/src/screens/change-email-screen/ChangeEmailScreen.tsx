@@ -62,9 +62,7 @@ const ChangeEmailHeaderLeft = ({ page }: { page: ChangeEmailPage }) => {
     return <BackButton />
   } else {
     return (
-      <TouchableOpacity
-        onPress={() => navigation.navigate('AccountSettingsScreen')}
-      >
+      <TouchableOpacity onPress={() => navigation.getParent()?.goBack()}>
         <IconClose size='l' color='subdued' />
       </TouchableOpacity>
     )
@@ -82,7 +80,6 @@ const ChangeEmailNavigator = ({
   const styles = useStyles()
   const navigation = useNavigation()
 
-  // Only show the back button on the OTP page
   const screenOptions = useAppScreenOptions({
     headerRight: () => null,
     headerLeft: () => {
@@ -90,12 +87,13 @@ const ChangeEmailNavigator = ({
     }
   })
 
-  // Map hook page state to screen navigations
   useEffect(() => {
-    navigation.navigate(ChangeEmailPage[page])
+    navigation.navigate('ChangeEmail', {
+      screen: ChangeEmailPage[page],
+      pop: true
+    })
   }, [page, navigation])
 
-  // Map navigations back to the hook page state
   const stateListener = useCallback<
     EventListenerCallback<EventMapCore<NavigationState>, 'state'>
   >(
@@ -161,7 +159,7 @@ const ChangeEmailScreen = () => {
   const navigation = useNavigation()
   const { toast } = useToast()
   const onSuccess = useCallback(() => {
-    navigation.navigate('AccountSettingsScreen')
+    navigation.goBack()
     toast({ content: messages.success, type: 'info' })
   }, [navigation, toast])
   const { page, setPage, ...formikConfiguration } =

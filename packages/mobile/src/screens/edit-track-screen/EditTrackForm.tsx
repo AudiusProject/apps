@@ -33,7 +33,7 @@ import { FormScreen } from 'app/screens/form-screen'
 import { setVisibility } from 'app/store/drawers/slice'
 import { makeStyles } from 'app/styles'
 
-import { TopBarIconButton } from '../app-screen'
+import { TopBarIconButton, useAppTabNavigation } from '../app-screen'
 
 import { EditTrackFormOverflowMenuDrawer } from './EditTrackFormOverflowMenuDrawer'
 import { EditTrackFormPreviewContextProvider } from './EditTrackFormPreviewContext'
@@ -94,9 +94,9 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
     errorsKeys.length > 0 && errorsKeys.every((errorKey) => touched[errorKey])
   const styles = useStyles()
   const navigation = useNavigation()
+  const tabNavigation = useAppTabNavigation()
   const dispatch = useDispatch()
 
-  // Use track file selector directly like web version
   const { track: selectedTrack, selectFile } = useTrackFileSelector()
 
   const initiallyHidden = initialValues.is_unlisted
@@ -105,7 +105,6 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
   const isToBePublished = !isUpload && initiallyHidden && !values.is_unlisted
   const [isOverflowMenuOpen, setIsOverflowMenuOpen] = useState(false)
 
-  // Formik fields for managing track file state
   const [{ value: origFilename }, , { setValue: setOrigFilename }] =
     useField('orig_filename')
   const [{ value: streamUrl }] = useField('stream.url')
@@ -117,7 +116,6 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
     null
   )
 
-  // Initialize the original track file reference
   useEffect(() => {
     if (origFilename && !originalOrigFilename.current) {
       originalOrigFilename.current = origFilename
@@ -154,17 +152,13 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
     selectFile()
   }, [selectFile])
 
-  // Handle when a new track file is selected
   useEffect(() => {
     if (selectedTrack) {
-      // Update form values with new track metadata
-      // Only update title to file name if it's an upload AND user hasn't touched the title
       if (isUpload && !isTitleTouched) {
         setTitle(selectedTrack.metadata.title)
       }
       setOrigFilename(selectedTrack.metadata.orig_filename)
 
-      // Handle both File and React Native file object types
       const fileUri =
         'uri' in selectedTrack.file
           ? selectedTrack.file.uri
@@ -215,10 +209,12 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
       metadata,
       audioFile: selectedTrack.file
     })
-    navigation.navigate('Track', { trackId: values.track_id })
+    navigation.goBack()
+    tabNavigation.navigate('Track', { trackId: values.track_id })
   }, [
     initialValues,
     navigation,
+    tabNavigation,
     openReplaceTrackProgress,
     selectedTrack,
     updateTrack,
@@ -227,7 +223,6 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
 
   const handleSubmit = useCallback(() => {
     Keyboard.dismiss()
-    // Check if a new file has been selected (either in upload or edit flow)
     const isFileReplaced =
       selectedTrackFile && selectedTrackFile !== originalOrigFilename.current
 
@@ -310,7 +305,6 @@ export const EditTrackForm = (props: EditTrackFormProps) => {
                       values.title ||
                       messages.untitled
                     }
-                    // @ts-ignore
                     filePath={selectedTrackFile || streamUrl || ''}
                     trackId={values.track_id}
                     isUpload={isUpload}

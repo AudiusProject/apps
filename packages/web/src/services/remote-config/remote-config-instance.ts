@@ -1,5 +1,5 @@
 import { remoteConfig } from '@audius/common/services'
-import optimizely, { Config } from '@optimizely/optimizely-sdk'
+import type { Config } from '@optimizely/optimizely-sdk'
 import { isEmpty } from 'lodash'
 
 import { env } from 'services/env'
@@ -21,7 +21,6 @@ export const remoteConfigInstance = remoteConfig({
   appVersion,
   platform: isElectron() ? 'desktop' : 'web',
   createOptimizelyClient: async () => {
-    // Wait for optimizely to load if necessary (as it can be an async or defer tag)
     if (!window.optimizelyDatafile) {
       let cb
       await new Promise((resolve) => {
@@ -36,6 +35,8 @@ export const remoteConfigInstance = remoteConfig({
       console.error(new Error('Optimizely failed to load'))
     }
 
+    const { default: optimizely } = await import('@optimizely/optimizely-sdk')
+    optimizely.setLogLevel('warn')
     return optimizely.createInstance({
       datafile,
       errorHandler: {
@@ -56,6 +57,6 @@ export const remoteConfigInstance = remoteConfig({
       FEATURE_FLAG_LOCAL_STORAGE_SESSION_KEY,
       id.toString()
     ),
-  setLogLevel: () => optimizely.setLogLevel('warn'),
+  setLogLevel: () => {},
   environment: env.ENVIRONMENT
 })

@@ -1,7 +1,11 @@
 import { useCallback } from 'react'
 
 import { getTrackCollaboratorsForEdit } from '@audius/common/adapters'
-import { useTrack, useUpdateTrack } from '@audius/common/api'
+import {
+  useTrack,
+  useTrackCollaboratorsForEdit,
+  useUpdateTrack
+} from '@audius/common/api'
 import { SquareSizes } from '@audius/common/models'
 import type { TrackMetadataForUpload } from '@audius/common/store'
 
@@ -9,6 +13,7 @@ import { ModalScreen } from 'app/components/core'
 import { useTrackImage } from 'app/components/image/TrackImage'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { useRoute } from 'app/hooks/useRoute'
+import { useAppTabNavigation } from 'app/screens/app-screen'
 import { isImageUriSource } from 'app/utils/image'
 
 import { EditTrackScreen } from './EditTrackScreen'
@@ -22,9 +27,12 @@ export const EditTrackModalScreen = () => {
   const { params } = useRoute<'EditTrack'>()
   const { id } = params
   const navigation = useNavigation()
+  const tabNavigation = useAppTabNavigation()
 
   const { data: track } = useTrack(id)
   const { mutateAsync: updateTrack } = useUpdateTrack()
+  const { data: collaboratorsForEdit, isPending: isCollaboratorsPending } =
+    useTrackCollaboratorsForEdit(id)
 
   const trackImage = useTrackImage({
     trackId: track?.track_id,
@@ -37,16 +45,19 @@ export const EditTrackModalScreen = () => {
         trackId: id,
         metadata
       })
-      navigation.navigate('Track', { trackId: id })
+      navigation.goBack()
+      tabNavigation.navigate('Track', { trackId: id })
     },
-    [id, navigation, updateTrack]
+    [id, navigation, tabNavigation, updateTrack]
   )
 
-  if (!track) return null
+  if (!track || isCollaboratorsPending) return null
 
   const initialValues = {
     ...track,
-    collaborators: getTrackCollaboratorsForEdit(track),
+    collaborators:
+      collaboratorsForEdit?.collaborators ??
+      getTrackCollaboratorsForEdit(track),
     artwork: null,
     trackArtwork:
       trackImage && trackImage.source && isImageUriSource(trackImage.source)

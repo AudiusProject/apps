@@ -77,14 +77,12 @@ const PlayBar = () => {
     })
   })
 
-  // Redux state
   const playCounter = useSelector(getCounter)
   const isPlaying = useSelector(getPlaying)
   const isBuffering = useSelector(getBuffering)
   const playingTrackId = useSelector(getTrackId)
   const playbackRate = useSelector(getPlaybackRate)
 
-  // Local state - broken into individual useState hooks
   const [localPlayCounter, setLocalPlayCounter] = useState<number | null>(null)
   const [initialVolume, setInitialVolume] = useState<number | null>(null)
   const [mediaKey, setMediaKey] = useState(0)
@@ -95,7 +93,6 @@ const PlayBar = () => {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const isNarrow = useIsContainerNarrow(wrapperRef, 720)
 
-  // Memoized values
   const trackTitle = currentTrack?.title || ''
   const artistName = currentUser?.name || ''
   const artistHandle = currentUser?.handle || ''
@@ -113,25 +110,27 @@ const PlayBar = () => {
 
   const playable = !!playingTrackId
 
-  // Update timing state
   const startSeeking = useCallback(() => {
     clearInterval(seekInterval.current)
-    seekInterval.current = window.setInterval(async () => {
+    seekInterval.current = window.setInterval(() => {
       if (!audioPlayer) return
-      const position = await audioPlayer.getPosition()
-      const duration = await audioPlayer.getDuration()
-      setTiming({ position, duration })
-    }, 500) // SEEK_INTERVAL
+      const position = audioPlayer.getPosition()
+      const duration = audioPlayer.getDuration()
+      setTiming((prev) =>
+        Object.is(Math.floor(prev.position), Math.floor(position)) &&
+        Object.is(prev.duration, duration)
+          ? prev
+          : { position, duration }
+      )
+    }, 500)
   }, [setTiming])
 
-  // Clean up interval on unmount
   useEffect(() => {
     return () => {
       if (seekInterval.current) clearInterval(seekInterval.current)
     }
   }, [seekInterval])
 
-  // Start seeking when play counter changes
   useEffect(() => {
     if (playCounter !== localPlayCounter) {
       setLocalPlayCounter(playCounter)
@@ -141,7 +140,6 @@ const PlayBar = () => {
     }
   }, [playCounter, localPlayCounter, startSeeking, timing.duration])
 
-  // Play button status
   let playButtonStatus: 'load' | 'pause' | 'play'
   if (isBuffering) {
     playButtonStatus = 'load'
@@ -151,7 +149,6 @@ const PlayBar = () => {
     playButtonStatus = 'play'
   }
 
-  // Handlers
   const goToTrackPage = useCallback(() => {
     if (currentTrack) {
       dispatch(push(currentTrack.permalink))
@@ -214,12 +211,12 @@ const PlayBar = () => {
 
   const onPrevious = useCallback(() => {
     if (isLongFormContent) {
-      const position = timing.position || 0
+      const position = audioPlayer?.getPosition() || 0
       const newPosition = position - SKIP_DURATION_SEC
       dispatch(seek({ seconds: Math.max(0, newPosition) }))
       setMediaKey((prev) => prev + 1)
     } else {
-      const position = timing.position || 0
+      const position = audioPlayer?.getPosition() || 0
       const shouldGoToPrevious = position < RESTART_THRESHOLD_SEC
       if (shouldGoToPrevious) {
         dispatch(previous())
@@ -227,29 +224,28 @@ const PlayBar = () => {
         dispatch(reset({ shouldAutoplay: true }))
       }
     }
-  }, [isLongFormContent, dispatch, timing.position])
+  }, [isLongFormContent, dispatch])
 
   const onNext = useCallback(() => {
     if (isLongFormContent) {
-      const duration = timing.duration || 0
-      const position = timing.position || 0
+      const duration = audioPlayer?.getDuration() || 0
+      const position = audioPlayer?.getPosition() || 0
       const newPosition = position + SKIP_DURATION_SEC
       dispatch(seek({ seconds: Math.min(newPosition, duration) }))
       setMediaKey((prev) => prev + 1)
     } else {
       dispatch(next({ skip: true }))
     }
-  }, [isLongFormContent, dispatch, timing.position, timing.duration])
+  }, [isLongFormContent, dispatch])
 
-  // Effects
   useEffect(() => {
     hotkeysHook.current = setupHotkeys(
       {
-        32 /* space */: togglePlay,
-        37 /* left arrow */: onPrevious,
-        39 /* right arrow */: onNext
+        32: togglePlay,
+        37: onPrevious,
+        39: onNext
       },
-      /* throttle= */ 200
+      200
     )
 
     return () => {

@@ -1,5 +1,5 @@
 import type { WalletAdapterProps } from '@solana/wallet-adapter-base'
-import {
+import type {
   PublicKey,
   VersionedTransaction,
   SendOptions,
@@ -17,8 +17,15 @@ export type SolanaConfig = {}
 
 export type SolanaRelayService = SolanaRelay
 
+/**
+ * A PublicKey, or a string that is parsed into one.
+ *
+ * Loads @solana/web3.js when parsing, so it only supports async parsing
+ * (`parseAsync`/`safeParseAsync`).
+ */
 export const PublicKeySchema = z.union([
-  z.string().transform<PublicKey>((data, ctx) => {
+  z.string().transform<PublicKey>(async (data, ctx) => {
+    const { PublicKey } = await import('@solana/web3.js')
     try {
       return new PublicKey(data)
     } catch (e) {
@@ -29,7 +36,8 @@ export const PublicKeySchema = z.union([
     }
     return z.NEVER
   }),
-  z.custom<PublicKey>((data) => {
+  z.custom<PublicKey>().refine(async (data) => {
+    const { PublicKey } = await import('@solana/web3.js')
     return data instanceof PublicKey
   })
 ])
@@ -141,10 +149,10 @@ export type FirstBuyQuoteResponse = {
 
 export type FirstBuyQuoteRequest =
   | {
-      audioInputAmount: string // in lamports
+      audioInputAmount: string
     }
   | {
-      tokenOutputAmount: string // in big number 9 decimal format
+      tokenOutputAmount: string
     }
 
 export type LaunchpadConfigResponse = {
@@ -160,7 +168,7 @@ export type ClaimFeesRequest = {
 }
 
 export type ClaimFeesResponse = {
-  claimFeeTxs: Array<string> // base64 encoded serialized transaction
+  claimFeeTxs: Array<string>
 }
 
 export type ClaimVestedCoinsRequest = {
@@ -171,7 +179,7 @@ export type ClaimVestedCoinsRequest = {
 }
 
 export type ClaimVestedCoinsResponse = {
-  claimVestedCoinsTxs: Array<string> // base64 encoded serialized transaction
+  claimVestedCoinsTxs: Array<string>
   availableAmount: string
   totalAmount?: string
   claimedAmount?: string
@@ -181,26 +189,26 @@ export type ClaimVestedCoinsResponse = {
 }
 
 export type SwapCoinQuoteRequest = {
-  inputAmount: string // Stringified version of big int number amount of input token (e.g., "1000000000000000000")
-  coinMint: string // Mint address of the artist coin
-  swapDirection: 'audioToCoin' | 'coinToAudio' // Direction of the swap
+  inputAmount: string
+  coinMint: string
+  swapDirection: 'audioToCoin' | 'coinToAudio'
 }
 
 export type SwapCoinQuoteResponse = {
-  outputAmount: string // Expected output amount in raw token format
+  outputAmount: string
 }
 
 export type SwapCoinRequest = {
-  inputAmount: string // Stringified version of big int number amount of input token (e.g., "1000000000000000000")
-  coinMint: string // Mint address of the artist coin
-  swapDirection: 'audioToCoin' | 'coinToAudio' // Direction of the swap
-  userPublicKey: PublicKey // Public key of the user initiating the swap
-  isExternalWallet?: boolean // Whether the user is using an external wallet (optional)
-  feePayer?: PublicKey // Public key of the fee payer (optional)
+  inputAmount: string
+  coinMint: string
+  swapDirection: 'audioToCoin' | 'coinToAudio'
+  userPublicKey: PublicKey
+  isExternalWallet?: boolean
+  feePayer?: PublicKey
 }
 
 export type SwapCoinResponse = {
-  transaction: string // Base64-encoded serialized transaction
-  outputAmount: string // Expected output amount in raw token format
-  includedFeeInputAmount?: string // Exact input amount consumed (including fees)
+  transaction: string
+  outputAmount: string
+  includedFeeInputAmount?: string
 }

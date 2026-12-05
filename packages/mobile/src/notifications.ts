@@ -1,10 +1,22 @@
 import { getCurrentAccountQueryKey } from '@audius/common/api'
 import { MobileOS } from '@audius/common/models'
 import type { AccountState } from '@audius/common/store'
+import notifee, { EventType } from '@notifee/react-native'
+import type { Event as NotifeeEvent } from '@notifee/react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import {
+  getAPNSToken,
+  getInitialNotification,
+  getMessaging,
+  getToken as getFcmToken,
+  isDeviceRegisteredForRemoteMessages,
+  onNotificationOpenedApp,
+  onTokenRefresh,
+  registerDeviceForRemoteMessages,
+  requestPermission
+} from '@react-native-firebase/messaging'
+import type { FirebaseMessagingTypes } from '@react-native-firebase/messaging'
 import { Platform } from 'react-native'
-import { Notifications } from 'react-native-notifications'
-import type { Registered, Notification } from 'react-native-notifications'
 import { requestNotifications } from 'react-native-permissions'
 
 import { track, make } from 'app/services/analytics'
@@ -15,13 +27,6 @@ import { EventNames } from 'app/types/analytics'
 
 import { DEVICE_TOKEN } from './constants/storage-keys'
 
-/**
- * On Android, FCM delivers all `data` payload values as strings.
- * This means numeric IDs like `initiator` and `entityId` arrive as "123"
- * instead of 123, and nested objects/arrays arrive as stringified JSON.
- * This function restores the original types so notification handlers
- * can navigate correctly.
- */
 function parseAndroidNotificationData(data: Record<string, any>): any {
   const parsed: Record<string, any> = {}
   for (const [key, value] of Object.entries(data)) {
@@ -29,7 +34,6 @@ function parseAndroidNotificationData(data: Record<string, any>): any {
       parsed[key] = value
       continue
     }
-    // Try parsing stringified JSON (for nested objects/arrays like actions, metadata)
     if (
       (value.startsWith('{') && value.endsWith('}')) ||
       (value.startsWith('[') && value.endsWith(']'))
@@ -41,7 +45,6 @@ function parseAndroidNotificationData(data: Record<string, any>): any {
         // Not valid JSON, keep as string
       }
     }
-    // Convert pure numeric strings to numbers (for IDs like initiator, entityId)
     if (/^\d+$/.test(value)) {
       parsed[key] = Number(value)
       continue
@@ -52,7 +55,7 @@ function parseAndroidNotificationData(data: Record<string, any>): any {
 }
 
 function extractNotificationCampaignIdFromPayload(
-  payload: Notification['payload']
+  payload: Record<string, any> | undefined
 ): string | undefined {
   const target = payload?.data?.data ?? payload?.data ?? payload ?? undefined
   if (!target || typeof target !== 'object') return undefined
@@ -68,7 +71,6 @@ type Token = {
 
 type NotificationNavigation = { navigate: (notification: any) => void }
 
-/** First-party Discovery campaign open — mobile remote push opens only. */
 async function reportNotificationCampaignPushOpen(
   campaignId: string
 ): Promise<void> {
@@ -87,36 +89,65 @@ async function reportNotificationCampaignPushOpen(
   })
 }
 
-// Set to true while the push notification service is registering with the os
-let isRegistering = false
+type OpenedNotification = {
+  title?: string
+  body?: string
+  payload: Record<string, any>
+}
 
-// Singleton class
+const fromRemoteMessage = (
+  message: FirebaseMessagingTypes.RemoteMessage
+): OpenedNotification => ({
+  title: message.notification?.title,
+  body: message.notification?.body,
+  payload: message.data ?? {}
+})
+
+const fromNotifeeEvent = ({
+  type,
+  detail
+}: NotifeeEvent): OpenedNotification | null => {
+  if (type !== EventType.PRESS || !detail.notification) return null
+  return {
+    title: detail.notification.title,
+    body: detail.notification.body,
+    payload: (detail.notification.data ?? {}) as Record<string, any>
+  }
+}
+
 class PushNotifications {
-  lastId: number
   token: Token | null
   navigation: NotificationNavigation | null
+  private pendingOpen: OpenedNotification | null
+  private isNavigationReady: boolean
 
-  // onNotification is a function passed in that is to be called when a
-  // notification is to be emitted.
   constructor() {
-    this.configure()
-    this.lastId = 0
     this.token = null
     this.navigation = null
+    this.pendingOpen = null
+    this.isNavigationReady = false
+    this.configure()
   }
 
   setNavigation = (navigation: NotificationNavigation) => {
     this.navigation = navigation
   }
 
-  onNotification = (notification: Notification) => {
+  private handleOpened = (notification: OpenedNotification | null) => {
+    if (!notification) return
+    if (!this.isNavigationReady) {
+      this.pendingOpen = notification
+      return
+    }
+    this.onNotification(notification)
+  }
+
+  onNotification = (notification: OpenedNotification) => {
     console.info(`Received notification ${JSON.stringify(notification)}`)
     const { title, body, payload } = notification
     const notificationCampaignId =
       extractNotificationCampaignIdFromPayload(payload)
     let data = payload?.data?.data ?? payload?.data ?? payload
-    // On Android, FCM delivers all data values as strings, breaking
-    // numeric ID fields and nested objects. Parse them back.
     if (Platform.OS === MobileOS.ANDROID && data && typeof data === 'object') {
       data = parseAndroidNotificationData(data)
     }
@@ -138,19 +169,38 @@ class PushNotifications {
     this.navigation?.navigate(data)
   }
 
-  // Method used to open the push notification that the user pressed while the app was closed
   openInitialNotification = async () => {
-    const notification = await Notifications.getInitialNotification()
+    this.isNavigationReady = true
+    if (Platform.OS === MobileOS.ANDROID) {
+      const message = await getInitialNotification(getMessaging())
+      if (message) {
+        this.pendingOpen = fromRemoteMessage(message)
+      }
+    }
+    const notification = this.pendingOpen
+    this.pendingOpen = null
     if (notification) {
       this.onNotification(notification)
     }
   }
 
-  async onRegister(event: Registered) {
-    const token = { token: event.deviceToken, os: Platform.OS }
+  private async persistToken(deviceToken: string) {
+    const token = { token: deviceToken, os: Platform.OS }
     this.token = token
     await AsyncStorage.setItem(DEVICE_TOKEN, JSON.stringify(token))
-    isRegistering = false
+    return token
+  }
+
+  private async fetchDeviceToken() {
+    if (Platform.OS === MobileOS.IOS) {
+      const messaging = getMessaging()
+      if (!isDeviceRegisteredForRemoteMessages(messaging)) {
+        await registerDeviceForRemoteMessages(messaging)
+      }
+      const apnsToken = await getAPNSToken(messaging)
+      return apnsToken ? apnsToken.toLowerCase() : null
+    }
+    return await getFcmToken(getMessaging())
   }
 
   deregister() {
@@ -158,10 +208,22 @@ class PushNotifications {
   }
 
   async configure() {
-    Notifications.events().registerRemoteNotificationsRegistered(
-      this.onRegister
-    )
-    Notifications.events().registerNotificationOpened(this.onNotification)
+    if (Platform.OS === MobileOS.IOS) {
+      notifee.onForegroundEvent((event) =>
+        this.handleOpened(fromNotifeeEvent(event))
+      )
+      notifee.onBackgroundEvent(async (event) =>
+        this.handleOpened(fromNotifeeEvent(event))
+      )
+    } else {
+      const messaging = getMessaging()
+      onNotificationOpenedApp(messaging, (message) =>
+        this.handleOpened(fromRemoteMessage(message))
+      )
+      onTokenRefresh(messaging, (token) => {
+        this.persistToken(token).catch(() => {})
+      })
+    }
 
     try {
       const token = await AsyncStorage.getItem(DEVICE_TOKEN)
@@ -175,40 +237,28 @@ class PushNotifications {
     }
   }
 
-  async hasPermission(): Promise<boolean> {
-    return await Notifications.isRegisteredForRemoteNotifications()
-  }
-
   async requestPermission() {
-    isRegistering = true
-
     if (Platform.OS === MobileOS.ANDROID) {
-      // Android 13+ needs POST_NOTIFICATIONS. Use requestNotifications — PERMISSIONS.ANDROID
-      // does not expose POST_NOTIFICATIONS in react-native-permissions v5, so request(undefined) crashed native code.
       await requestNotifications()
+    } else {
+      await requestPermission(getMessaging())
     }
-
-    Notifications.registerRemoteNotifications()
-  }
-
-  cancelNotif() {
-    Notifications.cancelLocalNotification(this.lastId)
-  }
-
-  cancelAll() {
-    Notifications.ios.cancelAllLocalNotifications()
   }
 
   setBadgeCount(count: number) {
-    Notifications.ios.setBadgeCount(count)
+    if (Platform.OS === MobileOS.IOS) {
+      notifee.setBadgeCount(count)
+    }
   }
 
   async getToken() {
-    // Wait until the device token and OS are persisted to async storage
-    // isRegistering modified as global
-    // eslint-disable-next-line no-unmodified-loop-condition
-    while (isRegistering) {
-      await new Promise((resolve) => setTimeout(resolve, 100))
+    try {
+      const deviceToken = await this.fetchDeviceToken()
+      if (deviceToken) {
+        return await this.persistToken(deviceToken)
+      }
+    } catch (e) {
+      console.error('Failed to fetch push token', e)
     }
     const token = await AsyncStorage.getItem(DEVICE_TOKEN)
     if (token) {

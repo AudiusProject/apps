@@ -5,7 +5,9 @@ import {
   useFavoriteTrack,
   useUnfavoriteTrack
 } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
 import { Kind, Status, FavoriteSource, Track } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
   libraryPageSelectors,
   LibraryCategory,
@@ -68,6 +70,9 @@ const tableColumns: TracksTableColumn[] = [
 ]
 
 const LibraryPage = () => {
+  const { isEnabled: isTrackRowsEnabled } = useFeatureFlag(
+    FeatureFlags.TRACK_ROWS
+  )
   const titleRowRef = useRef<HTMLDivElement>(null)
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const isCondensedHeader = useIsContainerNarrow(titleRowRef, 720)
@@ -149,8 +154,6 @@ const LibraryPage = () => {
   const hasResolvedTrackRows = entries.some((entry: LibraryPageTrack) =>
     Boolean(entry.track_id)
   )
-  // Show skeletons while the initial library-tracks query is loading and we
-  // don't yet have any resolved rows to show.
   const showTrackTableSkeletons =
     status === Status.LOADING && !hasResolvedTrackRows
   const tracksLoading = showTrackTableSkeletons && isEmpty
@@ -175,7 +178,6 @@ const LibraryPage = () => {
 
   const queuedAndPlaying = playing && isQueued
 
-  // Setup play button
   const playButtonActive =
     currentTab === LibraryPageTabs.TRACKS && !tracksLoading
   const playAllButton = (
@@ -220,7 +222,10 @@ const LibraryPage = () => {
       <TracksTable
         columns={tableColumns}
         data={dataSource}
-        wrapperClassName={styles.libraryTrackTableWrapper}
+        wrapperClassName={
+          isTrackRowsEnabled ? undefined : styles.libraryTrackTableWrapper
+        }
+        isDense={isTrackRowsEnabled}
         trackActionsHeader={trackTableHeaderFilter}
         defaultSorter={dateSorter('dateSaved')}
         fetchMore={fetchMoreTracks}

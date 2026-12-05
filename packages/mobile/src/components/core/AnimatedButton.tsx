@@ -61,8 +61,6 @@ export const AnimatedButton = ({
   const previousExternalIconIndex = usePrevious(externalIconIndex)
   const previousActiveState = usePrevious(isActive)
 
-  // When externalIconIndex is updated, update iconIndex
-  // if animation isn't currently playing
   if (
     externalIconIndex !== undefined &&
     previousExternalIconIndex !== undefined &&
@@ -88,18 +86,22 @@ export const AnimatedButton = ({
     else if (haptic) medium()
   }, [haptics, hapticsConfig, iconIndex])
 
+  const isAnimatingRef = useRef(false)
+
   const handleAnimationFinish = useCallback(() => {
+    if (!isAnimatingRef.current) {
+      animationRef.current?.reset()
+      return
+    }
+    isAnimatingRef.current = false
     if (waitForAnimationFinish) {
       onPress?.()
     }
     if (hasMultipleStates) {
       setIconIndex((iconIndex) => {
-        // If externalIconIndex is provided,
-        // set iconIndex to it
         if (externalIconIndex !== undefined) {
           return externalIconIndex
         }
-        // Otherwise increment iconIndex
         return (iconIndex + 1) % iconJSON.length
       })
     }
@@ -118,6 +120,7 @@ export const AnimatedButton = ({
     handleHaptics()
 
     if (hasMultipleStates || !isActive) {
+      isAnimatingRef.current = true
       animationRef.current?.play()
       setIsPlaying(true)
     }
@@ -143,11 +146,10 @@ export const AnimatedButton = ({
     }
   }, [onLongPress, handleHaptics, handlePress])
 
-  // For multi state buttons, when `isActive` flips, trigger
-  // the animation to run
   useEffect(() => {
     if (hasMultipleStates) {
       if (isActive !== previousActiveState && !isPlaying) {
+        isAnimatingRef.current = true
         animationRef.current?.play()
         setIsPlaying(true)
       }
@@ -169,9 +171,6 @@ export const AnimatedButton = ({
     return isActive ? 1 : 0
   }, [isPlaying, isActive, hasMultipleStates])
 
-  // For binary state buttons, reset the animation
-  // when not playing. This prevents the animation from getting stuck
-  // in the active state when many rerenders are happening
   useEffect(() => {
     if (!hasMultipleStates && !isActive && !isPlaying) {
       animationRef.current?.reset()

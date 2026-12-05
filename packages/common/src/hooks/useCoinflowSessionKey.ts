@@ -1,25 +1,26 @@
 import { useEffect, useReducer } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
-import nacl from 'tweetnacl'
 
 import { useWalletAddresses } from '~/api'
 import { useQueryContext } from '~/api/tan-query/utils'
+import { createCoinflowSession } from '~/services/coinflow'
 
 const REFRESH_INTERVAL_MS = 25 * 60 * 1000
 const EXPIRY_BUFFER_MS = 60 * 1000
 
-/** Keep Coinflow credentials in memory and scoped to the active wallet. */
 export const useCoinflowSessionKey = ({
   wallet,
   environment,
+  merchantId,
   enabled
 }: {
   wallet: string | undefined
   environment: 'prod' | 'sandbox'
+  merchantId: string
   enabled: boolean
 }) => {
-  const { identityService, solanaWalletService } = useQueryContext()
+  const { solanaWalletService } = useQueryContext()
   const { data: addresses } = useWalletAddresses()
   const identityWallet = addresses?.web3User ?? addresses?.currentUser
   const [, render] = useReducer((value: number) => value + 1, 0)
@@ -28,13 +29,14 @@ export const useCoinflowSessionKey = ({
   const query = useQuery({
     queryKey: [
       'coinflowSessionKey',
-      identityService.identityServiceEndpoint,
+      merchantId,
       environment,
       addresses?.currentUser,
       identityWallet,
       wallet
     ],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
+      if (!merchantId) throw new Error('Coinflow merchant is unavailable')
       const keypair = await solanaWalletService.getKeypair()
       if (
         !wallet ||
@@ -44,19 +46,14 @@ export const useCoinflowSessionKey = ({
       ) {
         throw new Error('Coinflow wallet is unavailable')
       }
-      const timestamp = Date.now()
-      const message = `Audius Coinflow session:${identityWallet.toLowerCase()}:${wallet}:${environment}:${timestamp}`
-      const signature = Buffer.from(
-        nacl.sign.detached(
-          new Uint8Array(Buffer.from(message)),
-          keypair.secretKey
-        )
-      ).toString('base64')
-      const session = await identityService.createCoinflowSessionKey({
+      const { default: nacl } = await import('tweetnacl')
+      const session = await createCoinflowSession({
         wallet,
-        signature,
-        timestamp,
-        environment
+        merchantId,
+        environment,
+        signal,
+        signMessage: async (message) =>
+          nacl.sign.detached(message, keypair.secretKey)
       })
       if (
         !session.key ||
@@ -77,7 +74,6 @@ export const useCoinflowSessionKey = ({
   const expiresAt = query.data?.expiresAt
   useEffect(() => {
     if (!isEnabled || !expiresAt) return
-    // If refresh fails, stop using the previous key before it expires.
     const timer = setTimeout(
       render,
       Math.max(0, expiresAt - Date.now() - EXPIRY_BUFFER_MS)

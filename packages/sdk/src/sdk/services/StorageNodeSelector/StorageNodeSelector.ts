@@ -4,7 +4,7 @@ import { RendezvousHash } from '../../utils/rendezvous'
 import type { LoggerService } from '../Logger'
 
 import { getDefaultStorageNodeSelectorConfig } from './getDefaultConfig'
-import { isNodeHealthy } from './getNStorageNodes'
+import { isNodeHealthy } from './isNodeHealthy'
 import type {
   HealthCheckResponseData,
   StorageNode,
@@ -17,9 +17,10 @@ export class StorageNodeSelector implements StorageNodeSelectorService {
   private readonly config: StorageNodeSelectorConfigInternal
   private readonly logger: LoggerService
   private nodes: StorageNode[]
-  private orderedNodes?: string[] // endpoints (lowercase)
+  private orderedNodes?: string[]
   private selectedNode?: string | null
   private selectionState: 'healthy_only' | 'failed_all'
+  private nodesPromise?: Promise<void>
 
   constructor(config: StorageNodeSelectorConfig) {
     this.config = mergeConfigWithDefaults(
@@ -32,8 +33,28 @@ export class StorageNodeSelector implements StorageNodeSelectorService {
     )
     this.nodes = this.config.bootstrapNodes ?? []
     this.selectionState = 'healthy_only'
+  }
 
-    this.updateAvailableStorageNodes(this.config.endpoint)
+  /**
+   * Fetches the node list once, on first use rather than at construction,
+   * so clients that never upload don't pay for the request. Concurrent
+   * callers share the same request; a failed request is retried next time.
+   */
+  private ensureAvailableStorageNodes() {
+    if (!this.nodesPromise) {
+      this.nodesPromise = this.updateAvailableStorageNodes(
+        this.config.endpoint
+      ).then(
+        (ok) => {
+          if (!ok) this.nodesPromise = undefined
+        },
+        (e) => {
+          this.logger.warn('Failed to update available storage nodes', e)
+          this.nodesPromise = undefined
+        }
+      )
+    }
+    return this.nodesPromise
   }
 
   private async updateAvailableStorageNodes(endpoint: string) {
@@ -42,7 +63,7 @@ export class StorageNodeSelector implements StorageNodeSelectorService {
     const healthCheckResponse = await fetch(healthCheckEndpoint)
     if (!healthCheckResponse.ok) {
       this.logger.warn('API health check did not respond successfully')
-      return
+      return false
     }
 
     const responseData: { data: HealthCheckResponseData } =
@@ -53,11 +74,13 @@ export class StorageNodeSelector implements StorageNodeSelectorService {
       this.logger.warn(
         'API health check did not contain any available content nodes'
       )
-      return
+      return false
     }
 
     this.nodes = contentNodes
+    this.orderedNodes = undefined
     this.selectionState = 'healthy_only'
+    return true
   }
 
   public async getSelectedNode(forceReselect = false) {
@@ -65,6 +88,7 @@ export class StorageNodeSelector implements StorageNodeSelectorService {
       return this.selectedNode
     }
 
+    await this.ensureAvailableStorageNodes()
     return await this.select()
   }
 
@@ -73,23 +97,21 @@ export class StorageNodeSelector implements StorageNodeSelectorService {
   }
 
   public getNodes(cid: string) {
+    this.ensureAvailableStorageNodes()
     return this.orderNodes(cid)
   }
 
   private async select(): Promise<string | null | undefined> {
-    // We've selected all healthy nodes. Restart from the beginning of the ordered list
     if (this.selectionState === 'failed_all') {
       this.selectionState = 'healthy_only'
     }
 
-    // Select the next node in rendezvous order from the list of all nodes
     const selectedNode = await this.selectUntilEndOfList()
 
     if (selectedNode) {
       this.selectedNode = selectedNode
       this.logger.info('Selected content node', this.selectedNode)
     } else {
-      // No healthy nodes found
       this.selectedNode = null
       this.logger.warn('No healthy nodes found')
       this.selectionState = 'failed_all'
@@ -102,22 +124,23 @@ export class StorageNodeSelector implements StorageNodeSelectorService {
     if (!this.orderedNodes?.length) {
       this.orderedNodes = this.orderNodes(new Date().toString())
     }
+    const orderedNodes = this.orderedNodes
 
-    if (this.orderedNodes.length === 0) {
+    if (orderedNodes.length === 0) {
       return undefined
     }
 
     const currentNodeIndex = this.selectedNode
-      ? this.orderedNodes.indexOf(this.selectedNode)
+      ? orderedNodes.indexOf(this.selectedNode)
       : -1
 
     let selectedNode: string | undefined
     let nextNodeIndex = currentNodeIndex
 
-    while (nextNodeIndex !== this.orderedNodes.length - 1) {
+    while (nextNodeIndex !== orderedNodes.length - 1) {
       nextNodeIndex++
-      const nextNode = this.orderedNodes[nextNodeIndex]
-      if (!nextNode) continue // should never happen unless this.orderedNodes has falsy values
+      const nextNode = orderedNodes[nextNodeIndex]
+      if (!nextNode) continue
       if (await isNodeHealthy(nextNode)) {
         selectedNode = nextNode
         break

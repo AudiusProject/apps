@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   useCurrentUserId,
@@ -110,7 +110,6 @@ const useWithdrawalTransactionPoller = (
 ) => {
   const [isPolling, setIsPolling] = useState(false)
 
-  // Use the existing useUSDCTransactions hook
   const {
     data: transactions,
     isFetching: transactionsIsFetching,
@@ -128,46 +127,40 @@ const useWithdrawalTransactionPoller = (
     method: GetUSDCTransactionsMethodEnum.Send
   })
 
+  const transactionsRef = useRef(transactions)
+  transactionsRef.current = transactions
+  const resetRef = useRef(reset)
+  resetRef.current = reset
+
   useEffect(() => {
     if (!lastCompletedTransaction || !userId) return
 
-    setIsPolling(true)
-    let timedOut = false
-    const timerId = setTimeout(() => {
-      timedOut = true
-      setIsPolling(false)
-    }, 60000)
-
-    const pollInterval = setInterval(async () => {
-      // Check if transaction exists in current data
-      const found = transactions?.some(
+    const isFound = () =>
+      !!transactionsRef.current?.some(
         (t) => t.signature === lastCompletedTransaction
       )
+    if (isFound()) return
 
-      if (found) {
-        clearInterval(pollInterval)
-        clearTimeout(timerId)
-        setIsPolling(false)
-        return
-      }
+    setIsPolling(true)
 
-      // If we've timed out, stop polling
-      if (timedOut) {
-        clearInterval(pollInterval)
-        return
-      }
-
-      // Refetch transactions
-      await reset()
-    }, 1000)
-
-    // Cleanup
-    return () => {
+    const stopPolling = () => {
       clearInterval(pollInterval)
       clearTimeout(timerId)
       setIsPolling(false)
     }
-  }, [lastCompletedTransaction, userId, transactions, reset])
+
+    const timerId = setTimeout(stopPolling, 60000)
+
+    const pollInterval = setInterval(() => {
+      if (isFound()) {
+        stopPolling()
+        return
+      }
+      resetRef.current()
+    }, 1000)
+
+    return stopPolling
+  }, [lastCompletedTransaction, userId])
 
   return {
     isPolling,
@@ -181,12 +174,10 @@ const useWithdrawalTransactionPoller = (
 
 export const useWithdrawals = () => {
   const { data: userId } = useCurrentUserId()
-  // Type override required because we're dispatching thunk actions below
   const dispatch = useDispatch<ThunkDispatch<any, any, any>>()
   const lastCompletedTransaction = useSelector(
     withdrawUSDCSelectors.getLastCompletedTransactionSignature
   )
-  // Defaults: sort method = date, sort direction = desc
   const [sortMethod, setSortMethod] =
     useState<GetUSDCTransactionsSortMethodEnum>(DEFAULT_SORT_METHOD)
   const [sortDirection, setSortDirection] =
@@ -214,7 +205,6 @@ export const useWithdrawals = () => {
     method: GetUSDCTransactionsMethodEnum.Send
   })
 
-  // Error handling
   useEffect(() => {
     if (transactionsIsError || countIsError) {
       dispatch(
@@ -273,9 +263,6 @@ export const useWithdrawals = () => {
   }
 }
 
-/**
- * Fetches and renders a table of withdrawals for the currently logged in user
- * */
 export const WithdrawalsTab = ({
   count,
   data: transactions,

@@ -120,11 +120,17 @@ export interface UpdateTrackRequestBody {
      */
     iswc?: string | null;
     /**
-     * Release date
+     * Release date and time
      * @type {Date}
      * @memberof UpdateTrackRequestBody
      */
     releaseDate?: Date;
+    /**
+     * Whether the track is scheduled for release
+     * @type {boolean}
+     * @memberof UpdateTrackRequestBody
+     */
+    isScheduledRelease?: boolean;
     /**
      * CID for the track audio file
      * @type {string}
@@ -191,6 +197,12 @@ export interface UpdateTrackRequestBody {
      * @memberof UpdateTrackRequestBody
      */
     accessAuthorities?: Array<string> | null;
+    /**
+     * Whether the artist is asking listeners for feedback on the track
+     * @type {boolean}
+     * @memberof UpdateTrackRequestBody
+     */
+    feedbackRequested?: boolean | null;
     /**
      * API keys allowed to stream this track
      * @type {Array<string>}
@@ -277,6 +289,7 @@ export function UpdateTrackRequestBodyFromJSONTyped(json: any, ignoreDiscriminat
         'isrc': !exists(json, 'isrc') ? undefined : json['isrc'],
         'iswc': !exists(json, 'iswc') ? undefined : json['iswc'],
         'releaseDate': !exists(json, 'release_date') ? undefined : (new Date(json['release_date'])),
+        'isScheduledRelease': !exists(json, 'is_scheduled_release') ? undefined : json['is_scheduled_release'],
         'trackCid': !exists(json, 'track_cid') ? undefined : json['track_cid'],
         'origFileCid': !exists(json, 'orig_file_cid') ? undefined : json['orig_file_cid'],
         'origFilename': !exists(json, 'orig_filename') ? undefined : json['orig_filename'],
@@ -288,6 +301,7 @@ export function UpdateTrackRequestBodyFromJSONTyped(json: any, ignoreDiscriminat
         'isUnlisted': !exists(json, 'is_unlisted') ? undefined : json['is_unlisted'],
         'isStreamGated': !exists(json, 'is_stream_gated') ? undefined : json['is_stream_gated'],
         'accessAuthorities': !exists(json, 'access_authorities') ? undefined : json['access_authorities'],
+        'feedbackRequested': !exists(json, 'feedback_requested') ? undefined : json['feedback_requested'],
         'allowedApiKeys': !exists(json, 'allowed_api_keys') ? undefined : json['allowed_api_keys'],
         'streamConditions': !exists(json, 'stream_conditions') ? undefined : AccessGateFromJSON(json['stream_conditions']),
         'downloadConditions': !exists(json, 'download_conditions') ? undefined : AccessGateFromJSON(json['download_conditions']),
@@ -319,7 +333,8 @@ export function UpdateTrackRequestBodyToJSON(value?: UpdateTrackRequestBody | nu
         'license': value.license,
         'isrc': value.isrc,
         'iswc': value.iswc,
-        'release_date': value.releaseDate === undefined ? undefined : (value.releaseDate.toISOString().substr(0,10)),
+        'release_date': value.releaseDate === undefined ? undefined : (value.releaseDate.toISOString()),
+        'is_scheduled_release': value.isScheduledRelease,
         'track_cid': value.trackCid,
         'orig_file_cid': value.origFileCid,
         'orig_filename': value.origFilename,
@@ -331,6 +346,7 @@ export function UpdateTrackRequestBodyToJSON(value?: UpdateTrackRequestBody | nu
         'is_unlisted': value.isUnlisted,
         'is_stream_gated': value.isStreamGated,
         'access_authorities': value.accessAuthorities,
+        'feedback_requested': value.feedbackRequested,
         'allowed_api_keys': value.allowedApiKeys,
         'stream_conditions': AccessGateToJSON(value.streamConditions),
         'download_conditions': AccessGateToJSON(value.downloadConditions),

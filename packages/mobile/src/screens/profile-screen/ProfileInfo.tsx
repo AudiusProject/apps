@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import { useCurrentAccountUser, useUserByParams } from '@audius/common/api'
+import { useIsManagedAccount } from '@audius/common/hooks'
 import { FollowSource, statusIsNotFinalized } from '@audius/common/models'
 import {
   chatActions,
@@ -38,10 +39,6 @@ export const ProfileInfo = (props: ProfileInfoProps) => {
   })
   const dispatch = useDispatch()
 
-  // Read user from the route-params cache directly so it's available on
-  // the first render. `useProfileUser` depends on Redux state that is set
-  // in a focus effect, which races with the component's initial render and
-  // caused the whole header section to briefly collapse.
   const { data: paramsUser } = useUserByParams(params, {
     select: (user) => ({
       user_id: user.user_id,
@@ -54,6 +51,7 @@ export const ProfileInfo = (props: ProfileInfoProps) => {
   const profileUserId = user_id
   const { canCreateChat } = useCanCreateChat(profileUserId)
   const chatPermissionStatus = useSelector(getChatPermissionsStatus)
+  const isManagedAccount = useIsManagedAccount()
 
   useEffect(() => {
     dispatch(fetchBlockees())
@@ -80,7 +78,7 @@ export const ProfileInfo = (props: ProfileInfoProps) => {
       <EditProfileButton />
     ) : (
       <>
-        {!isOwner ? (
+        {!isOwner && !isManagedAccount ? (
           statusIsNotFinalized(chatPermissionStatus) ? (
             <Skeleton width={32} height={32} />
           ) : canCreateChat ? (
@@ -89,7 +87,7 @@ export const ProfileInfo = (props: ProfileInfoProps) => {
             <MessageLockedButton userId={user_id} />
           )
         ) : null}
-        {!isOwner ? <SendCoinsButton /> : null}
+        {!isOwner && !isManagedAccount ? <SendCoinsButton /> : null}
         {does_current_user_follow ? <SubscribeButton userId={user_id} /> : null}
         <FollowButton
           userId={user_id}

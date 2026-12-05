@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+
 import { EntityType, Id, type GetUserFeedFilterEnum } from '@audius/sdk'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -14,7 +16,7 @@ import { Nullable } from '~/utils/typeUtils'
 import { QUERY_KEYS } from '../queryKeys'
 import { LineupData, QueryKey, QueryOptions } from '../types'
 import { useCurrentUserId } from '../users/account/useCurrentUserId'
-import { makeLoadNextPage } from '../utils/infiniteQueryLoadNextPage'
+import { useLoadNextPage } from '../utils/infiniteQueryLoadNextPage'
 import { primeCollectionData } from '../utils/primeCollectionData'
 import { primeTrackData } from '../utils/primeTrackData'
 
@@ -96,7 +98,6 @@ export const useFeed = (
         }
       )
 
-      // Prime caches
       primeTrackData({ tracks, queryClient })
       primeCollectionData({ collections, queryClient })
 
@@ -107,29 +108,19 @@ export const useFeed = (
       )
     },
     select: (data) => data?.pages.flat(),
-    // Keep the loaded feed stable for 5 minutes. Without a staleTime the
-    // react-query default of 0 causes the query to refetch on the next
-    // mount/focus right after the first paint. If that refetch settles
-    // empty (transient backend result, or a different validator node in
-    // the fleet returning nothing), react-query replaces the populated
-    // feed with `[]` — the same blank-feed bug fixed in useForYouFeed
-    // via staleTime: Infinity. 5 minutes is used here instead because
-    // the "Latest" feed is chronological and users expect fresh content
-    // when they return after a while; Infinity would suppress that.
-    // Callers can override via options.staleTime if needed.
     staleTime: 5 * 60 * 1000,
     ...options,
-    // Require a fully-resolved id (`!= null` excludes `undefined`). While
-    // the account is still loading `currentUserId` is `undefined`; running
-    // the query then would cache `[]` under the `[feed, undefined]` key —
-    // an entry a later render could briefly surface as "no content".
     enabled: options?.enabled !== false && currentUserId != null
   })
 
-  const data = query.data ?? []
-  const trackIds = data
-    .filter((d) => d.type === EntityType.TRACK)
-    .map((d) => d.id as ID)
+  const data = useMemo(() => query.data ?? [], [query.data])
+  const trackIds = useMemo(
+    () =>
+      data.filter((d) => d.type === EntityType.TRACK).map((d) => d.id as ID),
+    [data]
+  )
+
+  const loadNextPage = useLoadNextPage(query)
 
   return {
     data,
@@ -142,7 +133,7 @@ export const useFeed = (
     isInitialLoading: query.isInitialLoading,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
-    loadNextPage: makeLoadNextPage(query),
+    loadNextPage,
     refetch: query.refetch,
     queryKey
   }

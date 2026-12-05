@@ -51,10 +51,12 @@ export const ConfirmEmailPage = () => {
       const sanitizedOtp = otp.replace(/\s/g, '')
       dispatch(setValueField('otp', sanitizedOtp))
       dispatch(setValueField('email', email))
-      dispatch(startSignUp())
+      if (isGuest) {
+        dispatch(startSignUp())
+      }
       dispatch(signIn(email, password, sanitizedOtp))
     },
-    [dispatch, email, password]
+    [dispatch, email, password, isGuest]
   )
 
   return (

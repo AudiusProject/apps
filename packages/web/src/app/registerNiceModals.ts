@@ -1,64 +1,8 @@
-/**
- * Side-effect imports for nice-modal-react registrations.
- *
- * Each imported module calls `NiceModal.register(id, Component)` and
- * `registerNiceModalId(id)` at module scope. Importing this file from
- * `AppProviders` ensures all registered modals are available before
- * anything tries to `showNiceModal(id)`.
- *
- * Add new NiceModal-managed modals here as they migrate.
- */
 import { createElement, lazy, Suspense, type ComponentType } from 'react'
 
 import { registerNiceModalId } from '@audius/common/services'
 import NiceModal from '@ebay/nice-modal-react'
 
-import 'components/add-cash-modal/AddCashModal'
-import 'components/add-to-collection/desktop/AddToCollectionModal'
-import 'components/album-track-remove-confirmation-modal/AlbumTrackRemoveConfirmationModal'
-import 'components/artist-pick-modal/ArtistPickModal'
-import 'components/delete-playlist-confirmation-modal/DeletePlaylistConfirmationModal'
-import 'components/delete-track-confirmation-modal/DeleteTrackConfirmationModal'
-import 'components/download-track-archive-modal/DownloadTrackArchiveModal'
-import 'components/duplicate-add-confirmation-modal/DuplicateAddConfirmationModal'
-import 'components/early-release-confirmation-modal/EarlyReleaseConfirmationModal'
-import 'components/edit-access-confirmation-modal/EditAccessConfirmationModal'
-import 'components/finalize-winners-confirmation-modal/FinalizeWinnersConfirmationModal'
-import 'components/hide-confirmation-modal/HideContentConfirmationModal'
-import 'components/host-remix-contest-modal/HostRemixContestModal'
-import 'components/inbox-unavailable-modal/InboxUnavailableModal'
-import 'components/leaving-audius-modal/LeavingAudiusModal'
-import 'components/locked-content-modal/LockedContentModal'
-import 'components/payout-wallet-modal/PayoutWalletModal'
-import 'components/premium-content-purchase-modal/PremiumContentPurchaseModal'
-import 'components/publish-confirmation-modal/PublishConfirmationModal'
-import 'components/publish-hidden-tracks-confirmation-modal/PublishHiddenTracksConfirmationModal'
-import 'components/receive-tokens-modal/ReceiveTokensModal'
-import 'components/replace-track-confirmation-modal/ReplaceTrackConfirmationModal'
-import 'components/replace-track-progress-modal/ReplaceTrackProgressModal'
-import 'components/rewards/modals/ClaimAllRewardsModal'
-import 'components/rewards/modals/TopAPI'
-import 'components/share-modal/ShareModal'
-import 'components/transaction-details-modal/TransactionDetailsModal'
-import 'components/upload-confirmation-modal/UploadConfirmationModal'
-import 'components/usdc-purchase-details-modal/USDCPurchaseDetailsModal'
-import 'components/usdc-transaction-details-modal/USDCTransactionDetailsModal'
-import 'components/user-badges/TierExplainerModal'
-import 'components/wait-for-download-modal/WaitForDownloadModal'
-import 'components/welcome-modal/WelcomeModal'
-import 'components/withdraw-usdc-modal/WithdrawUSDCModal'
-import 'pages/audio-page/components/modals/AudioBreakdownModal'
-import 'pages/audio-page/components/modals/TransferAudioMobileDrawer'
-import 'pages/chat-page/components/ChatBlastModal'
-import 'pages/fan-club-detail-page/components/ClaimVestedCoinsModal'
-import 'pages/rewards-page/components/modals/ChallengeRewardsModal/ChallengeRewardsModal'
-
-/**
- * Wallet and Coinflow modals are registered lazily to keep AppKit and Coinflow
- * out of the entry chunk. NiceModal only renders visible modals, so nothing
- * loads until one opens. Registration stays here (not in the modal modules) so
- * the lazy import can't re-register and remount an open modal.
- */
 const registerLazyModal = (
   id: string,
   loader: () => Promise<{ default: ComponentType<any> }>
@@ -95,4 +39,248 @@ registerLazyModal('CoinflowWithdraw', () =>
   import(
     'components/withdraw-usdc-modal/components/CoinflowWithdrawModal'
   ).then((m) => ({ default: m.CoinflowWithdrawModal }))
+)
+
+registerLazyModal('AddCashModal', () =>
+  import('components/add-cash-modal/AddCashModal').then((m) => ({
+    default: m.AddCashModal
+  }))
+)
+
+registerLazyModal('PayoutWallet', () =>
+  import('components/payout-wallet-modal/PayoutWalletModal').then((m) => ({
+    default: m.PayoutWalletModal
+  }))
+)
+
+registerLazyModal('PremiumContentPurchaseModal', () =>
+  import(
+    'components/premium-content-purchase-modal/PremiumContentPurchaseModal'
+  ).then((m) => ({
+    default: m.PremiumContentPurchaseModal
+  }))
+)
+
+registerLazyModal('ReceiveTokensModal', () =>
+  import('components/receive-tokens-modal/ReceiveTokensModal').then((m) => ({
+    default: m.ReceiveTokensModal
+  }))
+)
+
+registerLazyModal('TransactionDetails', () =>
+  import('components/transaction-details-modal/TransactionDetailsModal').then(
+    (m) => ({
+      default: m.TransactionDetailsModal
+    })
+  )
+)
+
+registerLazyModal('USDCPurchaseDetailsModal', () =>
+  import(
+    'components/usdc-purchase-details-modal/USDCPurchaseDetailsModal'
+  ).then((m) => ({
+    default: m.USDCPurchaseDetailsModal
+  }))
+)
+
+registerLazyModal('USDCTransactionDetailsModal', () =>
+  import(
+    'components/usdc-transaction-details-modal/USDCTransactionDetailsModal'
+  ).then((m) => ({
+    default: m.USDCTransactionDetailsModal
+  }))
+)
+
+registerLazyModal('WithdrawUSDCModal', () =>
+  import('components/withdraw-usdc-modal/WithdrawUSDCModal').then((m) => ({
+    default: m.WithdrawUSDCModal
+  }))
+)
+
+registerLazyModal(
+  'AudioBreakdown',
+  () => import('pages/audio-page/components/modals/AudioBreakdownModal')
+)
+
+registerLazyModal(
+  'TransferAudioMobileWarning',
+  () => import('pages/audio-page/components/modals/TransferAudioMobileDrawer')
+)
+
+registerLazyModal('ClaimVestedCoinsModal', () =>
+  import('pages/fan-club-detail-page/components/ClaimVestedCoinsModal').then(
+    (m) => ({
+      default: m.ClaimVestedCoinsModal
+    })
+  )
+)
+
+registerLazyModal('ClaimAllRewards', () =>
+  import('components/rewards/modals/ClaimAllRewardsModal').then((m) => ({
+    default: m.ClaimAllRewardsModal
+  }))
+)
+
+registerLazyModal('ChallengeRewards', () =>
+  import(
+    'pages/rewards-page/components/modals/ChallengeRewardsModal/ChallengeRewardsModal'
+  ).then((m) => ({
+    default: m.ChallengeRewardsModal
+  }))
+)
+
+registerLazyModal('LockedContent', () =>
+  import('components/locked-content-modal/LockedContentModal').then((m) => ({
+    default: m.LockedContentModal
+  }))
+)
+
+registerLazyModal(
+  'AddToCollection',
+  () => import('components/add-to-collection/desktop/AddToCollectionModal')
+)
+registerLazyModal('AlbumTrackRemoveConfirmation', () =>
+  import(
+    'components/album-track-remove-confirmation-modal/AlbumTrackRemoveConfirmationModal'
+  ).then((m) => ({
+    default: m.AlbumTrackRemoveConfirmationModal
+  }))
+)
+registerLazyModal('ArtistPick', () =>
+  import('components/artist-pick-modal/ArtistPickModal').then((m) => ({
+    default: m.ArtistPickModal
+  }))
+)
+registerLazyModal(
+  'DeletePlaylistConfirmation',
+  () =>
+    import(
+      'components/delete-playlist-confirmation-modal/DeletePlaylistConfirmationModal'
+    )
+)
+registerLazyModal('DeleteTrackConfirmation', () =>
+  import(
+    'components/delete-track-confirmation-modal/DeleteTrackConfirmationModal'
+  ).then((m) => ({
+    default: m.DeleteTrackConfirmationModal
+  }))
+)
+registerLazyModal('DuplicateAddConfirmation', () =>
+  import(
+    'components/duplicate-add-confirmation-modal/DuplicateAddConfirmationModal'
+  ).then((m) => ({
+    default: m.DuplicateAddConfirmationModal
+  }))
+)
+registerLazyModal('EarlyReleaseConfirmation', () =>
+  import(
+    'components/early-release-confirmation-modal/EarlyReleaseConfirmationModal'
+  ).then((m) => ({
+    default: m.EarlyReleaseConfirmationModal
+  }))
+)
+registerLazyModal('EditAccessConfirmation', () =>
+  import(
+    'components/edit-access-confirmation-modal/EditAccessConfirmationModal'
+  ).then((m) => ({
+    default: m.EditAccessConfirmationModal
+  }))
+)
+registerLazyModal('FinalizeWinnersConfirmation', () =>
+  import(
+    'components/finalize-winners-confirmation-modal/FinalizeWinnersConfirmationModal'
+  ).then((m) => ({
+    default: m.FinalizeWinnersConfirmationModal
+  }))
+)
+registerLazyModal('HideContentConfirmation', () =>
+  import(
+    'components/hide-confirmation-modal/HideContentConfirmationModal'
+  ).then((m) => ({
+    default: m.HideContentConfirmationModal
+  }))
+)
+registerLazyModal('HostRemixContest', () =>
+  import('components/host-remix-contest-modal/HostRemixContestModal').then(
+    (m) => ({
+      default: m.HostRemixContestModal
+    })
+  )
+)
+registerLazyModal('InboxUnavailableModal', () =>
+  import('components/inbox-unavailable-modal/InboxUnavailableModal').then(
+    (m) => ({
+      default: m.InboxUnavailableModal
+    })
+  )
+)
+registerLazyModal('LeavingAudiusModal', () =>
+  import('components/leaving-audius-modal/LeavingAudiusModal').then((m) => ({
+    default: m.LeavingAudiusModal
+  }))
+)
+registerLazyModal('PublishConfirmation', () =>
+  import('components/publish-confirmation-modal/PublishConfirmationModal').then(
+    (m) => ({
+      default: m.PublishConfirmationModal
+    })
+  )
+)
+registerLazyModal('PublishHiddenTracksConfirmation', () =>
+  import(
+    'components/publish-hidden-tracks-confirmation-modal/PublishHiddenTracksConfirmationModal'
+  ).then((m) => ({
+    default: m.PublishHiddenTracksConfirmationModal
+  }))
+)
+registerLazyModal('ReplaceTrackConfirmation', () =>
+  import(
+    'components/replace-track-confirmation-modal/ReplaceTrackConfirmationModal'
+  ).then((m) => ({
+    default: m.ReplaceTrackConfirmationModal
+  }))
+)
+registerLazyModal('ReplaceTrackProgress', () =>
+  import(
+    'components/replace-track-progress-modal/ReplaceTrackProgressModal'
+  ).then((m) => ({
+    default: m.ReplaceTrackProgressModal
+  }))
+)
+registerLazyModal(
+  'APIRewardsExplainer',
+  () => import('components/rewards/modals/TopAPI')
+)
+registerLazyModal('Share', () =>
+  import('components/share-modal/ShareModal').then((m) => ({
+    default: m.ShareModal
+  }))
+)
+registerLazyModal('UploadConfirmation', () =>
+  import('components/upload-confirmation-modal/UploadConfirmationModal').then(
+    (m) => ({
+      default: m.UploadConfirmationModal
+    })
+  )
+)
+registerLazyModal(
+  'TiersExplainer',
+  () => import('components/user-badges/TierExplainerModal')
+)
+registerLazyModal('WaitForDownloadModal', () =>
+  import('components/wait-for-download-modal/WaitForDownloadModal').then(
+    (m) => ({
+      default: m.WaitForDownloadModal
+    })
+  )
+)
+registerLazyModal('Welcome', () =>
+  import('components/welcome-modal/WelcomeModal').then((m) => ({
+    default: m.WelcomeModal
+  }))
+)
+registerLazyModal('ChatBlastModal', () =>
+  import('pages/chat-page/components/ChatBlastModal').then((m) => ({
+    default: m.ChatBlastModal
+  }))
 )

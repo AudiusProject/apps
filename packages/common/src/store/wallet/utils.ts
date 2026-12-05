@@ -1,5 +1,5 @@
 import { AUDIO, AudioWei } from '@audius/fixed-decimal'
-import { PublicKey } from '@solana/web3.js'
+import bs58 from 'bs58'
 
 import { useUser } from '~/api/tan-query/users/useUser'
 import { Maybe, Nullable } from '~/utils'
@@ -42,11 +42,6 @@ export const badgeTiers: BadgeTierInfo[] = [
   }
 ]
 
-/**
- * Hook to get the tier and verification status for a user
- * @param userId Optional user ID to check. If not provided, uses the current user
- * @returns Object containing tier, isVerified, and tierNumber
- */
 export const useTierAndVerifiedForUser = (userId: Maybe<Nullable<ID>>) => {
   const { data: user } = useUser(userId, {
     select: (user) => ({
@@ -65,8 +60,6 @@ export const useTierAndVerifiedForUser = (userId: Maybe<Nullable<ID>>) => {
   return { tier, isVerified, tierNumber }
 }
 
-// Helpers
-
 export const getTierAndNumberForBalance = (
   balance: StringWei,
   useWei: boolean = true
@@ -83,7 +76,6 @@ export const getTierAndNumberForBalance = (
   return { tier, tierNumber }
 }
 
-/** Gets tier number, highest tier being badgeTiers.length, lowest being 1  */
 export const getTierNumber = (tier: BadgeTier) =>
   badgeTiers.length - badgeTiers.findIndex((t) => t.tier === tier)
 
@@ -92,20 +84,14 @@ export const getTierForUser = (totalBalance: Nullable<StringWei>) => {
   return getTierAndNumberForBalance(balance).tier
 }
 
-// The other fns here use wei formatting, new fan club data doesnt use wei
 export const getTierForUserNonWei = (totalBalance: Nullable<StringWei>) => {
   const balance = totalBalance ?? ('0' as StringWei)
   return getTierAndNumberForBalance(balance, false).tier
 }
 
-/**
- * Checks whether the input address is a valid solana address.
- */
 export const isValidSolAddress = (address: SolanaWalletAddress) => {
   try {
-    // @ts-ignore - need an unused variable to check if the destinationWallet is valid
-    const ignored = new PublicKey(address)
-    return true
+    return bs58.decode(address).length === 32
   } catch (err) {
     console.debug(err)
     return false

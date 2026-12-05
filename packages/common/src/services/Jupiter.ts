@@ -8,15 +8,7 @@ import {
 } from '@jup-ag/api'
 import { PublicKey, TransactionInstruction } from '@solana/web3.js'
 
-import { JupiterTokenSymbol } from '~/store/ui/shared/tokenConstants'
 import { convertBigIntToAmountObject, removeNullable } from '~/utils'
-
-/**
- * The error that gets returned if the slippage is exceeded
- * @see https://github.com/jup-ag/jupiter-cpi/blob/5eb897736d294767200302efd070b16343d8c618/idl.json#L2910-L2913
- * @see https://station.jup.ag/docs/additional-topics/troubleshooting#swap-execution
- */
-export const SLIPPAGE_TOLERANCE_EXCEEDED_ERROR = 6001
 
 export const DEFAULT_MAX_ACCOUNTS = 20
 export const MAX_ALLOWED_ACCOUNTS = 64
@@ -46,16 +38,6 @@ const getInstance = () => {
 
 export const jupiterInstance = getInstance()
 
-export type JupiterQuoteParams = {
-  inputTokenSymbol: JupiterTokenSymbol
-  outputTokenSymbol: JupiterTokenSymbol
-  inputAmount: number
-  slippageBps: number
-  swapMode?: SwapMode
-  onlyDirectRoutes?: boolean
-}
-
-// Add support for mint-based parameters for the useSwapCoins hook
 export type JupiterMintQuoteParams = {
   inputMint: string
   outputMint: string
@@ -90,10 +72,6 @@ export type JupiterQuoteResult = {
   quote: QuoteResponse
 }
 
-/**
- * Gets a quote from Jupiter using mint addresses directly
- * This version is used by the useSwapCoins hook
- */
 export const getJupiterQuoteByMint = async ({
   inputMint,
   outputMint,
@@ -147,11 +125,6 @@ export type JupiterQuoteWithRetryResult = {
   quoteResult: JupiterQuoteResult
 }
 
-/**
- * Gets a Jupiter quote with automatic retry logic for maxAccounts
- * Starts with DEFAULT_MAX_ACCOUNTS and increments by 10 until MAX_ALLOWED_ACCOUNTS
- * Returns the successful quote along with the maxAccounts value that worked
- */
 export const getJupiterQuoteByMintWithRetry = async ({
   inputMint,
   outputMint,
@@ -202,17 +175,11 @@ export const getJupiterQuoteByMintWithRetry = async ({
   }
 }
 
-/**
- * Converts an array of Jupiter instructions to Solana TransactionInstructions
- * Filters out undefined instructions and handles the conversion
- */
 export const convertJupiterInstructions = (
   instructions: (Instruction | undefined)[]
 ): TransactionInstruction[] => {
-  // Flatten and filter out undefined instructions
   const filteredInstructions = instructions.filter(removeNullable)
 
-  // Convert to Solana TransactionInstruction format
   return filteredInstructions.map((i) => {
     return {
       programId: new PublicKey(i.programId),

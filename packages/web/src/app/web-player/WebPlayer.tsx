@@ -62,18 +62,13 @@ import { HeaderContextConsumer } from 'components/header/mobile/HeaderContextPro
 import Navigator from 'components/nav/Navigator'
 import TopLevelPage from 'components/nav/mobile/TopLevelPage'
 import Notice from 'components/notice/Notice'
-import { NotificationPage } from 'components/notification'
 import PlayBarProvider from 'components/play-bar/PlayBarProvider'
 import { RewardClaimedToast } from 'components/reward-claimed-toast/RewardClaimedToast'
-import { USDCBalanceFetcher } from 'components/usdc-balance-fetcher/USDCBalanceFetcher'
 import { useActivityPing } from 'hooks/useActivityPing'
 import { useEnvironment } from 'hooks/useEnvironment'
-import { usePlaybackPositionPersistence } from 'hooks/usePlaybackPositionPersistence'
-import { usePlaybackPositionPolling } from 'hooks/usePlaybackPositionPolling'
-import { usePlaybackRatePersistence } from 'hooks/usePlaybackRatePersistence'
 import { MAIN_CONTENT_ID, MainContentContext } from 'pages/MainContentContext'
 import { TableType } from 'pages/pay-and-earn-page/types'
-import { SubPage } from 'pages/settings-page/components/mobile/SettingsPage'
+import { SubPage } from 'pages/settings-page/types'
 import { remoteConfigInstance } from 'services/remote-config/remote-config-instance'
 import { SsrContext } from 'ssr/SsrContext'
 import { showCookieBanner } from 'store/application/ui/cookieBanner/actions'
@@ -83,12 +78,12 @@ import { shouldShowCookieBanner } from 'utils/gdpr'
 import 'utils/redirect'
 import { CREATE_PLAYLIST_PAGE, getPathname } from 'utils/route'
 
+import { PlaybackPersistence } from './PlaybackPersistence'
 import styles from './WebPlayer.module.css'
 const { getFrostedSurfaceIntensity } = themeSelectors
 const TrendingGenreSelectionPage = lazy(
   () => import('components/trending-genre-selection/TrendingGenreSelectionPage')
 )
-// Lazy load heavy page components for code-splitting
 const FanClubsExplorePage = lazy(() =>
   import('pages/fan-clubs-explore-page/FanClubsExplorePage').then((m) => ({
     default: m.FanClubsExplorePage
@@ -175,6 +170,11 @@ const LibraryPage = lazy(() => import('pages/library-page/LibraryPage'))
 const NotFoundPage = lazy(() =>
   import('pages/not-found-page/NotFoundPage').then((m) => ({
     default: m.NotFoundPage
+  }))
+)
+const NotificationPage = lazy(() =>
+  import('components/notification/NotificationPage').then((m) => ({
+    default: m.NotificationPage
   }))
 )
 const NotificationUsersPage = lazy(() =>
@@ -329,7 +329,6 @@ const {
   USER_ID_PARSER_PAGE
 } = route
 
-// TODO: do we need to lazy load edit?
 const EditTrackPage = lazy(() => import('pages/edit-page'))
 const WeeklyRotationPage = lazy(
   () => import('pages/weekly-rotation-page/WeeklyRotationPage')
@@ -353,7 +352,6 @@ const validSearchCategories = [
   'playlists'
 ]
 
-// Wrapper components for routes that need params or location
 const SearchCategoryLegacyRedirect = () => {
   const params = useParams<{ category?: string; query?: string }>()
   const to = {
@@ -403,7 +401,6 @@ const FanClubDetailPageRoute = ({
   const { ticker } = params
 
   if (ticker && ticker !== ticker.toUpperCase()) {
-    // Preserve the current path prefix (/clubs or /coins)
     const isClubsRoute = location.pathname.startsWith('/clubs')
     const detailPage = isClubsRoute ? CLUB_DETAIL_PAGE : COIN_DETAIL_PAGE
     return (
@@ -507,11 +504,7 @@ const WebPlayer = (props: WebPlayerProps) => {
     useSelector(getFrostedSurfaceIntensity) ?? FrostedSurfaceIntensity.DEFAULT
 
   useActivityPing()
-  usePlaybackRatePersistence()
-  usePlaybackPositionPersistence()
-  usePlaybackPositionPolling()
 
-  // Convert mapDispatchToProps to useCallback with useDispatch
   const updateRouteOnSignUpCompletion = useCallback(
     (route: string) => dispatch(updateRouteOnCompletionAction(route)),
     [dispatch]
@@ -570,12 +563,10 @@ const WebPlayer = (props: WebPlayerProps) => {
     }
   }, [dispatch])
 
-  // Listen to location changes using useLocation hook
   useEffect(() => {
     const newRoute = getPathname(location)
     const previousRoute = previousRouteRef.current
 
-    // Only scroll to top and update state if the pathname actually changed (we dont want to scroll on query params)
     if (newRoute !== previousRoute) {
       scrollToTop()
       previousRouteRef.current = newRoute
@@ -789,7 +780,6 @@ const WebPlayer = (props: WebPlayerProps) => {
         ) : null}
       </AppBannerWrapper>
       <ChatListener />
-      <USDCBalanceFetcher />
       <div
         id='webPlayer'
         className={cn(styles.app, { [styles.mobileApp]: isMobile })}
@@ -1702,6 +1692,7 @@ const WebPlayer = (props: WebPlayerProps) => {
           </Suspense>
         </div>
         <PlayBarProvider />
+        <PlaybackPersistence />
 
         <Suspense fallback={null}>
           <Modals />
@@ -1718,7 +1709,6 @@ const WebPlayer = (props: WebPlayerProps) => {
 
 const RouterWebPlayer = WebPlayer
 
-// Taking this approach because the class component cannot use hooks
 type FeatureFlaggedWebPlayerProps = Omit<WebPlayerProps, 'isProduction'>
 
 const FeatureFlaggedWebPlayer = (props: FeatureFlaggedWebPlayerProps) => {
@@ -1731,7 +1721,6 @@ const MainContentRouterWebPlayer = () => {
   return (
     <MainContentContext.Consumer>
       {({ ref, setRef }) => {
-        // Convert MutableRefObject<HTMLDivElement | undefined> to RefObject<HTMLDivElement>
         const mainContentRef = ref as React.RefObject<HTMLDivElement>
         return (
           <FeatureFlaggedWebPlayer

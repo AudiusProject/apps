@@ -28,6 +28,7 @@ type AppContextType = {
   audiusSdk?: AudiusSdkWithServices
   remoteConfig: RemoteConfigInstance
   localStorage: LocalStorage
+  reloadApp?: () => void
 }
 
 export const AppContext = createContext<AppContextType | null>(null)

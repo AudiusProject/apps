@@ -4,8 +4,7 @@ import {
   Configuration,
   SolanaRelay,
   createSdkWithServices,
-  type AudiusSdkWithServices,
-  ArchiverService
+  type AudiusSdkWithServices
 } from '@audius/sdk'
 
 import { env } from 'app/services/env'
@@ -20,8 +19,6 @@ let sdkInstance: AudiusSdkWithServices
 const initSdk = async () => {
   inProgress = true
 
-  // For now, the only solana relay we want to use is on DN 1, so hardcode
-  // the selection there.
   const solanaRelay = new SolanaRelay(
     new Configuration({
       basePath: '/solana',
@@ -40,22 +37,6 @@ const initSdk = async () => {
     })
   )
 
-  const archiverService = new ArchiverService(
-    new Configuration({
-      basePath: '/archive',
-      middleware: [
-        {
-          pre: async (context) => {
-            const endpoint = env.ARCHIVE_ENDPOINT
-            const url = `${endpoint}${context.url}`
-            return { url, init: context.init }
-          }
-        }
-      ]
-    })
-  )
-
-  // Overrides some DN configuration from optimizely
   const audiusWalletClient = await getAudiusWalletClient()
 
   const audiusSdk = createSdkWithServices({
@@ -64,8 +45,7 @@ const initSdk = async () => {
     environment: env.ENVIRONMENT,
     services: {
       solanaRelay,
-      audiusWalletClient,
-      archiverService
+      audiusWalletClient
     }
   })
   sdkInstance = audiusSdk
@@ -77,7 +57,7 @@ const initSdk = async () => {
 export const audiusSdk = async () => {
   if (inProgress) {
     await new Promise((resolve) => {
-      sdkEventEmitter.addListener(SDK_LOADED_EVENT_NAME, resolve)
+      sdkEventEmitter.once(SDK_LOADED_EVENT_NAME, resolve)
     })
     return sdkInstance
   } else if (!sdkInstance) {

@@ -19,18 +19,7 @@ import { CommentDrawer } from './CommentDrawer'
 interface CommentDrawerContextState {
   isOpen: boolean
   open: (data: CommentDrawerData) => void
-  /**
-   * Close the comment drawer only. Use this for dismissal flows where the
-   * user is staying on the now-playing screen (swipe-down on the bottom
-   * sheet, X button, programmatic dismiss).
-   */
   close: (trackId: ID) => void
-  /**
-   * Close the comment drawer AND any open now-playing drawer behind it.
-   * Use this for in-drawer navigation actions (clicking a user link,
-   * mention, etc.) so the destination screen is actually visible once
-   * the navigation push lands.
-   */
   closeAndExitNowPlaying: (trackId: ID) => void
 }
 
@@ -38,9 +27,6 @@ const CommentDrawerContext = createContext<
   CommentDrawerContextState | undefined
 >(undefined)
 
-/**
- * Provider resposible for managing the state of the comment drawer
- */
 export const CommentDrawerProvider = (props: PropsWithChildren) => {
   const { children } = props
   const [isOpen, setIsOpen] = useState(false)
@@ -48,6 +34,7 @@ export const CommentDrawerProvider = (props: PropsWithChildren) => {
     useDrawer('NowPlaying')
   const [drawerData, setDrawerData] = useState<CommentDrawerData>()
   const bottomSheetModalRef = useRef<BottomSheetModal>(null)
+  const sheetDismissedRef = useRef(false)
 
   const open = useCallback((props: CommentDrawerData) => {
     setDrawerData(props)
@@ -56,12 +43,11 @@ export const CommentDrawerProvider = (props: PropsWithChildren) => {
   }, [])
 
   const close = useCallback(() => {
-    // Closes the comment drawer only. The now-playing drawer should stay
-    // open here — the BottomSheetModal's onDismiss callback (swipe-down,
-    // backdrop tap, X button) routes through this path and historically
-    // also closed the now-playing drawer underneath, which is the bug.
-    // Navigation flows that need both drawers closed call
-    // `closeAndExitNowPlaying` instead.
+    setIsOpen(false)
+  }, [])
+
+  const handleSheetDismissed = useCallback(() => {
+    sheetDismissedRef.current = true
     setIsOpen(false)
   }, [])
 
@@ -74,8 +60,9 @@ export const CommentDrawerProvider = (props: PropsWithChildren) => {
 
   useEffect(() => {
     if (isOpen) {
+      sheetDismissedRef.current = false
       bottomSheetModalRef.current?.present()
-    } else {
+    } else if (!sheetDismissedRef.current) {
       bottomSheetModalRef.current?.dismiss()
     }
   }, [isOpen])
@@ -90,6 +77,7 @@ export const CommentDrawerProvider = (props: PropsWithChildren) => {
           {...drawerData}
           bottomSheetModalRef={bottomSheetModalRef}
           handleClose={close}
+          onSheetDismissed={handleSheetDismissed}
         />
       ) : null}
     </CommentDrawerContext.Provider>

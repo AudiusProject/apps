@@ -1,4 +1,4 @@
-import * as tus from 'tus-js-client'
+import type { Upload } from 'tus-js-client'
 
 import { productionConfig } from '../../config/production'
 import fetch from '../../utils/fetch'
@@ -18,11 +18,16 @@ import type {
   UploadFileParams
 } from './types'
 
-const MAX_TRACK_TRANSCODE_TIMEOUT = 3600000 // 1 hour
-const MAX_TRACK_TRANSCODE_NO_PROGRESS_TIMEOUT = 1200000 // 20 minutes
-const MAX_IMAGE_RESIZE_TIMEOUT_MS = 300000 // 5 minutes
-const POLL_STATUS_INTERVAL = 3000 // 3s
-const MAX_DONE_WITHOUT_RESULTS_MS = 120000 // 2 minutes
+const loadTus = async () => {
+  const tus: any = await import('tus-js-client')
+  return ('Upload' in tus ? tus : tus.default) as typeof import('tus-js-client')
+}
+
+const MAX_TRACK_TRANSCODE_TIMEOUT = 3600000
+const MAX_TRACK_TRANSCODE_NO_PROGRESS_TIMEOUT = 1200000
+const MAX_IMAGE_RESIZE_TIMEOUT_MS = 300000
+const POLL_STATUS_INTERVAL = 3000
+const MAX_DONE_WITHOUT_RESULTS_MS = 120000
 
 export class Storage implements StorageService {
   /**
@@ -46,7 +51,7 @@ export class Storage implements StorageService {
    */
   uploadFile({ file, onProgress, metadata }: UploadFileParams) {
     const ac = new AbortController()
-    let upload: tus.Upload | undefined
+    let upload: Upload | undefined
     let uploadPromise: Promise<UploadResponse> | undefined
     let cachedTotal = 0
 
@@ -56,18 +61,16 @@ export class Storage implements StorageService {
           return uploadPromise
         }
         uploadPromise = new Promise<UploadResponse>((resolve, reject) => {
-          this.storageNodeSelector
-            .getSelectedNode()
-            .then((selectedNode) => {
+          Promise.all([this.storageNodeSelector.getSelectedNode(), loadTus()])
+            .then(([selectedNode, tus]) => {
               if (!selectedNode) {
                 reject(new Error('No node available'))
                 return
               }
-              // In Node, tus-js-client accepts Buffer or fs.ReadStream as the
-              // source. When the caller passes a NodeFile wrapper
-              // (`{ buffer, name, type }`) — which is what the zod
-              // CrossPlatformFile schema validates in Node — unwrap it so the
-              // underlying Buffer reaches tus instead of the plain object.
+              if (ac.signal.aborted) {
+                reject(new Error('Upload aborted'))
+                return
+              }
               const tusSource =
                 (file as any) &&
                 typeof Buffer !== 'undefined' &&
@@ -108,20 +111,21 @@ export class Storage implements StorageService {
                     transcode: 0
                   })
                 },
-                onSuccess: async () => {
+                onSuccess: () => {
                   const uploadId = upload?.url?.split('/').pop()
                   if (!uploadId) {
                     reject(new Error('No upload ID received'))
                     return
                   }
-                  const res = await this.pollProcessingStatus(
+                  this.pollProcessingStatus(
                     uploadId,
                     metadata.template,
                     cachedTotal,
                     onProgress,
                     ac.signal
                   )
-                  resolve(res)
+                    .then(resolve)
+                    .catch(reject)
                 }
               })
 
@@ -185,14 +189,14 @@ export class Storage implements StorageService {
     secondOffset: number
     userId: number
   }) {
-    const contentNodeEndpoint = await this.storageNodeSelector.getSelectedNode()
+    const storageNodeEndpoint = await this.storageNodeSelector.getSelectedNode()
 
-    if (!contentNodeEndpoint) {
-      throw new Error('No content node available')
+    if (!storageNodeEndpoint) {
+      throw new Error('No validator node available')
     }
 
     const url = new URL(
-      `${contentNodeEndpoint}/generate_preview/${cid}/${secondOffset}`
+      `${storageNodeEndpoint}/generate_preview/${cid}/${secondOffset}`
     )
     url.searchParams.set('userId', String(userId))
 
@@ -223,7 +227,6 @@ export class Storage implements StorageService {
     const start = Date.now()
     let lastProgressUpdate = Date.now()
     let lastTranscodeProgress = 0
-    // When a node first reported done without a 320 result.
     let doneWithoutResultsSince: number | null = null
 
     const maxPollingMs =
@@ -232,18 +235,15 @@ export class Storage implements StorageService {
         : MAX_IMAGE_RESIZE_TIMEOUT_MS
 
     while (Date.now() - start < maxPollingMs) {
+      if (abortSignal?.aborted) {
+        throw new Error('Upload aborted')
+      }
       try {
-        if (abortSignal?.aborted) {
-          throw new Error('Upload aborted')
-        }
         const resp = await this.getProcessingStatus(id)
         if (resp?.status === 'done') {
           if (template !== 'audio' || resp.results?.['320']) {
             return resp
           }
-          // A node can report done before its copy of the upload row has the
-          // transcode results. Keep polling, on the next node, until the 320
-          // cid shows up.
           doneWithoutResultsSince ??= Date.now()
           if (
             Date.now() - doneWithoutResultsSince >
@@ -258,7 +258,6 @@ export class Storage implements StorageService {
           )
           await this.storageNodeSelector.getSelectedNode(true)
         } else if (template === 'audio' && resp.transcode_progress) {
-          // Only update lastProgressUpdate if the progress has increased
           if (resp.transcode_progress > lastTranscodeProgress) {
             lastProgressUpdate = Date.now()
             lastTranscodeProgress = resp.transcode_progress
@@ -282,7 +281,6 @@ export class Storage implements StorageService {
           )
         }
       } catch (e: any) {
-        // Rethrow if error is "Upload failed", stalled, or if status code is 422 (Unprocessable Entity)
         if (
           e.message?.startsWith('Upload failed') ||
           e.message?.startsWith('Upload reported done') ||
@@ -292,7 +290,6 @@ export class Storage implements StorageService {
           throw e
         }
 
-        // Swallow errors caused by failure to establish connection to node so we can retry polling
         this.logger.error(`Failed to poll for processing status, ${e}`)
       }
 

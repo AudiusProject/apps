@@ -5,21 +5,22 @@ import { playbackSelectors, playbackRateValueMap } from '@audius/common/store'
 import { Genre } from '@audius/common/utils'
 import { useAppState } from '@react-native-community/hooks'
 import type { GestureResponderEvent } from 'react-native'
-import { Easing, View, Animated, PanResponder } from 'react-native'
-import LinearGradient from 'react-native-linear-gradient'
+import { View, Animated, PanResponder } from 'react-native'
 import TrackPlayer from 'react-native-track-player'
 import { useSelector } from 'react-redux'
 import { useAsync, usePrevious } from 'react-use'
 
+import { LinearGradient } from '@audius/harmony-native'
 import { usePressScaleAnimation } from 'app/hooks/usePressScaleAnimation'
 import { makeStyles } from 'app/styles'
-import { attachToDx } from 'app/utils/animation'
+import type { LinearAnimation } from 'app/utils/animation'
+import { animateLinear, attachToDx } from 'app/utils/animation'
 import { useThemeColors } from 'app/utils/theme'
 
 const { getPlaybackRate, getSeek, getSeekCounter } = playbackSelectors
 
-// How much the handle "grows" when pressing
 const HANDLE_GROW_SCALE = 1.1
+const MARKER_SIZE = 4
 
 const useStyles = makeStyles(({ palette, spacing }) => ({
   root: {
@@ -36,9 +37,6 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
     overflow: 'hidden'
   },
   tracker: {
-    // The tracker must be the full width of the rail
-    // so that it can have rounded edges. It animates
-    // by sliding (translateX) instead of by growing.
     flexGrow: 1,
     backgroundColor: palette.neutral,
     borderRadius: 2,
@@ -57,10 +55,6 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
     backgroundColor: palette.neutralLight2,
     borderColor: palette.borderNegative,
     borderWidth: 1,
-    // Note: React-native-shadow-2 seems to lose fidelity
-    // when styling such a small shadow.
-    // TODO: Revisit this, but as of writing, these values
-    // are fairly good on android/ios
     shadowColor: 'rgb(133,129,153)',
     shadowOffset: {
       width: 0,
@@ -69,47 +63,29 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
     shadowOpacity: 0.5,
     shadowRadius: 2,
     elevation: 3
+  },
+  marker: {
+    position: 'absolute',
+    top: -8,
+    width: MARKER_SIZE,
+    height: MARKER_SIZE,
+    borderRadius: MARKER_SIZE / 2,
+    backgroundColor: palette.secondary
   }
 }))
 
 type SliderProps = {
-  /**
-   * A unique key to represent this instances of playback.
-   * If the user replays the same track, mediaKey should change
-   */
   mediaKey: string
-  /**
-   * Whether audio is playing and the scrubber should animate
-   */
   isPlaying: boolean
-  /**
-   * The duration of the currently playing track
-   */
   duration: number
-  /**
-   * Callback invoked when focus is gained on the scrubber
-   */
   onPressIn: () => void
   onPressOut: () => void
-  /**
-   * Callback invoked when focus is lost on the scrubber
-   */
   onNewPosition: (percentComplete: number) => void
-  /**
-   * Callback invoked when dragging on the scrubber. A drag
-   * begins by grabbing the handle or pressing the rail
-   * and then dragging.
-   */
   onDrag: (percentComplete: number) => void
   onDragRelease: () => void
+  markers?: number[]
 }
 
-/**
- * Slider is an internal component of Scrubber (without the timestamps).
- * It is separated as a different component so that it can be memoized
- * independently in such a way where dragging the Slider does not cause
- * re-renders of itself, despite having to update external timestamps on "drag."
- */
 export const Slider = memo(function Slider(props: SliderProps) {
   const {
     mediaKey,
@@ -119,7 +95,8 @@ export const Slider = memo(function Slider(props: SliderProps) {
     onPressOut,
     onNewPosition,
     onDrag,
-    onDragRelease
+    onDragRelease,
+    markers
   } = props
   const trackGenre = useCurrentTrack({
     select: (track) => track?.genre
@@ -129,9 +106,7 @@ export const Slider = memo(function Slider(props: SliderProps) {
   const seek = useSelector(getSeek)
   const seekCounter = useSelector(getSeekCounter)
 
-  // Animation to translate the handle and tracker
   const translationAnim = useRef(new Animated.Value(0)).current
-  // Scale animation for the handle
   const {
     scale: handleScale,
     handlePressIn: handlePressHandleIn,
@@ -139,11 +114,8 @@ export const Slider = memo(function Slider(props: SliderProps) {
   } = usePressScaleAnimation(HANDLE_GROW_SCALE)
 
   const railRef = useRef<View>(null)
-  // The rail component's width
   const [railWidth, setRailWidth] = useState(0)
-  // The rail component's distance from the left
   const [railPageX, setRailPageX] = useState(0)
-  // The position of the drag-handle
   const [handlePosition, setHandlePosition] = useState(0)
 
   const getRailPageX = () => {
@@ -156,12 +128,9 @@ export const Slider = memo(function Slider(props: SliderProps) {
 
   useEffect(getRailPageX, [railRef])
 
-  const currentAnimation = useRef<Animated.CompositeAnimation | undefined>(
-    undefined
-  )
+  const currentAnimation = useRef<LinearAnimation | undefined>(undefined)
   const playbackRate = useSelector(getPlaybackRate)
 
-  // Calculate the actual playback rate based on track type
   const isLongFormContent =
     trackGenre === Genre.Podcasts || trackGenre === Genre.Audiobooks
   const actualPlaybackRate = isLongFormContent
@@ -169,17 +138,13 @@ export const Slider = memo(function Slider(props: SliderProps) {
     : 1.0
 
   const play = useCallback(
-    (timeRemaining: number) => {
-      currentAnimation.current = Animated.timing(translationAnim, {
-        toValue: railWidth,
-        duration: timeRemaining / actualPlaybackRate,
-        easing: Easing.linear,
-        // Can't use native driver because this animation is potentially hours long,
-        // and would have to be serialized into an array to be passed to the native layer.
-        // The array exceeds the number of properties allowed in hermes
-        useNativeDriver: false
+    (percentComplete: number, timeRemaining: number) => {
+      currentAnimation.current?.stop()
+      currentAnimation.current = animateLinear(translationAnim, {
+        from: percentComplete * railWidth,
+        to: railWidth,
+        duration: timeRemaining / actualPlaybackRate
       })
-      currentAnimation.current.start()
     },
     [translationAnim, railWidth, actualPlaybackRate]
   )
@@ -188,17 +153,16 @@ export const Slider = memo(function Slider(props: SliderProps) {
     currentAnimation.current?.stop()
   }, [currentAnimation])
 
+  useEffect(() => pause, [pause])
+
   const onPressRail = useCallback(
     (e: GestureResponderEvent) => {
-      // Use the pageX from the native event to determine where
-      // the press was. Unfortunately locationX reports
-      // inconsistent results because of the animation
       const newPosition = e.nativeEvent.pageX - railPageX
       setHandlePosition(newPosition)
       Animated.timing(translationAnim, {
         duration: 100,
         toValue: newPosition,
-        useNativeDriver: false
+        useNativeDriver: true
       }).start()
       handlePressHandleIn()
       onPressIn()
@@ -215,13 +179,12 @@ export const Slider = memo(function Slider(props: SliderProps) {
   const animateFromNowToEnd = useCallback(
     (percentComplete: number) => {
       if (isPlaying && duration !== undefined) {
-        play((1 - percentComplete) * duration * 1000)
+        play(percentComplete, (1 - percentComplete) * duration * 1000)
       }
     },
     [isPlaying, duration, play]
   )
 
-  // When the media key changes, reset the scrubber
   useEffect(() => {
     if (duration) {
       translationAnim.setValue(0)
@@ -309,8 +272,6 @@ export const Slider = memo(function Slider(props: SliderProps) {
     ]
   )
 
-  // When playing starts, start the scrubber animation.
-  // When playing stops, pause the scrubber animation.
   const prevMediaKey = useRef<string>(mediaKey)
   const durationRef = useRef<number>(duration)
   useEffect(() => {
@@ -321,12 +282,14 @@ export const Slider = memo(function Slider(props: SliderProps) {
     if (isPlaying) {
       if (durationRef.current !== undefined) {
         if (mediaKey !== prevMediaKey.current) {
-          // New media key, playback starts at 0
-          play(durationRef.current * 1000)
+          play(0, durationRef.current * 1000)
           prevMediaKey.current = mediaKey
         } else {
           const { position } = await TrackPlayer.getProgress()
-          play((durationRef.current - position) * 1000)
+          play(
+            durationRef.current === 0 ? 0 : position / durationRef.current,
+            (durationRef.current - position) * 1000
+          )
         }
       }
     } else {
@@ -337,10 +300,6 @@ export const Slider = memo(function Slider(props: SliderProps) {
   const appState = useAppState()
   const previousAppState = usePrevious(appState)
 
-  /**
-   * Ensures the slider handle's position is correctly updated when app
-   * becomes active.
-   */
   useAsync(async () => {
     if (previousAppState === 'background' && appState === 'active') {
       const { position } = await TrackPlayer.getProgress()
@@ -350,7 +309,7 @@ export const Slider = memo(function Slider(props: SliderProps) {
 
       setHandlePosition(percentComplete * railWidth)
       if (isPlaying && durationRef.current !== undefined) {
-        play((durationRef.current - position) * 1000)
+        play(percentComplete, (durationRef.current - position) * 1000)
       }
     }
   }, [isPlaying, appState, previousAppState, play, railWidth, translationAnim])
@@ -390,9 +349,6 @@ export const Slider = memo(function Slider(props: SliderProps) {
             style={[
               {
                 flex: 1,
-                // Interpolate the handle scale animation to
-                // capture the same timing/easing for the fade in
-                // of the tracker.
                 opacity: handleScale.interpolate({
                   inputRange: [1, HANDLE_GROW_SCALE],
                   outputRange: [0, 1]
@@ -401,7 +357,6 @@ export const Slider = memo(function Slider(props: SliderProps) {
             ]}
           >
             <LinearGradient
-              useAngle
               angle={135}
               colors={[primaryLight2, primaryDark2]}
               style={{ flex: 1 }}
@@ -409,6 +364,18 @@ export const Slider = memo(function Slider(props: SliderProps) {
           </Animated.View>
         </Animated.View>
       </Animated.View>
+      {railWidth > 0
+        ? markers?.map((fraction, index) => (
+            <View
+              key={index}
+              pointerEvents='none'
+              style={[
+                styles.marker,
+                { left: fraction * railWidth - MARKER_SIZE / 2 }
+              ]}
+            />
+          ))
+        : null}
       <Animated.View
         {...panResponder.panHandlers}
         style={[

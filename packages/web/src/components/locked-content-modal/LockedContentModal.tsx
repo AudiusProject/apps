@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 
 import { useGatedContentAccess, useLockedContent } from '@audius/common/hooks'
-import { registerNiceModalId } from '@audius/common/services'
 import {
   PurchaseableContentType,
   gatedContentActions
@@ -67,7 +66,6 @@ export const LockedContentModal = NiceModal.create(() => {
             <LockedContentDetailsTile metadata={track} owner={owner} />
             <GatedContentSection
               isLoading={false}
-              // TODO: album support?
               contentId={track.track_id}
               contentType={PurchaseableContentType.TRACK}
               streamConditions={track.stream_conditions}
@@ -84,6 +82,3 @@ export const LockedContentModal = NiceModal.create(() => {
     </ModalDrawer>
   )
 })
-
-NiceModal.register('LockedContent', LockedContentModal)
-registerNiceModalId('LockedContent')

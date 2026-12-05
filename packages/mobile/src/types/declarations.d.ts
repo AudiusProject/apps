@@ -1,8 +1,7 @@
-/// <reference types="@testing-library/jest-native" />
+/// <reference types="@testing-library/react-native/extend-expect" />
 
 /* eslint-disable import/order, import/no-duplicates */
 
-declare module 'fxa-common-password-list'
 declare module 'react-native-static-server'
 
 declare module '*.svg' {
@@ -56,8 +55,6 @@ declare module '@react-native-masked-view/masked-view' {
   export default class MaskedViewComponent extends React.Component<MaskedViewProps> {}
 }
 
-// Remove everything below when @audius/mobile is no longer dependent on @audius/web
-// These are needed because we currently have to include @audius/web in the typechecking
 declare module '*.module.css' {
   const value: any
   export default value
@@ -70,4 +67,8 @@ declare module '*.json' {
 
 interface Window {
   MSStream: any
+}
+
+declare module 'pako' {
+  export function inflate(data: Uint8Array): Uint8Array
 }

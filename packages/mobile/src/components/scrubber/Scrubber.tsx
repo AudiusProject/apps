@@ -28,38 +28,21 @@ const useStyles = makeStyles(({ palette }) => ({
 }))
 
 type ScrubberProps = {
-  /**
-   * A unique key to represent this instances of playback.
-   * If the user replays the same track, mediaKey should change
-   */
   mediaKey: string
-  /**
-   * Whether audio is playing and the scrubber should animate
-   */
   isPlaying: boolean
-  /**
-   * The duration of the currently playing track
-   */
   duration: number
-  /**
-   * Callback invoked when focus is gained on the scrubber
-   */
   onPressIn: () => void
-  /**
-   * Callback invoked when focus is lost on the scrubber
-   */
   onPressOut: () => void
+  markers?: number[]
 }
 
-/**
- * Scrubber component to control track playback & seek.
- */
 export const Scrubber = ({
   mediaKey,
   isPlaying,
   duration,
   onPressIn,
-  onPressOut
+  onPressOut,
+  markers
 }: ScrubberProps) => {
   const styles = useStyles()
   const dispatch = useDispatch()
@@ -106,8 +89,6 @@ export const Scrubber = ({
     setIsInteracting(false)
   }, [])
 
-  // TODO: disable scrubber animation when now playing is closed
-  // Disable tracking bar animation when now playing bar is open
   return (
     <View style={styles.root}>
       <PositionTimestamp ref={ref} />
@@ -120,6 +101,7 @@ export const Scrubber = ({
         onDrag={handleDrag}
         onDragRelease={handleDragRelease}
         duration={duration}
+        markers={markers}
       />
       <Text style={styles.timestamp} weight='regular' numberOfLines={1}>
         {formatSeconds(duration)}

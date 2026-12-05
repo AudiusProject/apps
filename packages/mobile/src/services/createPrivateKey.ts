@@ -1,10 +1,29 @@
-import { scrypt } from 'react-native-fast-crypto'
+import { NativeModules, Platform } from 'react-native'
+import { scrypt as fastCryptoScrypt } from 'react-native-fast-crypto'
 
-/**
- * Given a user encryptStr and initialization vector, generate a private key
- * @param encryptStr String to encrypt (can be user password or some kind of lookup key)
- * @param ivHex hex string iv value
- */
+const scrypt = async (
+  passwd: Uint8Array,
+  salt: Uint8Array,
+  N: number,
+  r: number,
+  p: number,
+  dkLen: number
+): Promise<Uint8Array> => {
+  const { AudiusScrypt } = NativeModules
+  if (Platform.OS === 'android' && AudiusScrypt) {
+    const keyBase64: string = await AudiusScrypt.scrypt(
+      Buffer.from(passwd).toString('base64'),
+      Buffer.from(salt).toString('base64'),
+      N,
+      r,
+      p,
+      dkLen
+    )
+    return new Uint8Array(Buffer.from(keyBase64, 'base64'))
+  }
+  return await fastCryptoScrypt(passwd, salt, N, r, p, dkLen)
+}
+
 export const createPrivateKey = async (encryptStr: string, ivHex: string) => {
   const N = 32768
   const r = 8

@@ -1,8 +1,6 @@
 import { MouseEvent, useCallback, useMemo } from 'react'
 
-import { useFeatureFlag } from '@audius/common/hooks'
 import { USDCPurchaseDetails } from '@audius/common/models'
-import { FeatureFlags } from '@audius/common/services'
 import { dayjs } from '@audius/common/utils'
 import { USDC } from '@audius/fixed-decimal'
 
@@ -52,7 +50,6 @@ const defaultColumns: SalesTableColumn[] = [
   'spacerRight'
 ]
 
-// Cell Render Functions
 const renderContentNameCell = (cellInfo: PurchaseCell) => {
   const { contentId, contentType } = cellInfo.row.original
   return <TrackNameWithArtwork id={contentId} contentType={contentType} />
@@ -79,7 +76,6 @@ const renderValueCell = (cellInfo: PurchaseCell) => {
   return total
 }
 
-// Columns
 const tableColumnMap = {
   contentName: {
     id: 'contentName',
@@ -133,7 +129,6 @@ const tableColumnMap = {
   }
 }
 
-/** Renders a table of `USDCPurchaseDetails` records, with details intended for the Seller */
 export const SalesTable = ({
   columns = defaultColumns,
   data,
@@ -146,10 +141,6 @@ export const SalesTable = ({
   scrollRef,
   fetchBatchSize
 }: SalesTableProps) => {
-  const { isEnabled: isNetworkCutEnabled } = useFeatureFlag(
-    FeatureFlags.NETWORK_CUT_ENABLED
-  )
-
   const tableColumns = useMemo(
     () => columns.map((id) => tableColumnMap[id]),
     [columns]
@@ -180,9 +171,7 @@ export const SalesTable = ({
       scrollRef={scrollRef}
       fetchBatchSize={fetchBatchSize}
       wrapperClassName={styles.tableWrapper}
-      tableHeaderClassName={
-        isNetworkCutEnabled ? styles.tableHeaderSmallPadding : undefined
-      }
+      tableHeaderClassName={styles.tableHeaderSmallPadding}
       responsiveColumns={RESPONSIVE_TABLE_POLICIES.sales}
     />
   )

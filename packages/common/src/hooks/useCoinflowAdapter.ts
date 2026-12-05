@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import {
+import type {
   Connection,
   PublicKey,
   Transaction,
@@ -12,7 +12,6 @@ import { useWalletAddresses } from '~/api'
 import { useQueryContext } from '~/api/tan-query/utils'
 import { useAppContext } from '~/context'
 import { Name } from '~/models/Analytics'
-import { decorateCoinflowWithdrawalTransaction } from '~/services/audius-backend'
 import {
   BuyUSDCError,
   PurchaseContentError,
@@ -32,10 +31,6 @@ type CoinflowAdapter = {
   connection: Connection
 }
 
-/** An adapter for signing and sending Coinflow withdrawal transactions. It will decorate
- * the incoming transaction to route it through a user bank. The transcation will then be
- * signed with the current user's Solana root wallet and sent/confirmed via Relay.
- */
 export const useCoinflowWithdrawalAdapter = () => {
   const {
     audiusBackend,
@@ -51,7 +46,14 @@ export const useCoinflowWithdrawalAdapter = () => {
     const initWallet = async () => {
       const wallet = await solanaWalletService.getKeypair()
       const sdk = await audiusSdk()
-      const connection = sdk.services.solanaClient.connection
+      const connection = await sdk.services.solanaClient.getConnection()
+      const [
+        { VersionedTransaction },
+        { decorateCoinflowWithdrawalTransaction }
+      ] = await Promise.all([
+        import('@solana/web3.js'),
+        import('~/services/audius-backend/solana')
+      ])
 
       if (!wallet) {
         console.error(
@@ -136,10 +138,6 @@ export const useCoinflowWithdrawalAdapter = () => {
     : null
 }
 
-/** An adapter for signing and sending unmodified Coinflow transactions. Will partialSign with the
- * current user's Solana root wallet and send/confirm locally (no relay).
- * @param onSuccess optional callback to invoke when the relay succeeds
- */
 export const useCoinflowAdapter = ({
   onSuccess,
   onFailure
@@ -159,7 +157,7 @@ export const useCoinflowAdapter = ({
     const initWallet = async () => {
       const wallet = await solanaWalletService.getKeypair()
       const sdk = await audiusSdk()
-      const connection = sdk.services.solanaClient.connection
+      const connection = await sdk.services.solanaClient.getConnection()
       if (!wallet) {
         console.error(
           'useCoinflowWithdrawalAdapter: Missing solana root wallet'
@@ -178,21 +176,16 @@ export const useCoinflowAdapter = ({
             try {
               const transaction = tx as VersionedTransaction
 
-              // Get a more recent blockhash to prevent BlockhashNotFound errors
               transaction.message.recentBlockhash = (
                 await connection.getLatestBlockhash()
               ).blockhash
 
-              // Use our own fee payer as signer
               transaction.message.staticAccountKeys[0] =
                 await sdk.services.solanaRelay.getFeePayer()
               transaction.signatures[0] = Buffer.alloc(64, 0)
 
-              // Sign with user's Eth wallet derived "root" Solana wallet,
-              // which is the source of the funds for the purchase
               transaction.sign([wallet])
 
-              // Send to relay to make use of retry and caching logic
               const { signature } = await sdk.services.solanaRelay.relay({
                 transaction,
                 sendOptions: {

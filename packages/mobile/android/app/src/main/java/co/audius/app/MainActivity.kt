@@ -2,15 +2,16 @@ package co.audius.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import com.bytedance.sdk.open.tiktok.TikTokOpenApiFactory
 import com.bytedance.sdk.open.tiktok.TikTokOpenConfig
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.bridge.Arguments
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
-import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.zoontek.rnbars.RNBars
 import com.zoontek.rnbootsplash.RNBootSplash
 
@@ -46,21 +47,17 @@ class MainActivity : ReactActivity() {
     RNBars.init(this, "light-content")
     TikTokOpenApiFactory.init(TikTokOpenConfig(BuildConfig.TIKTOK_APP_ID))
 
-    // lazy load Google Cast context
-    CastContext.getSharedInstance(this)
+    initCastContext()
   }
 
-  override fun onDestroy() {
-    // Check if this is a configuration change (e.g. rotation)
-    // If it is, we don't want to do cleanup since the activity will be recreated
-    if (!isChangingConfigurations) {
-      // Emit an event to React Native so we can handle cleanup in JS
-      val params = Arguments.createMap()
-      reactInstanceManager
-        .currentReactContext
-        ?.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-        ?.emit("ForceQuitDetected", params)
+  // Throws on devices without Google Play Services (e.g. Huawei)
+  private fun initCastContext() {
+    val gms = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this)
+    if (gms != ConnectionResult.SUCCESS) return
+    try {
+      CastContext.getSharedInstance(this)
+    } catch (e: Exception) {
+      Log.w("MainActivity", "Google Cast unavailable", e)
     }
-    super.onDestroy()
   }
 }

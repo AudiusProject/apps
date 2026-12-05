@@ -1,8 +1,4 @@
-import {
-  PublicKey,
-  SendTransactionError,
-  TransactionInstruction
-} from '@solana/web3.js'
+import type { PublicKey } from '@solana/web3.js'
 
 import { BaseAPI } from '../../api/generated/default'
 import * as runtime from '../../api/generated/default/runtime'
@@ -29,17 +25,17 @@ import {
 } from './types'
 
 /**
- * Client for the Solana Relay Plugin on Discovery.
+ * Client for the Solana Relay Plugin on validator nodes.
  */
 export class SolanaRelay extends BaseAPI {
   /**
    * Public key of the currently selected transaction fee payer
-   * from the selected Discovery Node.
+   * from the selected validator node.
    */
   private feePayer: PublicKey | null = null
 
   /**
-   * Gets a random fee payer public key from the selected discovery node's
+   * Gets a random fee payer public key from the selected validator node's
    * Solana relay plugin.
    *
    * Used when relay transactions don't specify a fee payer override.
@@ -53,6 +49,7 @@ export class SolanaRelay extends BaseAPI {
     const headerParameters: runtime.HTTPHeaders = {
       'Content-Type': 'application/json'
     }
+    const { PublicKey } = await import('@solana/web3.js')
     const response = await this.request(
       {
         path: '/feePayer',
@@ -85,6 +82,9 @@ export class SolanaRelay extends BaseAPI {
     const headerParameters: runtime.HTTPHeaders = {
       'Content-Type': 'application/json'
     }
+    const { PublicKey, TransactionInstruction } = await import(
+      '@solana/web3.js'
+    )
     const response = await this.request(
       {
         path: '/instruction/location',
@@ -110,7 +110,7 @@ export class SolanaRelay extends BaseAPI {
   }
 
   /**
-   * Relays a transaction to the selected discovery node's Solana relay plugin.
+   * Relays a transaction to the selected validator node's Solana relay plugin.
    */
   public async relay(
     params: RelayRequest,
@@ -142,16 +142,17 @@ export class SolanaRelay extends BaseAPI {
         initOverrides
       )
     } catch (e) {
-      // Catch response errors, and if possible, recreate the original
-      // SendTransactionError to transparently raise to the caller.
       if (e instanceof Error && e.name === 'ResponseError') {
         const resp = (e as runtime.ResponseError).response.clone()
-        const body = await resp.json()
+        const body = await resp.json().catch(() => null)
         if (
+          body !== null &&
+          typeof body === 'object' &&
           'error' in body &&
           'transactionMessage' in body &&
           'signature' in body
         ) {
+          const { SendTransactionError } = await import('@solana/web3.js')
           throw new SendTransactionError({
             action: body.error.indexOf('Simulation') > -1 ? 'simulate' : 'send',
             signature: body.signature,
@@ -193,7 +194,6 @@ export class SolanaRelay extends BaseAPI {
 
     const headerParameters: runtime.HTTPHeaders = {}
 
-    // API uses multipart/form-data for the upload
     const formData = new FormData()
     formData.append('name', name)
     formData.append('symbol', symbol)
@@ -285,7 +285,7 @@ export class SolanaRelay extends BaseAPI {
     const noTokenInput = !tokenOutputAmount
     if (noAudioInput && noTokenInput) {
       throw new Error(
-        'Invalid arguments. Either solInputAmount or tokenOutputAmount must be provided'
+        'Invalid arguments. Either audioInputAmount or tokenOutputAmount must be provided'
       )
     }
 

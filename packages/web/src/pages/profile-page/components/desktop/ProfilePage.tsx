@@ -17,8 +17,10 @@ import {
   getProfileRepostsQueryKey
 } from '@audius/common/api'
 import { useMuteUser } from '@audius/common/context'
+import { useFeatureFlag } from '@audius/common/hooks'
 import { commentsMessages } from '@audius/common/messages'
 import { Status } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import { ProfilePageTabs } from '@audius/common/store'
 import { route } from '@audius/common/utils'
 import {
@@ -89,11 +91,14 @@ const LeftColumnSpacer = () => (
 )
 
 const ProfilePage = ({ containerRef }: ProfilePageProps) => {
+  const { isEnabled: isTrackRowsEnabled } = useFeatureFlag(
+    FeatureFlags.TRACK_ROWS
+  )
+  const tileVariant = isTrackRowsEnabled ? 'row' : 'tile'
   const profileFocusRootRef = useRef<HTMLDivElement>(null)
   usePreventOffscreenFocus(profileFocusRootRef)
 
   const {
-    // Profile data
     profile,
     status,
     accountUserId,
@@ -120,11 +125,9 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
     updatedCoverPhoto,
     updatedProfilePicture,
 
-    // Lineups (legacy redux lineups — no longer read here; tanquery below)
     tracksLineupOrder,
     handleLower,
 
-    // State
     editMode,
     areArtistRecommendationsVisible,
     showBlockUserConfirmationModal,
@@ -133,7 +136,6 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
     isBlocked,
     canCreateChat,
 
-    // Handlers
     changeTab,
     onSortByRecent,
     onSortByPopular,
@@ -188,7 +190,9 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
     [handleLower]
   )
   const userRepostsQuery = useProfileReposts(repostsArgs, {
-    enabled: !!handleLower
+    enabled:
+      !!handleLower &&
+      (activeTab === ProfilePageTabs.REPOSTS || !profile || !isArtist)
   })
   const repostsQuerySource = useMemo(
     () => ({
@@ -204,12 +208,7 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
   )
   const showContestsTab = profileHasContest
 
-  // Determine which tab is active. The URL is the source of truth; activeTab
-  // (from useProfilePage, derived from route params) drives the body render.
   const defaultTab = isArtist ? ProfilePageTabs.TRACKS : ProfilePageTabs.REPOSTS
-  // If a viewer hits /:handle/contests on a profile that doesn't qualify for
-  // the tab (host doesn't run any contest), fall back to the default so the
-  // body matches the (now hidden) tab list.
   const rawTab = activeTab ?? defaultTab
   const currentTab =
     rawTab === ProfilePageTabs.CONTESTS && !showContestsTab
@@ -303,6 +302,7 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
                 hasNextPage={userRepostsQuery.hasNextPage}
                 loadNextPage={userRepostsQuery.loadNextPage}
                 variant={LineupVariant.CONDENSED}
+                tileVariant={tileVariant}
                 scrollParent={containerRef?.current ?? null}
               />
             )
@@ -310,7 +310,6 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
         </Box>
       )
     }
-    // Default: Tracks
     return (
       <Box w='100%'>
         {renderProfileCompletionCard()}
@@ -337,6 +336,7 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
                 hasNextPage={artistTracksQuery.hasNextPage}
                 loadNextPage={artistTracksQuery.loadNextPage}
                 variant={LineupVariant.GRID}
+                tileVariant={tileVariant}
                 leadingElementId={profile.artist_pick_track_id ?? undefined}
                 showArtistPick
                 scrollParent={containerRef?.current ?? null}
@@ -361,7 +361,6 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
         </Box>
       )
     }
-    // Default: Reposts
     return (
       <Box w='100%'>
         {renderProfileCompletionCard()}
@@ -382,6 +381,7 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
             hasNextPage={userRepostsQuery.hasNextPage}
             loadNextPage={userRepostsQuery.loadNextPage}
             variant={LineupVariant.CONDENSED}
+            tileVariant={tileVariant}
             maxEntries={profile.repost_count}
             scrollParent={containerRef?.current ?? null}
           />

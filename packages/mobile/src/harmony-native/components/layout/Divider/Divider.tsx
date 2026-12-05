@@ -1,15 +1,12 @@
 import { css } from '@emotion/native'
 import { View } from 'react-native'
-import type { ViewStyle } from 'react-native/types'
+import type { ViewStyle } from 'react-native'
 
 import { useTheme } from '../../../foundations/theme'
 import { Flex } from '../Flex/Flex'
 
 import type { DividerProps } from './types'
 
-/**
- * A separator between two elements, usually consisting of a horizontal or vertical line.
- */
 export const Divider = (props: DividerProps) => {
   const { children, orientation = 'horizontal', style, ...other } = props
   const { color, spacing } = useTheme()

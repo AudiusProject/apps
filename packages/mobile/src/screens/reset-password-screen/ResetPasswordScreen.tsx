@@ -60,9 +60,9 @@ const ResetPasswordScreen = () => {
 
   const handleCancel = useCallback(() => {
     if (isSignedIn) {
-      navigation.navigate('HomeStack')
+      navigation.navigate('HomeStack', undefined, { pop: true })
     } else {
-      navigation.navigate('SignOnStack')
+      navigation.navigate('SignOnStack', undefined, { pop: true })
     }
   }, [navigation, isSignedIn])
 
@@ -73,14 +73,12 @@ const ResetPasswordScreen = () => {
     [resetPassword, email]
   )
 
-  // Restart on success
   useEffect(() => {
     if (isSuccess) {
       RNRestart.Restart()
     }
   }, [isSuccess])
 
-  // Error handling
   useEffect(() => {
     if (isError) {
       toast({ content: messages.error })

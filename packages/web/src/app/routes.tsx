@@ -1,6 +1,6 @@
-import React, { lazy, Suspense, useEffect } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 
-import { SyncLocalStorageUserProvider } from '@audius/common/api'
+import { SyncLocalStorageUserProvider, useHasAccount } from '@audius/common/api'
 import { route } from '@audius/common/utils'
 import NiceModal from '@ebay/nice-modal-react'
 import type { RouteObject } from 'react-router'
@@ -23,7 +23,6 @@ import { AudiusQueryProvider } from './AudiusQueryProvider'
 import { ThemeProvider } from './ThemeProvider'
 import WebPlayer from './web-player/WebPlayer'
 
-// Lazy so @coinflowlabs/react (and nsure-ai) stays out of the entry chunk.
 const CoinflowPurchaseProtection = lazy(() =>
   import('@coinflowlabs/react').then((m) => ({
     default: m.CoinflowPurchaseProtection
@@ -37,7 +36,6 @@ const {
   SIGN_UP_PAGE
 } = route
 
-// Lazy load pages for code splitting
 const SignOnPage = lazy(() => import('pages/sign-on-page'))
 const OAuthLoginPage = lazy(() => import('pages/oauth-login-page'))
 const OAuthSignUpPage = lazy(() =>
@@ -57,7 +55,30 @@ const AppModal = lazy(() => import('pages/modals/AppModal'))
 const MERCHANT_ID = env.COINFLOW_MERCHANT_ID
 const IS_PRODUCTION = env.ENVIRONMENT === 'production'
 
-// Component to set up navigation ref for middleware (must be inside router context)
+const DeferredCoinflowPurchaseProtection = () => {
+  const hasAccount = useHasAccount()
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if ('requestIdleCallback' in window) {
+      const handle = window.requestIdleCallback(() => setReady(true), {
+        timeout: 5000
+      })
+      return () => window.cancelIdleCallback(handle)
+    }
+    const handle = setTimeout(() => setReady(true), 2000)
+    return () => clearTimeout(handle)
+  }, [])
+  if (!ready || !hasAccount) return null
+  return (
+    <Suspense fallback={null}>
+      <CoinflowPurchaseProtection
+        merchantId={MERCHANT_ID || ''}
+        coinflowEnv={IS_PRODUCTION ? 'prod' : 'sandbox'}
+      />
+    </Suspense>
+  )
+}
+
 const NavigationSetup = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate()
 
@@ -71,7 +92,6 @@ const NavigationSetup = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>
 }
 
-// Root layout component that wraps all routes with providers
 const RootLayout = () => {
   return (
     <NavigationSetup>
@@ -92,11 +112,8 @@ const RootLayout = () => {
                               Provider must mount inside them. */}
                           <NiceModal.Provider>
                             <SomethingWrong />
+                            <DeferredCoinflowPurchaseProtection />
                             <Suspense fallback={null}>
-                              <CoinflowPurchaseProtection
-                                merchantId={MERCHANT_ID || ''}
-                                coinflowEnv={IS_PRODUCTION ? 'prod' : 'sandbox'}
-                              />
                               <Outlet />
                             </Suspense>
                           </NiceModal.Provider>
@@ -114,18 +131,15 @@ const RootLayout = () => {
   )
 }
 
-// Create routes configuration
 export const createRoutes = (): RouteObject[] => {
   return [
     {
       element: <RootLayout />,
       children: [
-        // Sign-on alias redirects
         ...SIGN_ON_ALIASES.map((alias) => ({
           path: alias,
           element: <Navigate to={SIGN_IN_PAGE} replace />
         })),
-        // Sign in routes
         {
           path: `${SIGN_IN_PAGE}/*`,
           children: [
@@ -139,7 +153,6 @@ export const createRoutes = (): RouteObject[] => {
             }
           ]
         },
-        // Sign up routes
         {
           path: `${SIGN_UP_PAGE}/*`,
           children: [
@@ -153,7 +166,6 @@ export const createRoutes = (): RouteObject[] => {
             }
           ]
         },
-        // OAuth routes
         {
           path: '/oauth/auth/pay',
           element: <OAuthPayPage />
@@ -170,7 +182,6 @@ export const createRoutes = (): RouteObject[] => {
           path: '/oauth/auth/signup/*',
           element: <OAuthSignUpPage />
         },
-        // Private key exporter routes
         {
           path: PRIVATE_KEY_EXPORTER_SETTINGS_PAGE,
           children: [
@@ -202,7 +213,6 @@ export const createRoutes = (): RouteObject[] => {
             }
           ]
         },
-        // Catch-all route for WebPlayer
         {
           path: '*',
           element: (

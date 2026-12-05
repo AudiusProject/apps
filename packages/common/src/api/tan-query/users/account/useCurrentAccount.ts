@@ -6,7 +6,11 @@ import { primeUserData, useQueryContext } from '~/api/tan-query/utils'
 import { useAppContext } from '~/context/appContext'
 import { Status } from '~/models'
 import { UserMetadata } from '~/models/User'
-import { LocalStorage } from '~/services'
+import {
+  AUDIUS_ACCOUNT_KEY,
+  AUDIUS_ACCOUNT_USER_KEY,
+  LocalStorage
+} from '~/services'
 import { AccountState } from '~/store'
 
 import { QUERY_KEYS } from '../../queryKeys'
@@ -36,8 +40,6 @@ const getLocalAccount = (
     ) {
       primeUserData({ users: [localAccountUser], queryClient })
     }
-    // feature-tan-query TODO: when removing account sagas,
-    //    need to add wallets and local account user from local storage
     return {
       collections: localAccount.collections,
       userId: localAccountUser.user_id,
@@ -55,6 +57,39 @@ const getLocalAccount = (
   return null
 }
 
+let placeholderCache: {
+  localStorage: LocalStorage
+  account: string | null
+  user: string | null
+  result: AccountState | null
+} | null = null
+
+const getLocalAccountPlaceholder = (
+  localStorage: LocalStorage,
+  queryClient: QueryClient
+) => {
+  const account = localStorage.getItemSync?.(AUDIUS_ACCOUNT_KEY) ?? null
+  const user = localStorage.getItemSync?.(AUDIUS_ACCOUNT_USER_KEY) ?? null
+  if (
+    placeholderCache?.localStorage !== localStorage ||
+    placeholderCache.account !== account ||
+    placeholderCache.user !== user
+  ) {
+    placeholderCache = {
+      localStorage,
+      account,
+      user,
+      result: getLocalAccount(localStorage, queryClient)
+    }
+  } else if (
+    placeholderCache.result?.userId &&
+    !queryClient.getQueryData(getUserQueryKey(placeholderCache.result.userId))
+  ) {
+    getLocalAccount(localStorage, queryClient)
+  }
+  return placeholderCache.result ?? undefined
+}
+
 export const getCurrentAccountQueryFn = async (
   sdk: AudiusSdk,
   localStorage: LocalStorage,
@@ -62,7 +97,6 @@ export const getCurrentAccountQueryFn = async (
   queryClient: QueryClient
 ): Promise<AccountState | null | undefined> => {
   if (!currentUserWallet) {
-    // No wallet yet (bootstrap); fall back to cached account if present
     return getLocalAccount(localStorage, queryClient)
   }
 
@@ -98,7 +132,6 @@ export const getCurrentAccountQueryFn = async (
       guestEmail: null
     } as AccountState
   } catch (e) {
-    // On server error (e.g. offline), fall back to the cached account
     console.warn(
       'Failed to fetch current account, falling back to local cache',
       e
@@ -107,9 +140,6 @@ export const getCurrentAccountQueryFn = async (
   }
 }
 
-/**
- * Hook to get the currently logged in user's account
- */
 export const useCurrentAccount = <TResult = AccountState | null | undefined>(
   options?: SelectableQueryOptions<AccountState | null | undefined, TResult>
 ) => {
@@ -128,13 +158,11 @@ export const useCurrentAccount = <TResult = AccountState | null | undefined>(
         currentUserWallet!,
         queryClient
       ),
-    // Render cached account immediately while fresh data loads, so the UI
-    // doesn't flash empty but server data still wins once it arrives.
     placeholderData: () =>
-      getLocalAccount(localStorage, queryClient) ?? undefined,
+      getLocalAccountPlaceholder(localStorage, queryClient),
     staleTime: Infinity,
     gcTime: Infinity,
-    enabled: options?.enabled !== false && !!currentUserWallet,
-    ...options
+    ...options,
+    enabled: options?.enabled !== false && !!currentUserWallet
   })
 }

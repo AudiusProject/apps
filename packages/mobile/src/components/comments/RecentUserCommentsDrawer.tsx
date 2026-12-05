@@ -22,6 +22,7 @@ import {
   TextLink
 } from '@audius/harmony-native'
 import { LoadingSpinner } from 'app/harmony-native/components/LoadingSpinner/LoadingSpinner'
+import { useAndroidBackHandler } from 'app/hooks/useAndroidBackHandler'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { ProfilePicture } from '../core/ProfilePicture'
@@ -168,7 +169,6 @@ const RecentUserCommentsDrawerContent = () => {
     }
   }, [fetchNextPage, hasNextPage])
 
-  // Loading state
   if (isPending) {
     return (
       <Flex pv='m'>
@@ -179,7 +179,6 @@ const RecentUserCommentsDrawerContent = () => {
     )
   }
 
-  // Empty state
   if (!comments || !comments.length) {
     return (
       <Flex p='l'>
@@ -232,6 +231,12 @@ export const RecentUserCommentsDrawer = ({
       bottomSheetModalRef.current.present()
     }
   }, [bottomSheetModalRef])
+
+  const handleBack = useCallback(() => {
+    bottomSheetModalRef.current?.dismiss()
+  }, [])
+
+  useAndroidBackHandler(true, handleBack)
 
   return (
     <BottomSheetModal

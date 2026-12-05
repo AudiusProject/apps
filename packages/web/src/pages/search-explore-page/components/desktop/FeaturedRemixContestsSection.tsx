@@ -1,4 +1,4 @@
-import { useExploreContent } from '@audius/common/api'
+import { useAllRemixContests, useExploreContent } from '@audius/common/api'
 import { exploreMessages as messages } from '@audius/common/messages'
 import { route } from '@audius/common/utils'
 import { Box } from '@audius/harmony'
@@ -10,6 +10,7 @@ import { CONTEST_CARD_WIDTH } from './constants'
 import { useExploreSectionTracking } from './useExploreSectionTracking'
 
 const SKELETON_COUNT = 6
+const PRIME_BATCH_SIZE = 30
 
 export const FeaturedRemixContestsSection = () => {
   const { ref, inView } = useExploreSectionTracking('Featured Remix Contests')
@@ -17,6 +18,8 @@ export const FeaturedRemixContestsSection = () => {
   const { data, isPending, isError, isSuccess } = useExploreContent({
     enabled: inView
   })
+
+  useAllRemixContests({ pageSize: PRIME_BATCH_SIZE }, { enabled: inView })
 
   if (isError || (isSuccess && !data?.featuredRemixContests?.length)) {
     return null
@@ -28,7 +31,6 @@ export const FeaturedRemixContestsSection = () => {
     <Carousel
       ref={ref}
       title={messages.contests}
-      // Surface a "View All" affordance back to the dedicated Contests hub.
       viewAllLink={route.CONTESTS_PAGE}
     >
       {showLoading

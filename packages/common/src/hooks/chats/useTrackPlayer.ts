@@ -1,8 +1,9 @@
 import { useCallback } from 'react'
 
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector, useStore } from 'react-redux'
 
 import { ID, Name } from '~/models'
+import { CommonState } from '~/store/commonStore'
 import {
   playbackActions,
   playbackSelectors,
@@ -17,6 +18,7 @@ import { TrackPlayback } from './types'
 
 const { playFrom, pause } = playbackActions
 const { getPlaying, getTrackId, makeGetCurrent } = playbackSelectors
+const getCurrent = makeGetCurrent()
 
 type RecordAnalytics = ({ name, id }: { name: TrackPlayback; id: ID }) => void
 
@@ -37,17 +39,13 @@ const queueablesToPlaybackTracks = (entries: Queueable[]) =>
       playerBehavior: e.playerBehavior
     }))
 
-/**
- * Returns a function that plays a track. Used by chat track / playlist tiles
- * which build their own queue from the message contents.
- */
 export const usePlayTrack = (recordAnalytics?: RecordAnalytics) => {
   const dispatch = useDispatch()
-  const playingTrackId = useSelector(getTrackId)
+  const store = useStore<CommonState>()
 
   const playTrack = useCallback(
     ({ id, entries }: { id: ID; entries: Queueable[] }) => {
-      if (playingTrackId !== id) {
+      if (getTrackId(store.getState()) !== id) {
         const tracks = queueablesToPlaybackTracks(entries)
         const startIndex = Math.max(
           0,
@@ -61,13 +59,12 @@ export const usePlayTrack = (recordAnalytics?: RecordAnalytics) => {
         recordAnalytics({ name: Name.PLAYBACK_PLAY, id })
       }
     },
-    [dispatch, recordAnalytics, playingTrackId]
+    [dispatch, recordAnalytics, store]
   )
 
   return playTrack
 }
 
-/** Returns a function that pauses playback and optionally records analytics. */
 export const usePauseTrack = (recordAnalytics?: RecordAnalytics) => {
   const dispatch = useDispatch()
   return useCallback(
@@ -81,26 +78,21 @@ export const usePauseTrack = (recordAnalytics?: RecordAnalytics) => {
   )
 }
 
-/**
- * Hook that exposes a togglePlay function and an isTrackPlaying flag for
- * a single track. Leverages usePlayTrack / usePauseTrack and records
- * play/pause analytics events.
- */
 export const useToggleTrack = ({
   id,
   source,
   recordAnalytics,
   entries: entriesProp
 }: UseToggleTrack) => {
-  const currentQueueItem = useSelector(makeGetCurrent())
-  const currentTrack = useCurrentTrack()
+  const isCurrentQueueItem = useSelector((state: CommonState) => {
+    const currentQueueItem = getCurrent(state)
+    return currentQueueItem.trackId === id && currentQueueItem.source === source
+  })
+  const hasCurrentTrack = !!useCurrentTrack({
+    select: (track) => track.track_id
+  })
   const playing = useSelector(getPlaying)
-  const isTrackPlaying = !!(
-    playing &&
-    currentTrack &&
-    currentQueueItem.trackId === id &&
-    currentQueueItem.source === source
-  )
+  const isTrackPlaying = playing && hasCurrentTrack && isCurrentQueueItem
 
   const playTrack = usePlayTrack(recordAnalytics)
   const pauseTrack = usePauseTrack(recordAnalytics)

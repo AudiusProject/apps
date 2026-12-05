@@ -8,13 +8,13 @@ import {
   TabRouter,
   useNavigationBuilder
 } from '@react-navigation/native'
+
+import { useTheme } from '@audius/harmony-native'
 import type {
   CollapsibleProps,
   CollapsibleRef
-} from 'react-native-collapsible-tab-view'
-import { Tabs } from 'react-native-collapsible-tab-view'
-
-import { useTheme } from '@audius/harmony-native'
+} from 'app/components/collapsible-tabs'
+import { Tabs } from 'app/components/collapsible-tabs'
 
 import type { CollapsibleTopTabBarProps } from './CollapsibleTopTabBar'
 
@@ -31,19 +31,22 @@ export const CollapsibleTabNavigator = ({
   screenOptions,
   headerHeight,
   minHeaderHeight,
-  renderTabBar
+  renderTabBar,
+  headerContainerStyle
 }: CollapsibleTabNavigatorProps) => {
-  const { state, navigation, descriptors } = useNavigationBuilder(TabRouter, {
-    children,
-    screenOptions,
-    initialRouteName
-  })
+  const { state, navigation, descriptors, render } = useNavigationBuilder(
+    TabRouter,
+    {
+      children,
+      screenOptions,
+      initialRouteName
+    }
+  )
 
   const ref = useRef<CollapsibleRef | null>(null)
 
   const onTabChange = ({ tabName, index, prevIndex }) => {
     const target = tabName.toString()
-    // A swipe occured we need to navigate
     if (index !== prevIndex) {
       navigation.navigate(target)
     }
@@ -51,17 +54,20 @@ export const CollapsibleTabNavigator = ({
 
   const { color } = useTheme()
 
-  return (
+  return render(
     <Tabs.Container
       ref={ref}
       allowHeaderOverscroll
       initialTabName={state.routes[state.index].name}
-      headerContainerStyle={{
-        shadowColor: color.neutral.n900,
-        shadowOpacity: 0.12,
-        shadowOffset: { height: 2, width: 0 },
-        shadowRadius: 2
-      }}
+      headerContainerStyle={[
+        {
+          shadowColor: color.neutral.n900,
+          shadowOpacity: 0.12,
+          shadowOffset: { height: 2, width: 0 },
+          shadowRadius: 2
+        },
+        headerContainerStyle
+      ]}
       renderHeader={renderHeader}
       headerHeight={headerHeight}
       minHeaderHeight={minHeaderHeight}

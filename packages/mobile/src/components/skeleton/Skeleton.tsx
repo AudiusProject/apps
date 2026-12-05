@@ -2,19 +2,16 @@ import { useMemo, useRef } from 'react'
 
 import type { DimensionValue, StyleProp, ViewStyle } from 'react-native'
 import { Animated, Easing, View } from 'react-native'
-import LinearGradient from 'react-native-linear-gradient'
 
+import { LinearGradient } from '@audius/harmony-native'
 import { makeStyles } from 'app/styles'
 import { useThemeColors } from 'app/utils/theme'
 
 const ANIMATION_DURATION_MS = 1500
 
 type SkeletonProps = {
-  // Width (css string) of the skeleton to display. Default 100%.
   width?: DimensionValue
-  // Height (css string) of the skeleton to display. Default 100%.
   height?: DimensionValue
-  // Optional style to pass in and override styles with
   style?: StyleProp<ViewStyle>
   noShimmer?: boolean
 }
@@ -64,7 +61,6 @@ export const Skeleton = (props: SkeletonProps) => {
         style={[styles.skeleton, { transform: [{ translateX: shimmerPos }] }]}
       >
         <LinearGradient
-          useAngle
           angle={90}
           locations={[0, 0.32, 0.46, 0.54, 0.68, 1]}
           colors={[

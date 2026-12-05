@@ -8,6 +8,7 @@ import { IconCheck, IconPin, IconText } from '@audius/harmony-native'
 import Text from 'app/components/text'
 import { useThemeColors } from 'app/utils/theme'
 
+import { FeedbackWantedTag } from './FeedbackWantedTag'
 import { useStyles as useTrackTileStyles } from './styles'
 
 const { getTrackPosition } = playbackPositionSelectors
@@ -26,25 +27,10 @@ const styles = StyleSheet.create({
 })
 
 type Props = {
-  /**
-   * The duration of the track or tracks
-   */
   duration?: number
-  /**
-   * The id of the track
-   */
   trackId?: number
-  /**
-   * Whether or not the tile is for a collection
-   */
   isCollection?: boolean
-  /**
-   * Whether or not the track is long-form content (podcast/audiobook/etc)
-   */
   isLongFormContent?: boolean
-  /**
-   * Whether or not this track is the artist pick
-   */
   isArtistPick?: boolean
 }
 
@@ -83,6 +69,11 @@ export const LineupTileTopRight = ({
             <IconText icons={[{ icon: IconPin }]}>
               {messages.artistPick}
             </IconText>
+          </View>
+        ) : null}
+        {!isCollection && trackId ? (
+          <View style={{ marginRight: 8 }}>
+            <FeedbackWantedTag trackId={trackId} />
           </View>
         ) : null}
         <Text

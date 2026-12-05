@@ -12,6 +12,8 @@ import {
   useCurrentAccountUser,
   useUserTrackDownloadCountTotal
 } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
+import { FeatureFlags } from '@audius/common/services'
 import { themeSelectors } from '@audius/common/store'
 import { dayjs, Dayjs, formatCount } from '@audius/common/utils'
 import { encodeHashId } from '@audius/sdk'
@@ -27,6 +29,7 @@ import lazyWithPreload from 'utils/lazyWithPreload'
 import styles from './DashboardPage.module.css'
 import { ArtistCard } from './components/ArtistCard'
 import { ArtistContentSection } from './components/ArtistContentSection'
+import { TopCitiesCard } from './components/TopCitiesCard'
 import { useFormattedTrackData } from './components/hooks'
 
 const { getTheme } = themeSelectors
@@ -68,9 +71,6 @@ export const DashboardPage = () => {
   const account = accountUser
   const tracks = useFormattedTrackData()
 
-  // Default the listen-data window to the last year. The chart calls
-  // `onSetYearOption` to swap the window; we keep it as local state and the
-  // tan-query hook below refetches automatically when start/end change.
   const [listenWindow, setListenWindow] = useState(() => {
     const now = dayjs()
     return {
@@ -79,7 +79,6 @@ export const DashboardPage = () => {
     }
   })
 
-  // Preload the chart bundle once on mount.
   useEffect(() => {
     TotalPlaysChart.preload()
   }, [])
@@ -94,7 +93,6 @@ export const DashboardPage = () => {
           (totalPlays, track) => totalPlays + (track.play_count || 0),
           0
         ),
-        // downloads: merged in from useUserTrackDownloadCountTotal below
         reposts: account.repost_count,
         followers: account.follower_count
       } as Record<string, number>
@@ -122,6 +120,9 @@ export const DashboardPage = () => {
   const { data: listenData, isPending: listenDataPending } =
     useArtistDashboardListenData(listenWindow)
   const theme = useSelector(getTheme)
+  const { isEnabled: isTopCitiesEnabled } = useFeatureFlag(
+    FeatureFlags.DASHBOARD_TOP_CITIES
+  )
 
   const header = <Header primary={messages.title} />
 
@@ -206,6 +207,9 @@ export const DashboardPage = () => {
           <div className={styles.sectionContainer}>
             {renderChart()}
             {renderStats()}
+            {isTopCitiesEnabled && account.track_count > 0 ? (
+              <TopCitiesCard userId={account.user_id} />
+            ) : null}
             <ArtistContentSection />
           </div>
         </>

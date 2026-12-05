@@ -1,13 +1,14 @@
-import { useCallback, useEffect, MouseEvent } from 'react'
+import { useCallback, useEffect, useState, MouseEvent } from 'react'
 
 import { useCurrentUserId, useTrack, useUser } from '@audius/common/api'
-import { useGatedContentAccess } from '@audius/common/hooks'
+import { useFeatureFlag, useGatedContentAccess } from '@audius/common/hooks'
 import {
   ShareSource,
   RepostSource,
   FavoriteSource,
   ID
 } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
   tracksSocialActions,
   shareModalUIActions,
@@ -41,6 +42,7 @@ import { DragDropKind } from 'store/dragndrop/slice'
 import { fullTrackPage } from 'utils/route'
 import { useIsDarkMode, useIsMatrix } from 'utils/theme/theme'
 
+import { FeedbackWantedTag } from '../FeedbackWantedTag'
 import { OwnerActionButtons } from '../OwnerActionButtons'
 import { TrackDogEar } from '../TrackDogEar'
 import { TrackTileStats } from '../TrackTileStats'
@@ -50,7 +52,12 @@ import { messages } from '../trackTileMessages'
 import { TrackTileSize } from '../types'
 
 import styles from './TrackTile.module.css'
+import {
+  TrackTileCommentComposer,
+  TrackTileCommentPrompt
+} from './TrackTileCommentComposer'
 import { TrackTileDuration } from './TrackTileDuration'
+import { TrackTileWaveform } from './TrackTileWaveform'
 
 const { requestOpen: requestOpenShareModal } = shareModalUIActions
 const { repostTrack, undoRepostTrack, saveTrack, unsaveTrack } =
@@ -62,7 +69,8 @@ const {
   getPlaying
 } = playbackSelectors
 
-// Props from ConnectedTrackTile
+const WAVEFORM_ARTWORK_SIZE = 176
+
 export type TrackTileProps = {
   id: ID
   index: number
@@ -139,7 +147,10 @@ export const TrackTile = ({
     permalink,
     _co_sign: coSign,
     has_current_user_reposted: isReposted,
-    has_current_user_saved: isFavorited
+    has_current_user_saved: isFavorited,
+    duration,
+    comment_count: commentCount,
+    comments_disabled: commentsDisabled
   } = trackWithFallback
 
   const isArtistPick = partialUser?.artist_pick_track_id === trackId
@@ -147,6 +158,28 @@ export const TrackTile = ({
   const { isFetchingNFTAccess, hasStreamAccess, isPreviewable } =
     useGatedContentAccess(trackWithFallback)
   const loading = isLoading || isFetchingNFTAccess || isPending
+
+  const { isEnabled: isWaveformEnabled } = useFeatureFlag(
+    FeatureFlags.TRACK_TILE_WAVEFORM
+  )
+  const showWaveform =
+    isWaveformEnabled &&
+    size === TrackTileSize.LARGE &&
+    !loading &&
+    duration > 0
+  const canComment =
+    showWaveform && isActive && hasStreamAccess && !commentsDisabled
+  const [isComposerOpen, setIsComposerOpen] = useState(false)
+  const openComposer = useCallback(() => setIsComposerOpen(true), [])
+  const closeComposer = useCallback(() => setIsComposerOpen(false), [])
+  useEffect(() => {
+    if (!isActive) setIsComposerOpen(false)
+  }, [isActive])
+  const artworkSize = showWaveform
+    ? WAVEFORM_ARTWORK_SIZE
+    : size === TrackTileSize.LARGE
+      ? 128
+      : 108
 
   const [, setLockedContentVisibility] = useModalState('LockedContent')
 
@@ -319,7 +352,11 @@ export const TrackTile = ({
         disableActions && { opacity: 0.5, pointerEvents: 'none' },
         {
           cursor: canClickTile ? 'pointer' : 'default',
-          height: size === TrackTileSize.LARGE ? 144 : 128,
+          height: showWaveform
+            ? undefined
+            : size === TrackTileSize.LARGE
+              ? 144
+              : 128,
           containerType: 'inline-size',
           '&:hover .artworkIcon': { opacity: 0.75 },
           '&:hover': { transform: 'scale(1.004)' },
@@ -343,10 +380,7 @@ export const TrackTile = ({
           </Flex>
         )}
         {/* Track tile image */}
-        <Box
-          h={size === TrackTileSize.LARGE ? 128 : 108}
-          w={size === TrackTileSize.LARGE ? 128 : 108}
-        >
+        <Box h={artworkSize} w={artworkSize}>
           <button
             type='button'
             aria-label={artworkActionLabel}
@@ -435,16 +469,46 @@ export const TrackTile = ({
                       {messages.artistPick}
                     </IconText>
                   ) : null}
+                  {!isLoading ? <FeedbackWantedTag trackId={trackId} /> : null}
                   <TrackTileDuration trackId={trackId} isLoading={isLoading} />
                 </Flex>
               </Flex>
             </Flex>
           </Flex>
+          {showWaveform ? (
+            <TrackTileWaveform
+              trackId={trackId}
+              title={title}
+              permalink={permalink}
+              duration={duration}
+              commentCount={commentCount}
+              isActive={isActive}
+              isPlaying={isTrackPlaying}
+              canSeek={hasStreamAccess}
+              onPlay={onTogglePlay}
+            />
+          ) : null}
+          {canComment && isComposerOpen ? (
+            <TrackTileCommentComposer
+              trackId={trackId}
+              isPlaying={isTrackPlaying}
+              onClose={closeComposer}
+            />
+          ) : null}
           <TrackTileStats
             trackId={trackId}
             size={size}
             isLoading={isLoading}
             noShimmer={noShimmer}
+            commentMetric={
+              canComment && !isComposerOpen ? (
+                <TrackTileCommentPrompt
+                  commentCount={commentCount}
+                  isPlaying={isTrackPlaying}
+                  onOpen={openComposer}
+                />
+              ) : undefined
+            }
           />
         </Flex>
         {isOwner ? (

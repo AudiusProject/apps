@@ -5,7 +5,6 @@ import { SquareSizes, WidthSizes } from '@audius/common/models'
 import { BlurView } from '@react-native-community/blur'
 import { pick } from 'lodash'
 import { StyleSheet } from 'react-native'
-import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view'
 import Animated, {
   interpolate,
   useAnimatedStyle
@@ -13,6 +12,7 @@ import Animated, {
 
 import type { ImageProps } from '@audius/harmony-native'
 import { Image, preload } from '@audius/harmony-native'
+import { useCurrentTabScrollY } from 'app/components/collapsible-tabs'
 
 import { useProfilePicture } from './UserImage'
 import { primitiveToImageSource } from './primitiveToImageSource'
@@ -43,8 +43,6 @@ export const useCoverPhoto = ({
       pick(user, 'cover_photo', 'updatedCoverPhoto', 'is_deactivated')
   })
   const { cover_photo, updatedCoverPhoto, is_deactivated } = partialUser ?? {}
-  // Deactivated/deleted accounts must not expose their cover photo
-  // (privacy/GDPR) — force the default placeholder instead.
   const coverPhoto = is_deactivated ? undefined : cover_photo
   const { imageUrl, onError: onImageError } = useImageSize({
     artwork: coverPhoto,

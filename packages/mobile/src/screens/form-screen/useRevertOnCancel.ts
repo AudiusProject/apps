@@ -13,14 +13,10 @@ export const useRevertOnCancel = (active?: boolean) => {
 
   useEffect(() => {
     if (!active || !initialValues) return
-    const listener = navigation.addListener('beforeRemove', ({ data }) => {
+    return navigation.addListener('beforeRemove', ({ data }) => {
       if (data.action.type === 'POP') {
         setValues(initialValues)
       }
     })
-
-    return () => {
-      navigation.removeListener('beforeRemove', listener)
-    }
   }, [navigation, initialValues, setValues, active])
 }

@@ -7,6 +7,7 @@ import { Platform } from 'react-native'
 import { setLastNavAction } from 'app/hooks/useNavigation'
 
 import { BuySellModalScreen } from '../buy-sell-screen'
+import { ChangeEmailModalScreen } from '../change-email-screen/ChangeEmailScreen'
 import { ChangePasswordModalScreen } from '../change-password-screen'
 import { CreateChatBlastNavigator } from '../create-chat-blast-screen/CreateChatBlastNavigator'
 import { EditCollectionScreen } from '../edit-collection-screen'
@@ -21,12 +22,6 @@ import { AppTabsScreen } from './AppTabsScreen'
 const Stack = createNativeStackNavigator()
 
 export const AppScreen = () => {
-  /**
-   * Reset lastNavAction on transitionEnd
-   * Need to do this via screenListeners on the Navigator because listening
-   * via navigation.addListener inside a screen does not always
-   * catch events from other screens
-   */
   const handleTransitionEnd = useCallback(() => {
     setLastNavAction(undefined)
   }, [])
@@ -38,35 +33,42 @@ export const AppScreen = () => {
     >
       <Stack.Screen name='AppTabs' component={AppTabsScreen} />
       <Stack.Group screenOptions={{ presentation: 'fullScreenModal' }}>
-        <Stack.Screen name='Upload' component={UploadModalScreen} />
-        <Stack.Screen name='BuySell' component={BuySellModalScreen} />
+        <Stack.Screen name='Upload' getComponent={() => UploadModalScreen} />
+        <Stack.Screen name='BuySell' getComponent={() => BuySellModalScreen} />
         <Stack.Screen
           name='EditTrack'
-          component={EditTrackModalScreen}
+          getComponent={() => EditTrackModalScreen}
           options={
             Platform.OS === MobileOS.ANDROID ? { animation: 'none' } : undefined
           }
         />
-        <Stack.Screen name='EditCollection' component={EditCollectionScreen} />
+        <Stack.Screen
+          name='EditCollection'
+          getComponent={() => EditCollectionScreen}
+        />
         <Stack.Screen
           name='CreateChatBlast'
-          component={CreateChatBlastNavigator}
+          getComponent={() => CreateChatBlastNavigator}
         />
         <Stack.Screen
           name='ExternalWallets'
-          component={ExternalWalletsModalScreen}
+          getComponent={() => ExternalWalletsModalScreen}
         />
         <Stack.Screen
           name='FeatureFlagOverride'
-          component={FeatureFlagOverrideScreen}
+          getComponent={() => FeatureFlagOverrideScreen}
+        />
+        <Stack.Screen
+          name='ChangeEmail'
+          getComponent={() => ChangeEmailModalScreen}
         />
         <Stack.Screen
           name='ChangePassword'
-          component={ChangePasswordModalScreen}
+          getComponent={() => ChangePasswordModalScreen}
         />
         <Stack.Screen
           name='VerificationWebView'
-          component={VerificationWebViewModalScreen}
+          getComponent={() => VerificationWebViewModalScreen}
         />
       </Stack.Group>
     </Stack.Navigator>

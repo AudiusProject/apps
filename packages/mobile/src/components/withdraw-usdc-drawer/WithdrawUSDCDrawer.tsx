@@ -31,6 +31,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
 import { Divider, Flex, Text, useTheme } from '@audius/harmony-native'
+import { useAndroidBackHandler } from 'app/hooks/useAndroidBackHandler'
 
 import { CoinflowConfirmTransfer } from './components/CoinflowConfirmTransfer'
 import { CryptoConfirmTransfer } from './components/CryptoConfirmTransfer'
@@ -170,13 +171,14 @@ export const WithdrawUSDCDrawer = () => {
     }
   }, [onClose, setData, isClosable, dispatch])
 
+  useAndroidBackHandler(isOpen, handleClose)
+
   const handleClosed = useCallback(() => {
     onClosed()
   }, [onClosed])
 
   const handleSubmit = useCallback(
     ({ amount, method, address }: WithdrawFormValues) => {
-      // On mobile, amount is always a string from text input
       const amountInCents = filterDecimalString(amount as string).value
 
       dispatch(
@@ -191,7 +193,6 @@ export const WithdrawUSDCDrawer = () => {
     [dispatch, balanceNumberCents]
   )
 
-  // Open/close the bottom sheet based on modal state
   useEffect(() => {
     if (isOpen && bottomSheetRef.current) {
       bottomSheetRef.current.present()

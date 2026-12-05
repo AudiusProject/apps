@@ -13,15 +13,13 @@ function* watchGoToChat() {
     } = action
     if (navigationRef.isReady()) {
       if (!chatId) {
-        // @ts-ignore navigationRef is not parametrized correctly (PAY-1141)
-        navigationRef.navigate('ChatList')
+        navigationRef.navigate('ChatList', undefined, { pop: true })
       } else {
         if (replaceNavigation) {
           navigationRef.current?.dispatch(
             StackActions.replace('Chat', { chatId, presetMessage })
           )
         } else {
-          // @ts-ignore navigationRef is not parametrized correctly (PAY-1141)
           navigationRef.navigate('Chat', { chatId, presetMessage })
         }
       }

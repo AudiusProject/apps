@@ -7,7 +7,6 @@ import {
   useShareContent
 } from '@audius/common/hooks'
 import { Name, PlayableType } from '@audius/common/models'
-import { registerNiceModalId } from '@audius/common/services'
 import {
   collectionsSocialActions,
   tracksSocialActions,
@@ -46,8 +45,6 @@ export const ShareModal = NiceModal.create(() => {
   const onClose = useCallback(() => {
     modal.hide()
   }, [modal])
-  // NiceModal handles unmount via `remove()` after the close animation;
-  // there's no separate "fully closed" callback, so reuse onClose here.
   const onClosed = onClose
   const sendShareAction = useShareAction()
 
@@ -70,13 +67,15 @@ export const ShareModal = NiceModal.create(() => {
     if (!content) return
     onClose()
     openCreateChatModal({
-      // Just care about the link
       presetMessage: (await getXShareText(content, false)).link,
       onCancelAction: setVisibility({ modal: 'Share', visible: true }),
       defaultUserList: 'chats'
     })
     dispatch(
-      make(Name.CHAT_ENTRY_POINT, { source: 'share', kind: content.type })
+      make(Name.CHAT_ENTRY_POINT, {
+        source: 'share',
+        kind: content.type === 'milestone' ? 'track' : content.type
+      })
     )
   }, [openCreateChatModal, dispatch, onClose, content])
 
@@ -92,12 +91,10 @@ export const ShareModal = NiceModal.create(() => {
     if (!source || !content) return
     switch (content.type) {
       case 'track':
+      case 'milestone':
         dispatch(shareTrack(content.track.track_id, source))
         break
       case 'contest':
-        // Contest copy-link uses the dedicated `shareContest` saga,
-        // which writes the contest URL (`{permalink}/contest`) to
-        // the clipboard rather than the track permalink.
         dispatch(shareContest(content.track.track_id, source))
         break
       case 'profile':
@@ -110,8 +107,6 @@ export const ShareModal = NiceModal.create(() => {
         dispatch(shareCollection(content.playlist.playlist_id, source))
         break
       case 'weeklyRotation': {
-        // No saga for weekly rotation shares; copy the link and record the
-        // event here.
         const link = weeklyRotationPage(content.user.handle)
         copyLinkToClipboard(link)
         record(
@@ -152,7 +147,6 @@ export const ShareModal = NiceModal.create(() => {
     }
   }, [content, dispatch, onClose])
 
-  // Trigger share action on mount with new content
   useEffect(() => {
     if (!content) return
     switch (content.type) {
@@ -170,7 +164,6 @@ export const ShareModal = NiceModal.create(() => {
   const shareProps = {
     isOpen,
     isOwner,
-    // Disable DM share in manager mode since we can't do that as a managed user
     onShareToDirectMessage: isManagerMode
       ? undefined
       : handleShareToDirectMessage,
@@ -189,10 +182,3 @@ export const ShareModal = NiceModal.create(() => {
   if (isMobile) return <ShareDrawer {...shareProps} />
   return <ShareDialog {...shareProps} />
 })
-
-// Register the modal so saga code (and anything else outside React) can
-// open it via `showNiceModal('Share')`. The id is also added to the
-// nice-modal bridge allowlist so legacy `setVisibility('Share', true)`
-// dispatches translate to `showNiceModal('Share')`.
-NiceModal.register('Share', ShareModal)
-registerNiceModalId('Share')

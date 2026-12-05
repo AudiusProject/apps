@@ -6,9 +6,8 @@ import {
   useSalesCount,
   useCurrentUserId
 } from '@audius/common/api'
-import { useFeatureFlag, useIsManagedAccount } from '@audius/common/hooks'
+import { useIsManagedAccount } from '@audius/common/hooks'
 import { USDCPurchaseDetails } from '@audius/common/models'
-import { FeatureFlags } from '@audius/common/services'
 import { useUSDCPurchaseDetailsModal } from '@audius/common/store'
 import { route } from '@audius/common/utils'
 import { Flex, IconMoneyBracket, Text, useTheme } from '@audius/harmony'
@@ -94,7 +93,6 @@ export const useSales = () => {
   const isManagerMode = useIsManagedAccount()
   const { data: currentWeb3User } = useCurrentWeb3Account()
 
-  // Defaults: sort method = date, sort direction = desc
   const [sortMethod, setSortMethod] =
     useState<GetSalesSortMethodEnum>(DEFAULT_SORT_METHOD)
   const [sortDirection, setSortDirection] = useState<GetSalesSortDirectionEnum>(
@@ -133,8 +131,6 @@ export const useSales = () => {
       )
     }
   }, [hasQueryError, dispatch])
-
-  // TODO: Should fetch users before rendering the table
 
   const onSort = useCallback(
     (method: SalesTableSortMethod, direction: SalesTableSortDirection) => {
@@ -176,18 +172,15 @@ export const useSales = () => {
       const CONCURRENT_BATCHES = 3
       const rows = []
 
-      // Process sales in concurrent batches
       for (let i = 0; i < sales.length; i += BATCH_SIZE * CONCURRENT_BATCHES) {
         const batchPromises = []
 
-        // Create promises for concurrent batch processing
         for (let j = 0; j < CONCURRENT_BATCHES; j++) {
           const start = i + j * BATCH_SIZE
           const end = Math.min(start + BATCH_SIZE, sales.length)
           if (start < sales.length) {
             const batch = sales.slice(start, end)
 
-            // Process the batch
             const batchPromise = Promise.all(
               batch.map(async (sale) => {
                 try {
@@ -202,7 +195,6 @@ export const useSales = () => {
                     sale.pubkeyBase64
                   ) {
                     try {
-                      // Use the pubkey directly from the sale data
                       const pubkeyToUse = sale.isInitial
                         ? env.EMAIL_ENCRYPTION_PUBLIC_KEY
                         : sale.pubkeyBase64
@@ -256,7 +248,6 @@ export const useSales = () => {
           }
         }
 
-        // Wait for all concurrent batches to complete
         const batchResults = await Promise.all(batchPromises)
         rows.push(...batchResults.flat())
       }
@@ -319,9 +310,6 @@ export const useSales = () => {
     downloadSalesAsCSVFromJSON
   }
 }
-/**
- * Fetches and renders a table of Sales for the currently logged in user
- * */
 export const SalesTab = ({
   count,
   data: sales = [],
@@ -337,9 +325,6 @@ export const SalesTab = ({
   const isMobile = useIsMobile()
   const mainContentRef = useMainContentRef()
   const { color } = useTheme()
-  const { isEnabled: isNetworkCutEnabled } = useFeatureFlag(
-    FeatureFlags.NETWORK_CUT_ENABLED
-  )
 
   const columns = isMobile
     ? (['contentName', 'date', 'value'] as SalesTableColumn[])
@@ -347,20 +332,18 @@ export const SalesTab = ({
 
   return (
     <div className={styles.container}>
-      {isNetworkCutEnabled ? (
-        <Flex gap='s' ph='l' pt='xl' alignItems='center'>
-          <IconMoneyBracket width={16} height={16} fill={color.neutral.n800} />
-          <Text variant='body' size='s' textAlign='left'>
-            {messages.networkSplitExplainer + ' '}
-            <ExternalTextLink
-              to='https://help.audius.co/help/network-fee'
-              variant='visible'
-            >
-              {messages.learnMore}
-            </ExternalTextLink>
-          </Text>
-        </Flex>
-      ) : null}
+      <Flex gap='s' ph='l' pt='xl' alignItems='center'>
+        <IconMoneyBracket width={16} height={16} fill={color.neutral.n800} />
+        <Text variant='body' size='s' textAlign='left'>
+          {messages.networkSplitExplainer + ' '}
+          <ExternalTextLink
+            to='https://help.audius.co/help/network-fee'
+            variant='visible'
+          >
+            {messages.learnMore}
+          </ExternalTextLink>
+        </Text>
+      </Flex>
       {isEmpty ? (
         <NoSales />
       ) : (

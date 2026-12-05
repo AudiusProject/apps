@@ -7,7 +7,6 @@ import { useDispatch } from 'react-redux'
 import { useQueryContext } from '~/api/tan-query/utils'
 import { ID } from '~/models/Identifiers'
 
-import { getTracksBatcher } from '../batchers/getTracksBatcher'
 import { TQTrack } from '../models'
 import { QueryOptions } from '../types'
 import { useCurrentUserId } from '../users/account/useCurrentUserId'
@@ -16,26 +15,6 @@ import { entityCacheOptions } from '../utils/entityCacheOptions'
 import { useQueries } from '../utils/useQueries'
 
 import { getTrackQueryFn, getTrackQueryKey } from './useTrack'
-
-// This function is only used for batch operations in saga utilities
-export const getTracksQueryFn = async (
-  trackIds: ID[],
-  currentUserId: ID | null,
-  queryClient: any,
-  sdk: any,
-  dispatch: any
-) => {
-  const batchGetTracks = getTracksBatcher({
-    sdk,
-    currentUserId,
-    queryClient,
-    dispatch
-  })
-  const tracks = await Promise.all(
-    trackIds.map((trackId) => batchGetTracks.fetch(trackId))
-  )
-  return tracks.filter((track): track is TQTrack => !!track)
-}
 
 export const useTracks = (
   trackIds: ID[] | null | undefined,
@@ -46,30 +25,51 @@ export const useTracks = (
   const queryClient = useQueryClient()
   const { data: currentUserId } = useCurrentUserId()
 
-  // Filter out duplicate IDs
+  const trackIdsKey = trackIds?.join(',')
   const uniqueTrackIds = useMemo(
     () =>
       trackIds?.filter((id, index, self) => self.indexOf(id) === index && !!id),
-    [trackIds]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [trackIdsKey]
+  )
+
+  const queries = useMemo(
+    () =>
+      uniqueTrackIds?.map((trackId) => ({
+        queryKey: getTrackQueryKey(trackId),
+        queryFn: async () => {
+          const sdk = await audiusSdk()
+          return getTrackQueryFn(
+            trackId,
+            currentUserId,
+            queryClient,
+            sdk,
+            dispatch
+          )
+        },
+        ...entityCacheOptions,
+        ...options,
+        enabled: options?.enabled !== false && !!trackId && trackId > 0
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      uniqueTrackIds,
+      currentUserId,
+      audiusSdk,
+      queryClient,
+      dispatch,
+      options?.enabled,
+      options?.staleTime,
+      options?.placeholderData,
+      options?.refetchOnMount,
+      options?.throwOnError,
+      options?.refetchInterval,
+      options?.refetchOnWindowFocus
+    ]
   )
 
   const queryResults = useQueries({
-    queries: uniqueTrackIds?.map((trackId) => ({
-      queryKey: getTrackQueryKey(trackId),
-      queryFn: async () => {
-        const sdk = await audiusSdk()
-        return getTrackQueryFn(
-          trackId,
-          currentUserId,
-          queryClient,
-          sdk,
-          dispatch
-        )
-      },
-      ...entityCacheOptions,
-      ...options,
-      enabled: options?.enabled !== false && !!trackId && trackId > 0
-    })),
+    queries,
     combine: combineQueryResults<TQTrack[]>
   })
 

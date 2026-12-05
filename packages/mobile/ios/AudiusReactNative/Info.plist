@@ -17,7 +17,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.198</string>
+	<string>1.1.204</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
@@ -80,6 +80,8 @@
 	<string>This lets you select photos for uploading to Audius, and lets you share tracks to TikTok and other social media.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This lets you select photos for uploading to Audius, including setting your profile picture and track cover art.</string>
+	<key>RCTNewArchEnabled</key>
+	<true/>
 	<key>SCSDKClientId</key>
 	<string>$(SCSDK_CLIENT_ID)</string>
 	<key>SCSDKRedirectUrl</key>
@@ -97,6 +99,23 @@
 		<string>AvenirNextLTPro-Light.otf</string>
 		<string>AvenirNextLTPro-Thin.otf</string>
 	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

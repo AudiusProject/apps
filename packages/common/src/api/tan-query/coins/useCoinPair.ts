@@ -25,10 +25,6 @@ const getTokenPairQueryKey = (
 ) =>
   [QUERY_KEYS.tokenPair, lookupType, baseIdentifier, quoteIdentifier] as const
 
-/**
- * Helper function to get the query options for fetching a coin pair.
- * Useful for getting the query key tagged with the data type stored in the cache.
- */
 export const getTokenPairOptions = ({
   baseSymbol,
   quoteSymbol,
@@ -100,11 +96,4 @@ export const useCoinPair = (
     ...queryResult,
     data: queryResult.data || createFallbackPair()
   }
-}
-
-// Hook for getting default AUDIO/USDC pair
-export const useDefaultTokenPair = (
-  options?: Partial<ReturnType<typeof getTokenPairOptions>>
-) => {
-  return useCoinPair({ baseSymbol: 'AUDIO', quoteSymbol: 'USDC' }, options)
 }

@@ -2,8 +2,7 @@ import {
   AudiusSdkWithServices,
   createSdkWithServices,
   Configuration,
-  SolanaRelay,
-  ArchiverService
+  SolanaRelay
 } from '@audius/sdk'
 import { createWalletClient, custom, RpcRequestError } from 'viem'
 import { mainnet } from 'viem/chains'
@@ -25,8 +24,6 @@ const SDK_LOADED_EVENT_NAME = 'AUDIUS_SDK_LOADED'
 export const initSdk = async () => {
   inProgress = true
 
-  // For now, the only solana relay we want to use is on DN 1, so hardcode
-  // the selection there.
   const solanaRelay = new SolanaRelay(
     new Configuration({
       basePath: '/solana',
@@ -42,23 +39,6 @@ export const initSdk = async () => {
     })
   )
 
-  const archiverService = new ArchiverService(
-    new Configuration({
-      basePath: '/archive',
-      middleware: [
-        {
-          pre: async (context) => {
-            const endpoint = env.ARCHIVE_ENDPOINT
-            const url = `${endpoint}${context.url}`
-            return { url, init: context.init }
-          }
-        }
-      ]
-    })
-  )
-
-  // Set up a relay to identity for Ethereum RPC requests so that identity can
-  // pay for gas fees on approved transactions.
   const audiusWalletClient = await getAudiusWalletClient()
   const ethWalletClient = createWalletClient({
     account: '0x0000000000000000000000000000000000000000', // dummy replaced by relay DO NOT REMOVE
@@ -98,8 +78,7 @@ export const initSdk = async () => {
     services: {
       solanaRelay,
       audiusWalletClient,
-      ethWalletClient,
-      archiverService
+      ethWalletClient
     }
   })
   console.debug('[audiusSdk] SDK initted.')

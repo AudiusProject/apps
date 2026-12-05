@@ -3,9 +3,8 @@ import type { ComponentType, ReactNode } from 'react'
 import type { User } from '@audius/common/models'
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native'
 import { Text, View } from 'react-native'
-import type { LinearGradientProps } from 'react-native-linear-gradient'
 
-import type { ImageProps } from '@audius/harmony-native'
+import type { LinearGradientProps, ImageProps } from '@audius/harmony-native'
 import type { TileProps } from 'app/components/core'
 import { Tile } from 'app/components/core'
 import { UserBadges } from 'app/components/user-badges'
@@ -44,7 +43,6 @@ const useStyles = makeStyles(({ palette, typography, spacing }) => ({
     marginBottom: 0,
     color: palette.neutral,
     textAlign: 'center',
-    // needed to keep emojis from increasing text height
     lineHeight: 24,
     height: 24
   },

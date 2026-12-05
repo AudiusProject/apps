@@ -59,13 +59,21 @@ export class SolanaClient {
       throw new Error('RPC Endpoints not configured')
     }
     this.connection = new Connection(
-      // Only supports one RPC endpoint right now
       configWithDefaults.rpcEndpoints[0],
       configWithDefaults.rpcConfig
     )
     this.wallet = config.solanaWalletAdapter
     this.logger =
       configWithDefaults.logger?.createPrefixedLogger('[solana-client]')
+  }
+
+  /**
+   * The Solana RPC client. Prefer this over `connection`: the SDK's default
+   * Solana client loads @solana/web3.js on first use, and `connection` is only
+   * readable after that.
+   */
+  public async getConnection() {
+    return this.connection
   }
 
   /**
@@ -96,7 +104,6 @@ export class SolanaClient {
 
     const payerKey = feePayer ?? (await this.getFeePayer())
 
-    // Calculate priority fees
     if (priorityFee) {
       if ('microLamports' in priorityFee) {
         instructions.push(
@@ -119,9 +126,11 @@ export class SolanaClient {
           0
         )
         const baseFee = (orderedFees[percentileIndex] ?? 0) * multiplier
-        const microLamports = Math.min(
-          Math.max(baseFee, priorityFee.minimumMicroLamports ?? 0),
-          priorityFee.maximumMicroLamports ?? Number.MAX_SAFE_INTEGER
+        const microLamports = Math.round(
+          Math.min(
+            Math.max(baseFee, priorityFee.minimumMicroLamports ?? 0),
+            priorityFee.maximumMicroLamports ?? Number.MAX_SAFE_INTEGER
+          )
         )
         if (microLamports !== undefined) {
           instructions.push(
@@ -137,7 +146,6 @@ export class SolanaClient {
       ? addressLookupTables
       : await this.getLookupTableAccounts(addressLookupTables)
 
-    // Simulate to get compute units
     if (computeLimit) {
       if ('units' in computeLimit) {
         instructions.push(
@@ -172,7 +180,6 @@ export class SolanaClient {
             )
           }
         } catch (e) {
-          // For now, even if specifying compute budget limit, ignore errors
           this.logger.warn('Failed to get computeLimit', e)
         }
       }

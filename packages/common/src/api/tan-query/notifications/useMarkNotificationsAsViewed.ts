@@ -10,9 +10,6 @@ import {
   useNotificationUnreadCount
 } from './useNotificationUnreadCount'
 
-/**
- * Hook to mark all notifications as viewed
- */
 export const useMarkNotificationsAsViewed = () => {
   const { audiusSdk } = useQueryContext()
   const { data: currentUserId } = useCurrentUserId()
@@ -29,11 +26,18 @@ export const useMarkNotificationsAsViewed = () => {
       })
     },
     onMutate: () => {
-      // Optimistically set unread count to 0
-      queryClient.setQueryData(
-        getNotificationUnreadCountQueryKey(currentUserId),
-        0
-      )
+      const queryKey = getNotificationUnreadCountQueryKey(currentUserId)
+      const previousUnreadCount = queryClient.getQueryData(queryKey)
+      queryClient.setQueryData(queryKey, 0)
+      return { previousUnreadCount }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousUnreadCount !== undefined) {
+        queryClient.setQueryData(
+          getNotificationUnreadCountQueryKey(currentUserId),
+          context.previousUnreadCount
+        )
+      }
     }
   })
 }

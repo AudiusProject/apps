@@ -133,7 +133,6 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
 
   const trackClickSearchResult = useCallback(
     (item: any, entityType: string, kind: Kind) => {
-      // Dispatch analytics
       dispatch(
         addRecentSearch({
           searchItem: {
@@ -152,7 +151,6 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
 
       trackClickSearchResult(item, entityType, kind)
 
-      // Determine navigation path based on entity type
       switch (kind) {
         case Kind.USERS:
           navigationPath = profilePage(item.handle)
@@ -173,13 +171,15 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
           return
       }
 
-      // Navigate to the page
       navigate(navigationPath)
     },
     [navigate, trackClickSearchResult]
   )
 
   const { data, isLoading, isPending, isError } = queryData
+
+  const getViewAllLink = (category: string) =>
+    `/search/${category}${query ? `?query=${encodeURIComponent(query)}` : ''}`
 
   const isResultsEmpty =
     data &&
@@ -300,7 +300,7 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
       {isLoading || data?.users?.length ? (
         <Carousel
           title={messages.profiles}
-          viewAllLink={`/search/profiles?query=${query}`}
+          viewAllLink={getViewAllLink('profiles')}
         >
           {isLoading
             ? Array.from({ length: 6 }).map((_, i) => (
@@ -330,9 +330,7 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
               {messages.tracks}
             </Text>
             <PlainButton size='large' asChild>
-              <Link to={`/search/tracks?query=${query}`}>
-                {messages.viewAll}
-              </Link>
+              <Link to={getViewAllLink('tracks')}>{messages.viewAll}</Link>
             </PlainButton>
           </Flex>
           <TrackResults
@@ -350,7 +348,7 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
       {isLoading || data?.albums?.length ? (
         <Carousel
           title={messages.albums}
-          viewAllLink={`/search/albums?query=${query}`}
+          viewAllLink={getViewAllLink('albums')}
         >
           {isLoading
             ? Array.from({ length: 6 }).map((_, i) => (
@@ -376,7 +374,7 @@ export const AllResults = ({ handleSearchTab }: AllResultsProps) => {
       {isLoading || data?.playlists?.length ? (
         <Carousel
           title={messages.playlists}
-          viewAllLink={`/search/playlists?query=${query}`}
+          viewAllLink={getViewAllLink('playlists')}
         >
           {isLoading
             ? Array.from({ length: 6 }).map((_, i) => (

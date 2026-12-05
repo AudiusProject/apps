@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import type { Ref } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useQueryContext } from '@audius/common/api'
 import { signInPageMessages } from '@audius/common/messages'
@@ -19,6 +20,7 @@ import { Formik, useField } from 'formik'
 import { useDispatch, useSelector } from 'react-redux'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
+import type { TextInputRef } from '@audius/harmony-native'
 import { Button, Flex, IconArrowRight, TextLink } from '@audius/harmony-native'
 import { PasswordField } from 'app/components/fields'
 import { useDrawer } from 'app/hooks/useDrawer'
@@ -44,6 +46,7 @@ export const SignInScreen = () => {
   const requiresOtp = useSelector(getRequiresOtp)
   const navigation = useNavigation<SignOnScreenParamList>()
   const queryClient = useQueryClient()
+  const passwordRef = useRef<TextInputRef>(null)
   useTrackScreen('SignIn')
 
   const queryContext = useQueryContext()
@@ -55,8 +58,6 @@ export const SignInScreen = () => {
   useEffect(() => {
     if (requiresOtp) {
       navigation.navigate('ConfirmEmail')
-      // This unsets the otp error so we can come back to this page
-      // if necessary
       dispatch(setValueField('password', existingPassword))
     }
   }, [dispatch, existingPassword, navigation, requiresOtp])
@@ -93,16 +94,25 @@ export const SignInScreen = () => {
               <EmailField
                 name='email'
                 label={signInPageMessages.emailLabel}
+                textContentType='username'
+                autoComplete='username'
                 error={hideEmailError ? false : undefined}
                 helperText={hideEmailError ? false : undefined}
+                returnKeyType='next'
+                submitBehavior='submit'
+                onSubmitEditing={() => passwordRef.current?.focus()}
               />
-              <SignInPasswordField />
+              <SignInPasswordField
+                ref={passwordRef}
+                onSubmit={() => handleSubmit()}
+              />
               <GuestEmailHint />
             </Flex>
             <Flex gap='l'>
               <Button
                 size='default'
                 fullWidth
+                rounded
                 iconRight={IconArrowRight}
                 isLoading={signInStatus === 'loading'}
                 onPress={async () => await handleSubmit()}
@@ -120,7 +130,13 @@ export const SignInScreen = () => {
   )
 }
 
-const SignInPasswordField = () => {
+type SignInPasswordFieldProps = { onSubmit: () => void }
+
+const SignInPasswordField = forwardRef(function SignInPasswordField(
+  props: SignInPasswordFieldProps,
+  ref: Ref<TextInputRef>
+) {
+  const { onSubmit } = props
   const signInError = useSelector((state: any) =>
     getPasswordField(state)?.error.includes('400')
   )
@@ -137,7 +153,11 @@ const SignInPasswordField = () => {
       name='password'
       label={signInPageMessages.passwordLabel}
       autoComplete='current-password'
+      textContentType='password'
       helperText={error}
+      ref={ref}
+      returnKeyType='done'
+      onSubmitEditing={onSubmit}
     />
   )
-}
+})

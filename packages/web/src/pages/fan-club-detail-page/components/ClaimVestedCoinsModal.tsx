@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react'
 
 import { useFanClubByTicker } from '@audius/common/api'
 import { coinDetailsMessages } from '@audius/common/messages'
-import { registerNiceModalId } from '@audius/common/services'
 import { useClaimVestedCoinsModal } from '@audius/common/store'
 import { FixedDecimal } from '@audius/fixed-decimal'
 import {
@@ -56,7 +55,6 @@ export const ClaimVestedCoinsModal = NiceModal.create(() => {
   })
 
   const handlePercentageChange = (value: string) => {
-    // Remove % symbol if present and any non-digit characters
     const cleanValue = value.replace(/[^\d]/g, '')
 
     if (cleanValue === '') {
@@ -65,7 +63,6 @@ export const ClaimVestedCoinsModal = NiceModal.create(() => {
     }
 
     const numValue = parseInt(cleanValue, 10)
-    // Clamp between 0 and 100
     const clampedValue = Math.max(0, Math.min(100, numValue))
     setRewardsPoolPercentage(clampedValue)
   }
@@ -194,6 +191,3 @@ export const ClaimVestedCoinsModal = NiceModal.create(() => {
     </ResponsiveModal>
   )
 })
-
-NiceModal.register('ClaimVestedCoinsModal', ClaimVestedCoinsModal)
-registerNiceModalId('ClaimVestedCoinsModal')

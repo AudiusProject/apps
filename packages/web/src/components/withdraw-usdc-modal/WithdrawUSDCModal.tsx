@@ -4,11 +4,7 @@ import { useUSDCBalance } from '@audius/common/api'
 import { useFeatureFlag, useRemoteVar } from '@audius/common/hooks'
 import { walletMessages } from '@audius/common/messages'
 import { Name, Status } from '@audius/common/models'
-import {
-  IntKeys,
-  FeatureFlags,
-  registerNiceModalId
-} from '@audius/common/services'
+import { IntKeys, FeatureFlags } from '@audius/common/services'
 import {
   withdrawUSDCActions,
   withdrawUSDCSelectors,
@@ -52,13 +48,6 @@ const DISABLE_MODAL_CLOSE_PAGES = new Set([
   WithdrawUSDCModalPages.CONFIRM_TRANSFER_DETAILS
 ])
 
-/** Tracks form errors of interest, only sending events the first time
- * each error occurs on a changed value. For example:
- * 1. User enters invalid address: event fired
- * 2. User changes address and still invalid: no event
- * 3. User changes address and it's now valid: no event
- * 4. User changes address and it's invalid again: event fired
- */
 const TrackFormErrors = ({ currentBalance }: { currentBalance: number }) => {
   const {
     errors: { [ADDRESS]: addressError },
@@ -217,6 +206,3 @@ export const WithdrawUSDCModal = NiceModal.create(() => {
     </Modal>
   )
 })
-
-NiceModal.register('WithdrawUSDCModal', WithdrawUSDCModal)
-registerNiceModalId('WithdrawUSDCModal')

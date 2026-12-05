@@ -2,7 +2,6 @@ import { useCallback, useEffect, useContext } from 'react'
 
 import { useCurrentAccountUser, useCurrentAccount } from '@audius/common/api'
 import { ChallengeName } from '@audius/common/models'
-import { registerNiceModalId } from '@audius/common/services'
 import {
   challengesSelectors,
   audioRewardsPageSelectors,
@@ -58,7 +57,6 @@ const messages = {
   cooldownDescription:
     'Note: There is a 7 day waiting period from completion until you can claim your reward.',
 
-  // Profile checks
   profileCheckNameAndHandle: 'Name & Handle',
   profileCheckProfilePicture: 'Profile Picture',
   profileCheckCoverPhoto: 'Cover Photo',
@@ -148,6 +146,3 @@ export const ChallengeRewardsModal = NiceModal.create(() => {
     </ModalDrawer>
   )
 })
-
-NiceModal.register('ChallengeRewards', ChallengeRewardsModal)
-registerNiceModalId('ChallengeRewards')

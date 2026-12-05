@@ -22,6 +22,10 @@ export const useOnOpenLink = () => {
       }
 
       try {
+        if (url.startsWith('mailto:')) {
+          await Linking.openURL(url)
+          return
+        }
         const urlWithPrefix = url.startsWith('http') ? url : `https://${url}`
         const supported = await Linking.canOpenURL(urlWithPrefix)
         if (supported) {

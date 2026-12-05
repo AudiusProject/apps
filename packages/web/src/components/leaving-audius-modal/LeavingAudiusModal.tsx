@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 
-import { registerNiceModalId } from '@audius/common/services'
 import { useLeavingAudiusModal } from '@audius/common/store'
 import {
   Modal,
@@ -27,9 +26,6 @@ const messages = {
 
 export const LeavingAudiusModal = NiceModal.create(() => {
   const modal = useModal()
-  // Continue reading the link payload from the redux slice that the
-  // useLeavingAudiusModal createModal hook stores; visibility is now owned
-  // by NiceModal via useModal().
   const { data } = useLeavingAudiusModal()
   const { link } = data
 
@@ -73,6 +69,3 @@ export const LeavingAudiusModal = NiceModal.create(() => {
     </Modal>
   )
 })
-
-NiceModal.register('LeavingAudiusModal', LeavingAudiusModal)
-registerNiceModalId('LeavingAudiusModal')

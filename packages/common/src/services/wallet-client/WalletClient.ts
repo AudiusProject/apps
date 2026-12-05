@@ -1,17 +1,13 @@
 import { AUDIO, wAUDIO, AudioWei } from '@audius/fixed-decimal'
 import { type AudiusSdkWithServices, Id } from '@audius/sdk'
-import { getAccount } from '@solana/spl-token'
-import { PublicKey } from '@solana/web3.js'
+import type { PublicKey } from '@solana/web3.js'
 
 import { userWalletsFromSDK } from '~/adapters'
 import { ID } from '~/models/Identifiers'
 import { SolanaWalletAddress } from '~/models/Wallet'
 import { isNullOrUndefined } from '~/utils/typeUtils'
 
-import {
-  AudiusBackend,
-  pollForTokenBalanceChange
-} from '../audius-backend'
+import type { AudiusBackend } from '../audius-backend'
 import { Env } from '../env'
 
 export const MIN_TRANSFERRABLE_WEI = AUDIO('0.001').value
@@ -31,20 +27,6 @@ export class WalletClient {
     this.audiusBackendInstance = config.audiusBackendInstance
     this.audiusSdk = config.audiusSdk
     this.env = config.env
-  }
-
-  getMintAddress(mint: 'wAUDIO' | 'USDC'): PublicKey {
-    // Simple mapping for the fixed set of mint names
-    const mintAddresses: Record<'wAUDIO' | 'USDC', string> = {
-      wAUDIO: this.env.WAUDIO_MINT_ADDRESS,
-      USDC: this.env.USDC_MINT_ADDRESS
-    }
-
-    const address = mintAddresses[mint]
-    if (!address) {
-      throw new Error(`Token address not found for mint: ${mint}`)
-    }
-    return new PublicKey(address)
   }
 
   async getAssociatedTokenAccountInfo({ address }: { address: string }) {
@@ -67,6 +49,10 @@ export class WalletClient {
   }: {
     ethAddress: string
   }): Promise<string> {
+    const [{ getAccount }, { pollForTokenBalanceChange }] = await Promise.all([
+      import('@solana/spl-token'),
+      import('../audius-backend/solana')
+    ])
     const sdk = await this.audiusSdk()
     const { userBank } =
       await sdk.services.claimableTokensClient.getOrCreateUserBank({
@@ -74,7 +60,7 @@ export class WalletClient {
         mint: 'wAUDIO'
       })
     const account = await getAccount(
-      sdk.services.solanaClient.connection,
+      await sdk.services.solanaClient.getConnection(),
       userBank
     )
     if (!account) {
@@ -121,30 +107,23 @@ export class WalletClient {
         { transferTxHash }
       )
 
-      // Note: At this point, the funds are sitting in Wormhole.
-      // The recurring jobs box will index the AudiusWormhole contract and
-      // auto-redeem the transfer.
-
-      // Start polling in the background but don't wait for it
       pollForTokenBalanceChange(sdk, {
         commitment: 'finalized',
         tokenAccount: account?.address,
         initialBalance: account?.amount,
         mint: 'wAUDIO',
         retryDelayMs: 10000,
-        maxRetryCount: 360 /* 60 minutes */
+        maxRetryCount: 360
       }).catch((error) => {
         console.error('Polling for token balance change failed:', error)
       })
 
-      // Return the transfer transaction hash immediately
       return transferTxHash
     }
 
     throw new Error('No ERC-20 AUDIO balance to transfer')
   }
 
-  /** Get total balance of external wallets connected to the user's account. Returns null on failure. */
   async getAssociatedWalletBalance(userID: ID): Promise<AudioWei | null> {
     try {
       const sdk = await this.audiusSdk()
@@ -171,13 +150,10 @@ export class WalletClient {
               address: wallet,
               sdk
             })
-          // Convert SPL wAudio -> AUDIO
           return AUDIO(wAUDIO(balance)).value
         })
       ])
 
-      // TODO: Remove once getAddressTotalStakedBalance is throwing for unexpected errors
-      // and let the catch below handle things
       if (balances.some((b) => isNullOrUndefined(b))) {
         throw new Error(
           'Unable to fetch balance for one or more associated wallets.'
@@ -236,7 +212,6 @@ export class WalletClient {
               })
             return {
               address: wallet,
-              // wAUDIO balances use a different precision, and we want AudioWei as output to be consistent
               balance: AUDIO(wAUDIO(balance)).value
             }
           })

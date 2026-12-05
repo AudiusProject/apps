@@ -2,14 +2,13 @@ import { useCollection, useTrack, useUser } from '~/api'
 
 import { ShareContent, ShareModalRequest } from '../store/ui/share-modal/types'
 
-// Replaces the share-modal saga: derives populated ShareContent for the
-// modal from a request payload (type + IDs). Each hook short-circuits when
-// its ID is null, so we always call the same number of hooks.
 export const useShareContent = (
   request: ShareModalRequest | null
 ): ShareContent | null => {
   const trackId =
-    request?.type === 'track' || request?.type === 'contest'
+    request?.type === 'track' ||
+    request?.type === 'contest' ||
+    request?.type === 'milestone'
       ? request.trackId
       : null
   const profileId = request?.type === 'profile' ? request.profileId : null
@@ -34,6 +33,11 @@ export const useShareContent = (
   if (request.type === 'track' || request.type === 'contest') {
     if (!track || !trackArtist) return null
     return { type: request.type, track, artist: trackArtist }
+  }
+
+  if (request.type === 'milestone') {
+    if (!track || !trackArtist) return null
+    return { type: 'milestone', track, artist: trackArtist, stat: request.stat }
   }
 
   if (request.type === 'profile') {

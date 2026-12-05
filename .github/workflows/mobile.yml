@@ -12,6 +12,15 @@ on:
       - 'packages/sdk/**'
       - 'package-lock.json'
       - '.github/workflows/mobile.yml'
+  pull_request:
+    paths:
+      - 'packages/mobile/**'
+      - 'packages/common/**'
+      - 'packages/harmony/**'
+      - 'packages/libs/**'
+      - 'packages/sdk/**'
+      - 'package-lock.json'
+      - '.github/workflows/mobile.yml'
   workflow_dispatch:
     inputs:
       ota_channel:
@@ -22,6 +31,21 @@ on:
         options:
           - rc
           - production
+      native_build:
+        description: 'Build and upload native apps without a version bump'
+        required: false
+        default: 'none'
+        type: choice
+        options:
+          - none
+          - ios
+          - android
+          - all
+      binary_version:
+        description: 'Publish the OTA for this store binary version instead of package.json (e.g. 1.5.185)'
+        required: false
+        default: ''
+        type: string
 
 env:
   NODE_VERSION: '24.10.0'
@@ -49,7 +73,7 @@ jobs:
       - name: Create concatenated patch file
         id: patch-file
         run: |
-          ls -d -- packages/*/patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
+          ls -d -- patches/*.patch packages/*/patches/*.patch packages/mobile/workspace-patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
           echo "patch_checksum=$(sha256sum combined-patch-file.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
 
       - name: Cache node modules
@@ -76,16 +100,18 @@ jobs:
           CI: true
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          if [[ -d node_modules ]]; then
-            echo "Using cached node_modules, running postinstall..."
-            npm run postinstall
+          # A partial cache restore can hold node_modules patched with an older
+          # patch file, which patch-package cannot re-apply. Fall back to a fresh
+          # install when postinstall fails on the cache.
+          if [[ -d node_modules ]] && echo "Using cached node_modules, running postinstall..." && npm run postinstall; then
             # Ensure dotenv-linter binary is installed (install script downloads it)
             if [[ ! -f packages/dotenv-linter/bin/dotenv-linter ]]; then
               echo "dotenv-linter binary missing, running install script..."
               (cd packages/dotenv-linter && npm run install)
             fi
           else
-            echo "No cache found, running fresh install..."
+            echo "No usable cache, running fresh install..."
+            rm -rf node_modules packages/*/node_modules
             # Clear npm cache to avoid EEXIST conflicts
             npm cache clean --force || true
             # Try npm ci first, fallback to npm install if lock file is out of sync
@@ -112,7 +138,7 @@ jobs:
       - name: Create concatenated patch file
         id: patch-file
         run: |
-          ls -d -- packages/*/patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
+          ls -d -- patches/*.patch packages/*/patches/*.patch packages/mobile/workspace-patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
           echo "patch_checksum=$(sha256sum combined-patch-file.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
 
       - name: Cache node modules
@@ -144,21 +170,23 @@ jobs:
           CI: true
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          if [[ -d node_modules ]]; then
-            echo "Using cached node_modules, running postinstall..."
-            npm run postinstall
+          # A partial cache restore can hold node_modules patched with an older
+          # patch file, which patch-package cannot re-apply. Fall back to a fresh
+          # install when postinstall fails on the cache.
+          if [[ -d node_modules ]] && echo "Using cached node_modules, running postinstall..." && npm run postinstall; then
             if [[ ! -f packages/dotenv-linter/bin/dotenv-linter ]]; then
               echo "dotenv-linter binary missing, running install script..."
               (cd packages/dotenv-linter && npm run install)
             fi
           else
-            echo "No cache found, running fresh install..."
+            echo "No usable cache, running fresh install..."
+            rm -rf node_modules packages/*/node_modules
             npm cache clean --force || true
             npm ci --prefer-offline || npm install --prefer-offline
           fi
 
       - name: Lint & Typecheck
-        run: npx turbo run verify --filter=@audius/mobile
+        run: npx turbo run verify test --filter=@audius/mobile
 
   mobile-version-check:
     name: Mobile Version Change Check
@@ -178,11 +206,23 @@ jobs:
 
       - name: Determine version change
         id: version-check
+        env:
+          BINARY_VERSION_INPUT: ${{ github.event.inputs.binary_version }}
         run: |
           set -euo pipefail
           CURRENT_VERSION=$(jq -r '.version' packages/mobile/package.json)
           PREV_VERSION=$(git show HEAD^:packages/mobile/package.json | jq -r '.version')
-          echo "current_version=$CURRENT_VERSION" >> "$GITHUB_OUTPUT"
+          # A binary_version override only retargets OTA publishes; it never
+          # counts as a version change for native builds.
+          if [[ -n "${BINARY_VERSION_INPUT:-}" ]]; then
+            if [[ ! "$BINARY_VERSION_INPUT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "binary_version must be MAJOR.MINOR.PATCH, got '$BINARY_VERSION_INPUT'" >&2
+              exit 1
+            fi
+            echo "current_version=$BINARY_VERSION_INPUT" >> "$GITHUB_OUTPUT"
+          else
+            echo "current_version=$CURRENT_VERSION" >> "$GITHUB_OUTPUT"
+          fi
           echo "previous_version=$PREV_VERSION" >> "$GITHUB_OUTPUT"
           if [[ "$CURRENT_VERSION" == "$PREV_VERSION" ]]; then
             echo "version_changed=false" >> "$GITHUB_OUTPUT"
@@ -228,7 +268,7 @@ jobs:
       - name: Create concatenated patch file
         id: patch-file
         run: |
-          ls -d -- packages/*/patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
+          ls -d -- patches/*.patch packages/*/patches/*.patch packages/mobile/workspace-patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
           echo "patch_checksum=$(sha256sum combined-patch-file.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
 
       - name: Cache node modules
@@ -255,15 +295,17 @@ jobs:
           CI: true
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          if [[ -d node_modules ]]; then
-            echo "Using cached node_modules, running postinstall..."
-            npm run postinstall
+          # A partial cache restore can hold node_modules patched with an older
+          # patch file, which patch-package cannot re-apply. Fall back to a fresh
+          # install when postinstall fails on the cache.
+          if [[ -d node_modules ]] && echo "Using cached node_modules, running postinstall..." && npm run postinstall; then
             if [[ ! -f packages/dotenv-linter/bin/dotenv-linter ]]; then
               echo "dotenv-linter binary missing, running install script..."
               (cd packages/dotenv-linter && npm run install)
             fi
           else
-            echo "No cache found, running fresh install..."
+            echo "No usable cache, running fresh install..."
+            rm -rf node_modules packages/*/node_modules
             npm cache clean --force || true
             npm ci --prefer-offline || npm install --prefer-offline
           fi
@@ -308,6 +350,10 @@ jobs:
           OTA_APP_VERSION="${MAJOR}.${MINOR}.${OTA_PATCH}"
 
           cd packages/mobile
+          # The bundle reads package.json to pick its OTA history file, so it
+          # must carry the version it is published for.
+          jq --arg v "$BINARY_VERSION" '.version = $v' package.json > package.json.tmp
+          mv package.json.tmp package.json
           npx code-push release \
             --binary-version "$BINARY_VERSION" \
             --app-version "$OTA_APP_VERSION" \
@@ -351,7 +397,7 @@ jobs:
       - name: Create concatenated patch file
         id: patch-file
         run: |
-          ls -d -- packages/*/patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
+          ls -d -- patches/*.patch packages/*/patches/*.patch packages/mobile/workspace-patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
           echo "patch_checksum=$(sha256sum combined-patch-file.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
 
       - name: Cache node modules
@@ -378,15 +424,17 @@ jobs:
           CI: true
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          if [[ -d node_modules ]]; then
-            echo "Using cached node_modules, running postinstall..."
-            npm run postinstall
+          # A partial cache restore can hold node_modules patched with an older
+          # patch file, which patch-package cannot re-apply. Fall back to a fresh
+          # install when postinstall fails on the cache.
+          if [[ -d node_modules ]] && echo "Using cached node_modules, running postinstall..." && npm run postinstall; then
             if [[ ! -f packages/dotenv-linter/bin/dotenv-linter ]]; then
               echo "dotenv-linter binary missing, running install script..."
               (cd packages/dotenv-linter && npm run install)
             fi
           else
-            echo "No cache found, running fresh install..."
+            echo "No usable cache, running fresh install..."
+            rm -rf node_modules packages/*/node_modules
             npm cache clean --force || true
             npm ci --prefer-offline || npm install --prefer-offline
           fi
@@ -421,6 +469,10 @@ jobs:
           OTA_APP_VERSION="${MAJOR}.${MINOR}.${OTA_PATCH}"
 
           cd packages/mobile
+          # The bundle reads package.json to pick its OTA history file, so it
+          # must carry the version it is published for.
+          jq --arg v "$BINARY_VERSION" '.version = $v' package.json > package.json.tmp
+          mv package.json.tmp package.json
           npx code-push release \
             --binary-version "$BINARY_VERSION" \
             --app-version "$OTA_APP_VERSION" \
@@ -431,12 +483,18 @@ jobs:
   # iOS Release Candidate: Build and upload
   mobile-build-upload-releasecandidate-ios:
     name: iOS Release Candidate Build & Upload
-    runs-on: macos-26
+    # Build with the iOS 27 SDK: UIHingeInteraction (iPhone Duo) is compiled out on older SDKs.
+    runs-on: xcode-27
     needs: [mobile-install, mobile-version-check]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.mobile-version-check.outputs.version_changed == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.mobile-version-check.outputs.version_changed == 'true' || github.event.inputs.native_build == 'ios' || github.event.inputs.native_build == 'all')
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -451,7 +509,7 @@ jobs:
       - name: Create concatenated patch file
         id: patch-file
         run: |
-          ls -d -- packages/*/patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
+          ls -d -- patches/*.patch packages/*/patches/*.patch packages/mobile/workspace-patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
           echo "patch_checksum=$(sha256sum combined-patch-file.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
 
       - name: Cache node modules
@@ -495,16 +553,18 @@ jobs:
           SKIP_POD_INSTALL: true
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          if [[ -d node_modules ]]; then
-            echo "Using cached node_modules, running postinstall..."
-            npm run postinstall
+          # A partial cache restore can hold node_modules patched with an older
+          # patch file, which patch-package cannot re-apply. Fall back to a fresh
+          # install when postinstall fails on the cache.
+          if [[ -d node_modules ]] && echo "Using cached node_modules, running postinstall..." && npm run postinstall; then
             # Ensure dotenv-linter binary is installed (install script downloads it)
             if [[ ! -f packages/dotenv-linter/bin/dotenv-linter ]]; then
               echo "dotenv-linter binary missing, running install script..."
               (cd packages/dotenv-linter && npm run install)
             fi
           else
-            echo "No cache found, running fresh install..."
+            echo "No usable cache, running fresh install..."
+            rm -rf node_modules packages/*/node_modules
             # Clear npm cache to avoid EEXIST conflicts
             npm cache clean --force || true
             # Try npm ci first, fallback to npm install if lock file is out of sync
@@ -528,7 +588,7 @@ jobs:
       - name: Install CocoaPods dependencies
         run: |
           cd packages/mobile/ios
-          RCT_NEW_ARCH_ENABLED=0 bundle exec pod install
+          RCT_NEW_ARCH_ENABLED=1 bundle exec pod install
 
       - name: Build dependencies
         timeout-minutes: 60
@@ -602,7 +662,7 @@ jobs:
     name: Android Release Candidate Build & Upload
     runs-on: ubuntu-latest
     needs: [mobile-install, mobile-version-check]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.mobile-version-check.outputs.version_changed == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.mobile-version-check.outputs.version_changed == 'true' || github.event.inputs.native_build == 'android' || github.event.inputs.native_build == 'all')
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -625,6 +685,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default also installs the removed legacy `tools` package, which fails.
+          packages: platform-tools
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -689,7 +752,7 @@ jobs:
       - name: Create concatenated patch file
         id: patch-file
         run: |
-          ls -d -- packages/*/patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
+          ls -d -- patches/*.patch packages/*/patches/*.patch packages/mobile/workspace-patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
           echo "patch_checksum=$(sha256sum combined-patch-file.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
 
       - name: Cache node modules
@@ -732,11 +795,14 @@ jobs:
           SKIP_ANDROID_INSTALL: true
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          if [[ -d node_modules ]]; then
-            echo "Using cached node_modules, running postinstall..."
-            npm run postinstall
+          # A partial cache restore can hold node_modules patched with an older
+          # patch file, which patch-package cannot re-apply. Fall back to a fresh
+          # install when postinstall fails on the cache.
+          if [[ -d node_modules ]] && echo "Using cached node_modules, running postinstall..." && npm run postinstall; then
+            :
           else
-            echo "No cache found, running fresh install..."
+            echo "No usable cache, running fresh install..."
+            rm -rf node_modules packages/*/node_modules
             # Clear npm cache to avoid EEXIST conflicts
             npm cache clean --force || true
             # Try npm ci first, fallback to npm install if lock file is out of sync
@@ -826,15 +892,21 @@ jobs:
   # iOS Production: Build and upload (requires approval)
   mobile-build-upload-production-ios-main:
     name: iOS Production Build & Upload
-    runs-on: macos-26
+    # Build with the iOS 27 SDK: UIHingeInteraction (iPhone Duo) is compiled out on older SDKs.
+    runs-on: xcode-27
     needs: [mobile-install, mobile-version-check]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.mobile-version-check.outputs.version_changed == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.mobile-version-check.outputs.version_changed == 'true' || github.event.inputs.native_build == 'ios' || github.event.inputs.native_build == 'all')
     environment:
       name: mobile-production-ios
       url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -849,7 +921,7 @@ jobs:
       - name: Create concatenated patch file
         id: patch-file
         run: |
-          ls -d -- packages/*/patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
+          ls -d -- patches/*.patch packages/*/patches/*.patch packages/mobile/workspace-patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
           echo "patch_checksum=$(sha256sum combined-patch-file.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
 
       - name: Cache node modules
@@ -887,16 +959,18 @@ jobs:
           SKIP_POD_INSTALL: true
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          if [[ -d node_modules ]]; then
-            echo "Using cached node_modules, running postinstall..."
-            npm run postinstall
+          # A partial cache restore can hold node_modules patched with an older
+          # patch file, which patch-package cannot re-apply. Fall back to a fresh
+          # install when postinstall fails on the cache.
+          if [[ -d node_modules ]] && echo "Using cached node_modules, running postinstall..." && npm run postinstall; then
             # Ensure dotenv-linter binary is installed (install script downloads it)
             if [[ ! -f packages/dotenv-linter/bin/dotenv-linter ]]; then
               echo "dotenv-linter binary missing, running install script..."
               (cd packages/dotenv-linter && npm run install)
             fi
           else
-            echo "No cache found, running fresh install..."
+            echo "No usable cache, running fresh install..."
+            rm -rf node_modules packages/*/node_modules
             # Clear npm cache to avoid EEXIST conflicts
             npm cache clean --force || true
             # Try npm ci first, fallback to npm install if lock file is out of sync
@@ -920,7 +994,7 @@ jobs:
       - name: Install CocoaPods dependencies
         run: |
           cd packages/mobile/ios
-          RCT_NEW_ARCH_ENABLED=0 bundle exec pod install
+          RCT_NEW_ARCH_ENABLED=1 bundle exec pod install
 
       - name: Build dependencies
         timeout-minutes: 60
@@ -984,7 +1058,7 @@ jobs:
     name: Android Production Build & Upload
     runs-on: ubuntu-latest
     needs: [mobile-install, mobile-version-check]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.mobile-version-check.outputs.version_changed == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.mobile-version-check.outputs.version_changed == 'true' || github.event.inputs.native_build == 'android' || github.event.inputs.native_build == 'all')
     environment:
       name: mobile-production-android
       url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -1010,6 +1084,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default also installs the removed legacy `tools` package, which fails.
+          packages: platform-tools
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -1074,7 +1151,7 @@ jobs:
       - name: Create concatenated patch file
         id: patch-file
         run: |
-          ls -d -- packages/*/patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
+          ls -d -- patches/*.patch packages/*/patches/*.patch packages/mobile/workspace-patches/*.patch 2>/dev/null | xargs cat > combined-patch-file.txt || touch combined-patch-file.txt
           echo "patch_checksum=$(sha256sum combined-patch-file.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
 
       - name: Cache node modules
@@ -1117,11 +1194,14 @@ jobs:
           SKIP_ANDROID_INSTALL: true
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          if [[ -d node_modules ]]; then
-            echo "Using cached node_modules, running postinstall..."
-            npm run postinstall
+          # A partial cache restore can hold node_modules patched with an older
+          # patch file, which patch-package cannot re-apply. Fall back to a fresh
+          # install when postinstall fails on the cache.
+          if [[ -d node_modules ]] && echo "Using cached node_modules, running postinstall..." && npm run postinstall; then
+            :
           else
-            echo "No cache found, running fresh install..."
+            echo "No usable cache, running fresh install..."
+            rm -rf node_modules packages/*/node_modules
             # Clear npm cache to avoid EEXIST conflicts
             npm cache clean --force || true
             # Try npm ci first, fallback to npm install if lock file is out of sync

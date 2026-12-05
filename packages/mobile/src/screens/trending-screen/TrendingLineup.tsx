@@ -6,7 +6,9 @@ import {
   TRENDING_LOAD_MORE_PAGE_SIZE,
   useTrending
 } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
 import { TimeRange } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
   trendingPageActions,
   trendingPageSelectors
@@ -19,6 +21,10 @@ import { TrackLineup } from 'app/components/lineup/TrackLineup'
 
 const { setTrendingTimeRange } = trendingPageActions
 const { getTrendingGenre } = trendingPageSelectors
+
+const STALE_TIME_MS = 1000 * 60 * 5
+
+const sessionStartedAt = Date.now()
 
 const sourceFor = (timeRange: TimeRange) => {
   if (timeRange === TimeRange.WEEK) return 'DISCOVER_TRENDING_WEEK'
@@ -41,12 +47,13 @@ export const TrendingLineup = ({
   onScroll,
   rankIconCount
 }: TrendingLineupProps) => {
+  const { isEnabled: isTrackRowsEnabled } = useFeatureFlag(
+    FeatureFlags.TRACK_ROWS
+  )
   const navigation = useNavigation()
   const dispatch = useDispatch()
   const genre = useSelector(getTrendingGenre)
 
-  // Keep the redux "active time range" in sync with the selected tab — the
-  // filter UI components read from it.
   useEffect(() => {
     // @ts-ignore tabPress is a tab navigator event
     const tabPressListener = navigation.addListener?.('tabPress', () => {
@@ -65,8 +72,18 @@ export const TrendingLineup = ({
     [timeRange, genre]
   )
 
-  const { trackIds, isPending, isFetching, hasNextPage, loadNextPage } =
-    useTrending(queryArgs)
+  const {
+    trackIds,
+    isPending,
+    isFetching,
+    isRefetching,
+    dataUpdatedAt,
+    hasNextPage,
+    loadNextPage
+  } = useTrending(queryArgs)
+
+  const isRestoredStale =
+    isRefetching && dataUpdatedAt < sessionStartedAt - STALE_TIME_MS
 
   const querySource = useMemo(
     () => ({ queryKey: [...getTrendingQueryKey(queryArgs)] as unknown[] }),
@@ -75,10 +92,11 @@ export const TrendingLineup = ({
 
   return (
     <TrackLineup
-      trackIds={trackIds}
+      tileVariant={isTrackRowsEnabled ? 'row' : 'tile'}
+      trackIds={isRestoredStale ? [] : trackIds}
       source={sourceFor(timeRange)}
       querySource={querySource}
-      isPending={isPending}
+      isPending={isPending || isRestoredStale}
       isFetching={isFetching}
       hasNextPage={hasNextPage}
       loadNextPage={loadNextPage}

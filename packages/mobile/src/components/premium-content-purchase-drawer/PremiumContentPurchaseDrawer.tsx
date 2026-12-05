@@ -2,6 +2,8 @@ import React, { useCallback, type ReactNode, useEffect } from 'react'
 
 import {
   useCollection,
+  useHasAccount,
+  useIsAccountLoaded,
   useTrack,
   useUser,
   useUSDCBalance
@@ -26,6 +28,7 @@ import type { ID, USDCPurchaseConditions } from '@audius/common/models'
 import { Name, PurchaseMethod, PurchaseVendor } from '@audius/common/models'
 import { IntKeys, FeatureFlags } from '@audius/common/services'
 import {
+  buyUSDCActions,
   usePremiumContentPurchaseModal,
   purchaseContentActions,
   purchaseContentSelectors,
@@ -50,8 +53,10 @@ import {
 } from '@audius/harmony-native'
 import { Text } from 'app/components/core'
 import Drawer from 'app/components/drawer'
+import { useManagedAccountNotAllowedCallback } from 'app/components/manager-mode/useManagedAccountNotAllowed'
 import { useIsUSDCEnabled } from 'app/hooks/useIsUSDCEnabled'
 import { useNavigation } from 'app/hooks/useNavigation'
+import { useOpenSignOn } from 'app/hooks/useRequiresAccount'
 import { make, track as trackEvent } from 'app/services/analytics'
 import { getPurchaseVendor } from 'app/store/purchase-vendor/selectors'
 import { flexRowCentered, makeStyles } from 'app/styles'
@@ -127,7 +132,6 @@ const useStyles = makeStyles(({ spacing, typography, palette }) => ({
     flexDirection: 'row',
     flex: 1,
     justifyContent: 'center',
-    // Matches close icon width
     paddingRight: spacing(6)
   },
   trackTileContainer: {
@@ -212,9 +216,6 @@ const getButtonText = (isUnlocking: boolean, amountDue: number) =>
       ? `${messages.buy} $${USDC(amountDue / 100).toLocaleString()}`
       : messages.buy
 
-// The bulk of the form rendering is in a nested component because we want access
-// to the FormikContext, which can only be used in a component which is a descendant
-// of the `<Formik />` component
 const RenderForm = ({
   onClose,
   content,
@@ -246,9 +247,9 @@ const RenderForm = ({
     resetForm()
   }, [contentId, resetForm])
 
-  // Pre-create user bank if needed so it's ready by purchase time
   useEffect(() => {
     dispatch(eagerCreateUserBank())
+    dispatch(buyUSDCActions.startRecoveryIfNecessary())
   }, [dispatch])
 
   const {
@@ -292,7 +293,6 @@ const RenderForm = ({
 
   const isPurchaseSuccessful = stage === PurchaseContentStage.FINISH
 
-  // Navigate to track or album screen in the background if purchase is successful
   useEffect(() => {
     if (isPurchaseSuccessful) {
       navigation.navigate(
@@ -484,6 +484,18 @@ export const PremiumContentPurchaseDrawer = () => {
     onClosed()
     dispatch(purchaseContentActions.cleanup())
   }, [onClosed, dispatch])
+
+  useManagedAccountNotAllowedCallback({ trigger: isOpen, callback: onClose })
+
+  const hasAccount = useHasAccount()
+  const isAccountLoaded = useIsAccountLoaded()
+  const openSignOn = useOpenSignOn()
+  useEffect(() => {
+    if (isOpen && isAccountLoaded && !hasAccount) {
+      onClose()
+      openSignOn()
+    }
+  }, [isOpen, isAccountLoaded, hasAccount, onClose, openSignOn])
 
   if (
     !metadata ||

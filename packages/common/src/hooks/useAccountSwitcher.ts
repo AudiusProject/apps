@@ -5,7 +5,7 @@ import { useAppContext } from '~/context'
 import { UserMetadata } from '~/models/User'
 
 export const useAccountSwitcher = () => {
-  const { localStorage } = useAppContext()
+  const { localStorage, reloadApp } = useAppContext()
   const { data: currentWeb3User } = useCurrentWeb3Account()
 
   const switchAccount = useCallback(
@@ -14,7 +14,6 @@ export const useAccountSwitcher = () => {
         console.error('User has no wallet address')
         return
       }
-      // Set an override if we aren't using the wallet of the "signed in" user
       if (currentWeb3User && currentWeb3User.wallet === user.wallet) {
         await localStorage.clearAudiusUserWalletOverride()
       } else {
@@ -24,12 +23,15 @@ export const useAccountSwitcher = () => {
       await localStorage.clearAudiusAccount()
       await localStorage.clearAudiusAccountUser()
 
-      window.location.reload()
+      if (reloadApp) {
+        reloadApp()
+      } else {
+        window.location.reload()
+      }
     },
-    [currentWeb3User, localStorage]
+    [currentWeb3User, localStorage, reloadApp]
   )
 
-  /** Convenience method to switch out of Manager Mode and back to the current web3 user */
   const switchToWeb3User = useCallback(async () => {
     if (!currentWeb3User) {
       console.error('No current web3 user')
@@ -41,7 +43,6 @@ export const useAccountSwitcher = () => {
   return { switchAccount, switchToWeb3User }
 }
 
-/** Determines if we are in Manager Mode, i.e. the current user is not the logged-in user */
 export const useIsManagedAccount = () => {
   const { data: currentWeb3User } = useCurrentWeb3Account()
   const { data: currentUserId } = useCurrentUserId()

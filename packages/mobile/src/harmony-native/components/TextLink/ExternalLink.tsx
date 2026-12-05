@@ -12,7 +12,7 @@ import { useToast } from 'app/hooks/useToast'
 import type { GestureResponderHandler } from 'app/types/gesture'
 
 import { TextPressable } from './TextPressable'
-import type { Source } from './types'
+import type { Source, TextLinkProps } from './types'
 
 const messages = {
   error: 'Unable to open this URL'
@@ -42,7 +42,6 @@ export const useExternalLinkHandlePress = ({
       onPress?.(e)
 
       try {
-        // Ensure URL has a protocol for Linking.openURL
         const urlWithProtocol =
           url.startsWith('http://') || url.startsWith('https://')
             ? url
@@ -71,7 +70,7 @@ export const ExternalLink = (props: ExternalLinkProps) => {
   const handlePress = useExternalLinkHandlePress({ url, onPress })
 
   return (
-    <TextPressable onPress={handlePress} {...other}>
+    <TextPressable onPress={handlePress} {...(other as Partial<TextLinkProps>)}>
       {children}
     </TextPressable>
   )

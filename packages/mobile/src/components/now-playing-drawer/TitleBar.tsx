@@ -7,7 +7,7 @@ import {
 } from '@audius/harmony-native'
 
 const messages = {
-  nowPlaying: 'NOW PLAYING'
+  nowPlaying: 'Now playing'
 }
 
 type TitleBarProps = {
@@ -19,10 +19,11 @@ export const TitleBar = ({ onClose }: TitleBarProps) => {
     <Flex row alignItems='center' justifyContent='space-between' ph='l' pt='l'>
       <IconButton
         icon={IconCaretRight}
+        color='subdued'
         onPress={onClose}
         iconStyle={{ transform: [{ rotate: '90deg' }] }}
       />
-      <Text variant='label' size='xl' strength='strong' color='subdued'>
+      <Text variant='title' size='m' color='subdued'>
         {messages.nowPlaying}
       </Text>
       <Box w={24} />

@@ -1,5 +1,6 @@
 #import "AppDelegate.h"
 #import "RNBootSplash.h"
+#import "SceneDelegate.h"
 #import <CodePush/CodePush.h>
 
 #import <GoogleCast/GoogleCast.h>
@@ -7,35 +8,22 @@
 #import <React/RCTBundleURLProvider.h>
 #import <React/RCTRootView.h>
 #import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>
-#import <React/RCTLinkingManager.h>
-#import "RNNotifications.h"
-#import <TiktokOpensdkReactNative-Bridging-Header.h>
+#import <Firebase.h>
+#import "NotifeeCore+UNUserNotificationCenter.h"
 
-@implementation AppDelegate
-
-- (BOOL)application:(UIApplication *)application
-   openURL:(NSURL *)url
-   options:(NSDictionary<UIApplicationOpenURLOptionsKey,id> *)options
-{
-  BOOL handledByTikTokOpenSDK = [TiktokOpensdkReactNative handleOpenURL:url];
-  BOOL handledByRNLinkingManager = [RCTLinkingManager application:application openURL:url options:options];
-  return handledByTikTokOpenSDK || handledByRNLinkingManager;
-}
-
-// Only if your app is using [Universal Links](https://developer.apple.com/library/prerelease/ios/documentation/General/Conceptual/AppSearch/UniversalLinks.html).
-- (BOOL)application:(UIApplication *)application continueUserActivity:(NSUserActivity *)userActivity
- restorationHandler:(void (^)(NSArray * _Nullable))restorationHandler
-{
-  BOOL handledByTikTokOpenSDK = [TiktokOpensdkReactNative handleUserActivity:userActivity];
-  BOOL handledByRNLinkingManager = [RCTLinkingManager application:application
-                  continueUserActivity:userActivity
-                    restorationHandler:restorationHandler];
-  return handledByTikTokOpenSDK || handledByRNLinkingManager;
+@implementation AppDelegate {
+  NSDictionary *_launchOptions;
+  UIViewController *_rootViewController;
 }
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
-  [RNNotifications startMonitorNotifications];
+  [FIRApp configure];
+  // Our iOS pushes come straight from APNs (SNS), not FCM. Firebase messaging
+  // only reports taps on FCM pushes and passes the rest to the delegate it
+  // replaced, so notifee has to be that delegate to report them to JS.
+  // Both libraries install themselves after launch, so make notifee go first.
+  [[NotifeeCoreUNUserNotificationCenter instance] observe];
   NSString *receiverAppID = @"222B31C8";
   GCKDiscoveryCriteria *criteria = [[GCKDiscoveryCriteria alloc] initWithApplicationID:receiverAppID];
   GCKCastOptions* options = [[GCKCastOptions alloc] initWithDiscoveryCriteria:criteria];
@@ -50,12 +38,68 @@
   // You can add your custom initial props in the dictionary below.
   // They will be passed down to the ViewController used by React Native.
   self.initialProps = @{};
-  BOOL result = [super application:application didFinishLaunchingWithOptions:launchOptions];
-  
-  // For react-native-bootsplash v6 with new architecture, we need to initialize after root view is created
-  // The storyboard shows initially, but we need to connect it to React Native for useHideAnimation to work
 
-  return result;
+  // The window belongs to the scene, so React Native starts in SceneDelegate.
+  self.automaticallyLoadReactNativeWindow = NO;
+  _launchOptions = launchOptions;
+
+  return [super application:application didFinishLaunchingWithOptions:launchOptions];
+}
+
+- (UISceneConfiguration *)application:(UIApplication *)application
+    configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession
+                                   options:(UISceneConnectionOptions *)options
+{
+  UISceneConfiguration *configuration =
+      [[UISceneConfiguration alloc] initWithName:@"Default Configuration" sessionRole:connectingSceneSession.role];
+  configuration.delegateClass = [SceneDelegate class];
+  return configuration;
+}
+
+- (UIWindow *)loadReactNativeWindowInScene:(UIWindowScene *)scene
+                         connectionOptions:(UISceneConnectionOptions *)connectionOptions
+{
+  UIWindow *window = [[UIWindow alloc] initWithWindowScene:scene];
+
+  // A reconnecting scene reuses the running app instead of mounting a second root.
+  if (_rootViewController == nil) {
+    NSDictionary *launchOptions = [self launchOptionsWithConnectionOptions:connectionOptions];
+    UIView *rootView = [self.rootViewFactory viewWithModuleName:self.moduleName
+                                              initialProperties:self.initialProps
+                                                  launchOptions:launchOptions];
+    _rootViewController = [self createRootViewController];
+    [self setRootView:rootView toRootViewController:_rootViewController];
+  }
+
+  window.rootViewController = _rootViewController;
+  // Native modules still read the window from the app delegate.
+  self.window = window;
+  [window makeKeyAndVisible];
+  return window;
+}
+
+// Scene apps get the launch URL and user activity through the connection
+// options rather than launchOptions. Linking.getInitialURL reads them from the
+// bridge's launchOptions. A tapped notification needs no copy: the notification
+// center delegate still receives it at launch.
+- (NSDictionary *)launchOptionsWithConnectionOptions:(UISceneConnectionOptions *)connectionOptions
+{
+  NSMutableDictionary *launchOptions = [NSMutableDictionary dictionaryWithDictionary:_launchOptions ?: @{}];
+
+  NSURL *url = connectionOptions.URLContexts.anyObject.URL;
+  if (url != nil) {
+    launchOptions[UIApplicationLaunchOptionsURLKey] = url;
+  }
+
+  NSUserActivity *userActivity = connectionOptions.userActivities.anyObject;
+  if (userActivity != nil) {
+    launchOptions[UIApplicationLaunchOptionsUserActivityDictionaryKey] = @{
+      UIApplicationLaunchOptionsUserActivityTypeKey : userActivity.activityType,
+      @"UIApplicationLaunchOptionsUserActivityKey" : userActivity,
+    };
+  }
+
+  return launchOptions;
 }
 
 // Override customizeRootView for React Native 0.74+ with new architecture
@@ -76,18 +120,6 @@
 #else
   return [CodePush bundleURL];
 #endif
-}
-
-- (void)application:(UIApplication *)application didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
-  [RNNotifications didRegisterForRemoteNotificationsWithDeviceToken:deviceToken];
-}
-
-- (void)application:(UIApplication *)application didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
-  [RNNotifications didFailToRegisterForRemoteNotificationsWithError:error];
-}
-
-- (void)application:(UIApplication *)application didReceiveRemoteNotification:(NSDictionary *)userInfo fetchCompletionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler {
-  [RNNotifications didReceiveBackgroundNotification:userInfo withCompletionHandler:completionHandler];
 }
 
 @end
