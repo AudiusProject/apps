@@ -10,11 +10,16 @@ import { useDispatch } from 'react-redux'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
 import { Flex } from '@audius/harmony-native'
-import { ScrollView } from 'app/components/core'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { HandleField } from '../components/HandleField'
-import { Heading, Page, PageFooter } from '../components/layout'
+import {
+  FormCard,
+  Heading,
+  Page,
+  PageFooter,
+  PageScrollView
+} from '../components/layout'
 import { useFastReferral } from '../hooks/useFastReferral'
 import type { SignOnScreenParamList } from '../types'
 import { restrictedHandles } from '../utils/restrictedHandles'
@@ -64,15 +69,18 @@ export const PickHandleScreen = () => {
       validateOnChange={false}
     >
       <Page>
-        <ScrollView>
-          <Flex direction='column' gap='l'>
+        <PageScrollView>
+          <Flex direction='column' gap='2xl'>
             <Heading
+              step={2}
               heading={pickHandlePageMessages.title}
               description={pickHandlePageMessages.description}
             />
-            <HandleField />
+            <FormCard>
+              <HandleField />
+            </FormCard>
           </Flex>
-        </ScrollView>
+        </PageScrollView>
         <PageFooter />
       </Page>
     </Formik>

@@ -15,7 +15,7 @@ export const SkipButton = () => {
   }, [navigation])
 
   return (
-    <Button variant='secondary' fullWidth onPress={handleSkip}>
+    <Button variant='tertiary' rounded fullWidth onPress={handleSkip}>
       {skipButtonMessages.skipThisStep}
     </Button>
   )

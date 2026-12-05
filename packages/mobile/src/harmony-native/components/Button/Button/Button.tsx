@@ -22,7 +22,7 @@ export const Button = (props: ButtonProps) => {
     hexColor,
     variant = 'primary',
     size = 'default',
-    rounded,
+    rounded: _roundedIgnored,
     disabled,
     style,
     gradient,
@@ -32,15 +32,10 @@ export const Button = (props: ButtonProps) => {
   const pressed = useSharedValue(0)
 
   const isDisabled = disabled || isLoading
-  const {
-    type,
-    color: themeColors,
-    cornerRadius,
-    spacing,
-    typography
-  } = useTheme()
+  const { type, color: themeColors, spacing, typography } = useTheme()
 
   const isSmallOrXs = size === 'small' || size === 'xs'
+  const isDarkTheme = type !== 'default-light' && type !== 'classic-light'
 
   const smallHeight = size === 'xs' ? spacing.unit7 : spacing.unit8
   const smallStyles: ReactNativeStyle = {
@@ -79,25 +74,32 @@ export const Button = (props: ButtonProps) => {
     hexColor ??
     (color && color !== 'coinGradient' ? themeColors.special[color] : null)
 
+  const isDimmedDisabled = isDisabled && variant === 'primary'
+  const dimmedContentColor = isDarkTheme
+    ? themeColors.neutral.n400
+    : new Color(themeColors.primary.primary).alpha(0.55).rgb().string()
+
   const primaryStyles: ReactNativeStyle = {
     backgroundColor: isDisabled
-      ? themeColors.neutral.n150
+      ? isDarkTheme
+        ? 'rgba(255,255,255,0.08)'
+        : new Color(themeColors.primary.primary).alpha(0.16).rgb().string()
       : themeColors.primary.primary
   }
 
   const primaryDynamicStyles = {
     default: {
       background: primaryOverrideColor ?? themeColors.primary.primary,
-      text: themeColors.text.white,
-      icon: themeColors.icon.white,
+      text: themeColors.text.staticWhite,
+      icon: themeColors.icon.staticWhite,
       border: primaryOverrideColor ?? themeColors.primary.primary
     },
     press: {
       background: new Color(primaryOverrideColor ?? themeColors.primary.primary)
         .darken(0.2)
         .hex(),
-      text: themeColors.text.white,
-      icon: themeColors.icon.white,
+      text: themeColors.text.staticWhite,
+      icon: themeColors.icon.staticWhite,
       border: new Color(primaryOverrideColor ?? themeColors.primary.primary)
         .darken(0.2)
         .hex()
@@ -143,7 +145,9 @@ export const Button = (props: ButtonProps) => {
   }
   const tertiaryDynamicStyles = {
     default: {
-      background: type === 'dark' ? '#32334d99' : '#ffffffd9',
+      background: isDarkTheme
+        ? 'rgba(255,255,255,0.08)'
+        : 'rgba(255,255,255,0.7)',
       text: themeColors.text.default,
       icon: themeColors.icon.default,
       border: themeColors.border.default
@@ -189,9 +193,10 @@ export const Button = (props: ButtonProps) => {
           ? destructiveDynamicStyles
           : primaryDynamicStyles
 
+  const height = isSmallOrXs ? smallHeight : spacing.unit12
   const buttonStyles: ViewStyle = {
     borderWidth: 0,
-    borderRadius: rounded ? cornerRadius['2xl'] : cornerRadius.s,
+    borderRadius: height / 2,
     alignItems: 'center',
     justifyContent: 'center',
     ...(variant === 'secondary'
@@ -230,18 +235,21 @@ export const Button = (props: ButtonProps) => {
 
   const animatedTextStyles = useAnimatedStyle(() => {
     return {
-      color: interpolateColor(
-        pressed.value,
-        [0, 1],
-        [dynamicStyles.default.text, dynamicStyles.press.text]
-      )
+      color: isDimmedDisabled
+        ? dimmedContentColor
+        : interpolateColor(
+            pressed.value,
+            [0, 1],
+            [dynamicStyles.default.text, dynamicStyles.press.text]
+          )
     }
-  }, [variant, type])
+  }, [variant, type, isDimmedDisabled])
 
   const animatedIconProps = useAnimatedProps(
     () => ({
-      fill:
-        isDisabled && variant === 'secondary'
+      fill: isDimmedDisabled
+        ? dimmedContentColor
+        : isDisabled && variant === 'secondary'
           ? themeColors.icon.staticWhite
           : interpolateColor(
               pressed.value,
@@ -253,8 +261,9 @@ export const Button = (props: ButtonProps) => {
   )
 
   const staticIconProps = {
-    fill:
-      isDisabled && variant === 'secondary'
+    fill: isDimmedDisabled
+      ? dimmedContentColor
+      : isDisabled && variant === 'secondary'
         ? themeColors.icon.staticWhite
         : dynamicStyles.default.icon
   }
@@ -264,7 +273,7 @@ export const Button = (props: ButtonProps) => {
       ? 'default'
       : variant === 'destructive'
         ? 'danger'
-        : 'white'
+        : 'staticWhite'
 
   const iconSize: IconProps['size'] = isSmallOrXs ? 's' : 'm'
 
@@ -298,7 +307,9 @@ export const Button = (props: ButtonProps) => {
             height: loaderSize,
             width: loaderSize
           },
-          fill: themeColors.text[textColor]
+          fill: isDimmedDisabled
+            ? dimmedContentColor
+            : themeColors.text[textColor]
         }
       }}
       {...baseProps}

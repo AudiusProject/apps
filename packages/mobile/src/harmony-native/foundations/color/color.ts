@@ -108,6 +108,7 @@ const primitiveOverrides = {
 const semanticOverrides = {
   defaultLight: {
     text: {
+      subdued: harmonyPrimitiveTheme.defaultLight.neutral.n600,
       heading: primitiveOverrides.defaultLight.special.gradient,
       fanClub: primitiveOverrides.defaultLight.special.coinGradient
     },
@@ -118,6 +119,7 @@ const semanticOverrides = {
   },
   defaultDark: {
     text: {
+      subdued: harmonyPrimitiveTheme.defaultDark.neutral.n600,
       heading: primitiveOverrides.defaultDark.special.gradient,
       fanClub: primitiveOverrides.defaultDark.special.coinGradient
     },
