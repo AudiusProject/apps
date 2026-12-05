@@ -9,11 +9,16 @@ const main = () => {
     createSession: createAudiusSessionFactory(config)
   })
 
-  const server = app.listen(config.port, () => {
-    console.log(`[audius-mcp] listening on port ${config.port}`)
+  const onListening = () => {
+    console.log(
+      `[audius-mcp] listening on ${config.listenHost ?? '*'}:${config.port}`
+    )
     console.log(`[audius-mcp] MCP endpoint:         ${mcpUrl(config)}`)
     console.log(`[audius-mcp] Audius redirect URI:  ${callbackUrl(config)}`)
-  })
+  }
+  const server = config.listenHost
+    ? app.listen(config.port, config.listenHost, onListening)
+    : app.listen(config.port, onListening)
 
   const shutdown = () => {
     close()

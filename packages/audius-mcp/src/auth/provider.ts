@@ -109,13 +109,16 @@ export class AudiusOAuthProvider implements OAuthServerProvider {
 
   private readonly createSession: AudiusSessionFactory
   private readonly now: () => number
+  private readonly authPath: string
 
   constructor(
     createSession: AudiusSessionFactory,
-    now: () => number = Date.now
+    now: () => number = Date.now,
+    { authPath = '/auth' }: { authPath?: string } = {}
   ) {
     this.createSession = createSession
     this.now = now
+    this.authPath = authPath
   }
 
   async authorize(
@@ -139,7 +142,7 @@ export class AudiusOAuthProvider implements OAuthServerProvider {
     })
     res
       .cookie(consentCookieName(id), browserKey, {
-        path: '/auth',
+        path: this.authPath,
         httpOnly: true,
         sameSite: 'lax',
         secure: res.req.secure,
@@ -149,6 +152,7 @@ export class AudiusOAuthProvider implements OAuthServerProvider {
       .set(PAGE_HEADERS)
       .send(
         renderConsentPage({
+          action: this.authPath,
           requestId: id,
           clientName: client.client_name?.trim() || 'An application',
           redirectHost: new URL(params.redirectUri).host

@@ -38,8 +38,10 @@ const page = (title: string, body: string) => `<!doctype html>
 export const renderConsentPage = ({
   requestId,
   clientName,
-  redirectHost
+  redirectHost,
+  action = '/auth'
 }: {
+  action?: string
   requestId: string
   clientName: string
   redirectHost: string
@@ -54,7 +56,7 @@ export const renderConsentPage = ({
   <li>Upload tracks and edit the details of tracks you own</li>
 </ul>
 <p class="muted">It cannot read your messages or move funds from your wallet. After you approve you will be sent back to <strong>${escapeHtml(redirectHost)}</strong>.</p>
-<form method="post" action="/auth">
+<form method="post" action="${escapeHtml(action)}">
   <input type="hidden" name="request" value="${escapeHtml(requestId)}">
   <div class="actions">
     <button type="submit" name="decision" value="deny">Cancel</button>

@@ -1,9 +1,15 @@
+import { authorizationHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/authorize.js'
+import { metadataHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/metadata.js'
+import { clientRegistrationHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/register.js'
+import { revocationHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/revoke.js'
+import { tokenHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/token.js'
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
 import {
-  getOAuthProtectedResourceMetadataUrl,
-  mcpAuthRouter
+  createOAuthMetadata,
+  getOAuthProtectedResourceMetadataUrl
 } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js'
+import express from 'express'
 import type { NextFunction, Request, Response } from 'express'
 
 import type { AudiusSessionFactory } from './audius/session.js'
@@ -13,10 +19,11 @@ import {
   AuthFlowError,
   consentCookieName
 } from './auth/provider.js'
-import { type Config, mcpUrl } from './config.js'
+import { basePath, type Config, mcpPath, mcpUrl } from './config.js'
 import { createMcpHandler, SERVER_NAME, SERVER_VERSION } from './mcp.js'
 
 const SWEEP_INTERVAL_MS = 60 * 1000
+const RESOURCE_NAME = 'Audius'
 const DOCS_URL =
   'https://github.com/AudiusProject/apps/tree/main/packages/audius-mcp'
 
@@ -73,26 +80,62 @@ export const createApp = ({
   config: Config
   createSession: AudiusSessionFactory
 }) => {
-  const provider = new AudiusOAuthProvider(createSession)
+  // Every route lives under `base`: '' when the server owns its host, or the
+  // path of PUBLIC_URL (such as '/mcp') when a validator node serves it
+  // alongside its own routes. Only the two .well-known documents stay at the
+  // host root, with the path appended as RFC 8414 and RFC 9728 require.
+  const base = basePath(config)
+  const provider = new AudiusOAuthProvider(createSession, Date.now, {
+    authPath: `${base}/auth`
+  })
   const mcp = createMcpHandler({ provider, config })
   provider.onGrantRemoved = mcp.closeSessionsForGrant
 
   const resourceServerUrl = new URL(mcpUrl(config))
+  const issuerUrl = new URL(base ? config.publicUrl : `${config.publicUrl}/`)
   const app = createMcpExpressApp({ host: new URL(config.publicUrl).hostname })
   app.set('trust proxy', 1)
   app.disable('x-powered-by')
 
-  app.use(
-    mcpAuthRouter({
+  // The SDK's mcpAuthRouter puts its endpoints at the host root, so build
+  // the same router here with the endpoints under `base`.
+  const endpoint = (path: string) => new URL(`${base}${path}`, issuerUrl).href
+  const oauthMetadata = {
+    ...createOAuthMetadata({
       provider,
-      issuerUrl: new URL(config.publicUrl),
-      resourceServerUrl,
-      resourceName: 'Audius',
+      issuerUrl,
       serviceDocumentationUrl: new URL(DOCS_URL)
-    })
+    }),
+    authorization_endpoint: endpoint('/authorize'),
+    token_endpoint: endpoint('/token'),
+    registration_endpoint: endpoint('/register'),
+    revocation_endpoint: endpoint('/revoke')
+  }
+  const protectedResourceMetadata = {
+    resource: resourceServerUrl.href,
+    authorization_servers: [oauthMetadata.issuer],
+    resource_name: RESOURCE_NAME,
+    resource_documentation: DOCS_URL
+  }
+  app.use(
+    `/.well-known/oauth-authorization-server${base}`,
+    metadataHandler(oauthMetadata)
+  )
+  app.use(
+    new URL(getOAuthProtectedResourceMetadataUrl(resourceServerUrl)).pathname,
+    metadataHandler(protectedResourceMetadata)
   )
 
-  app.get('/auth', (_req, res) => {
+  const routes = express.Router()
+  routes.use('/authorize', authorizationHandler({ provider }))
+  routes.use('/token', tokenHandler({ provider }))
+  routes.use(
+    '/register',
+    clientRegistrationHandler({ clientsStore: provider.clientsStore })
+  )
+  routes.use('/revoke', revocationHandler({ provider }))
+
+  routes.get('/auth', (_req, res) => {
     sendPage(
       res,
       400,
@@ -101,7 +144,7 @@ export const createApp = ({
     )
   })
 
-  app.post('/auth', async (req: Request, res: Response) => {
+  routes.post('/auth', async (req: Request, res: Response) => {
     try {
       const form = await readForm(req)
       const requestId = form.get('request')
@@ -114,7 +157,7 @@ export const createApp = ({
           ? await provider.startAudiusLogin(requestId, browserKey)
           : provider.denyAuthorization(requestId, browserKey)
       res
-        .clearCookie(consentCookieName(requestId), { path: '/auth' })
+        .clearCookie(consentCookieName(requestId), { path: `${base}/auth` })
         .set('Cache-Control', 'no-store')
         .redirect(303, target)
     } catch (error) {
@@ -122,7 +165,7 @@ export const createApp = ({
     }
   })
 
-  app.get('/callback', async (req: Request, res: Response) => {
+  routes.get('/callback', async (req: Request, res: Response) => {
     try {
       const target = await provider.finishAudiusLogin(
         new URL(req.originalUrl, config.publicUrl).href
@@ -137,13 +180,20 @@ export const createApp = ({
     verifier: provider,
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resourceServerUrl)
   })
-  app.all('/mcp', bearerAuth, mcp.handle)
-
-  app.get('/health', (_req, res) => {
+  routes.get('/health', (_req, res) => {
     res.json({ status: 'ok', name: SERVER_NAME, version: SERVER_VERSION })
   })
 
-  app.get('/', (_req, res) => {
+  // A server under a path answers MCP at that path itself, so its landing
+  // page is only shown to browsers (GET without an MCP Accept header).
+  routes.get('/', (req, res, next) => {
+    if (
+      base &&
+      req.accepts(['text/html', 'text/event-stream']) !== 'text/html'
+    ) {
+      next()
+      return
+    }
     sendPage(
       res,
       200,
@@ -151,6 +201,9 @@ export const createApp = ({
       `Add ${mcpUrl(config)} as a custom connector in Claude to search Audius, manage your library and playlists, and manage your own tracks.`
     )
   })
+
+  app.use(base || '/', routes)
+  app.all(mcpPath(config), bearerAuth, mcp.handle)
 
   app.use(
     (error: unknown, _req: Request, res: Response, next: NextFunction) => {
