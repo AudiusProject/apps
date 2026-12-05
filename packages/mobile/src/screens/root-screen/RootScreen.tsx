@@ -110,7 +110,7 @@ export const RootScreen = () => {
     }
   }, [isListenBeforeSignUpEnabled, isAccountLoaded, hasAccount])
   const isListeningFirst =
-    isListenBeforeSignUpEnabled && (!hasAccount || startedWithoutAccount)
+    startedWithoutAccount || (isListenBeforeSignUpEnabled && !hasAccount)
 
   const showHomeStack = isSignedIn || isListeningFirst
   const showSignOnStack = !isSignedIn

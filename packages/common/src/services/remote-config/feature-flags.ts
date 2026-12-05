@@ -36,8 +36,7 @@ export const environmentFlagDefaults: Record<
     [FeatureFlags.TRACK_FEEDBACK_REQUESTS]: true,
     [FeatureFlags.GROUP_MESSAGES]: true,
     [FeatureFlags.DASHBOARD_TOP_CITIES]: true,
-    [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: true,
-    [FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP]: true
+    [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: true
   },
   production: {}
 }
@@ -60,5 +59,5 @@ export const flagDefaults: FlagDefaults = {
   [FeatureFlags.GROUP_MESSAGES]: false,
   [FeatureFlags.DASHBOARD_TOP_CITIES]: false,
   [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: false,
-  [FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP]: false
+  [FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP]: true
 }
