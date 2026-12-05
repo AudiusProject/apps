@@ -104,7 +104,8 @@ const actionsMap = {
       ...state,
       ...action.fields,
       page: action.page || state.page,
-      routeOnExit: action.routeOnExit || window.location.pathname
+      routeOnExit:
+        action.routeOnExit || window.location?.pathname || state.routeOnExit
     }
   },
   [NEXT_PAGE](state, action) {

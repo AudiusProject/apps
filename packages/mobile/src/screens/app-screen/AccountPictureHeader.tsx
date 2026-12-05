@@ -11,6 +11,7 @@ import type { SharedValue } from 'react-native-reanimated'
 
 import { useTheme } from '@audius/harmony-native'
 import { ProfilePicture } from 'app/components/core'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { makeStyles } from 'app/styles'
 
 const useStyles = makeStyles(({ spacing }) => ({
@@ -31,7 +32,8 @@ type AccountPictureHeaderProps = {
 }
 
 export const AccountPictureHeader = (props: AccountPictureHeaderProps) => {
-  const { onPress, style } = props
+  const { onPress: onPressProp, style } = props
+  const onPress = useRequiresAccountHandler(onPressProp, 'account icon')
   const drawerProgress = useDrawerProgress() as SharedValue<number>
   const styles = useStyles()
   const { data: accountId } = useCurrentUserId()

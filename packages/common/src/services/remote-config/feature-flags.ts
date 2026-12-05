@@ -17,7 +17,8 @@ export enum FeatureFlags {
   TRACK_FEEDBACK_REQUESTS = 'track_feedback_requests',
   GROUP_MESSAGES = 'group_messages',
   DASHBOARD_TOP_CITIES = 'dashboard_top_cities',
-  TRENDING_GENRE_NOTIFICATION = 'trending_genre_notification'
+  TRENDING_GENRE_NOTIFICATION = 'trending_genre_notification',
+  MOBILE_LISTEN_BEFORE_SIGN_UP = 'mobile_listen_before_sign_up'
 }
 
 type FlagDefaults = Record<FeatureFlags, boolean>
@@ -57,5 +58,6 @@ export const flagDefaults: FlagDefaults = {
   [FeatureFlags.TRACK_FEEDBACK_REQUESTS]: false,
   [FeatureFlags.GROUP_MESSAGES]: false,
   [FeatureFlags.DASHBOARD_TOP_CITIES]: false,
-  [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: false
+  [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: false,
+  [FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP]: true
 }

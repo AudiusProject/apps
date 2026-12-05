@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { RouteProp } from '@react-navigation/native'
-import { useRoute } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
 import {
   setField,
   updateRouteOnCompletion,
@@ -10,6 +10,7 @@ import {
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   useColorScheme,
@@ -25,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
   IconAudiusLogoHorizontalNew,
+  IconClose,
   spacing,
   Text,
   TextLink,
@@ -45,7 +47,8 @@ import type { SignOnScreenType } from './types'
 const messages = {
   newToAudius: 'New to Audius?',
   createAccount: 'Create an Account',
-  tagline: 'Discover, stream, and share music from independent artists.'
+  tagline: 'Discover, stream, and share music from independent artists.',
+  close: 'Close'
 }
 
 const CreateAccountLink = (props: NonLinkProps) => {
@@ -81,6 +84,13 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
   } = params ?? {}
   const [screen, setScreen] = useState<SignOnScreenType>(screenParam)
   const insets = useSafeAreaInsets()
+
+  const navigation = useNavigation()
+  const rootNavigation = navigation.getParent()
+  const canClose = Boolean(
+    rootNavigation?.getState()?.routeNames.includes('HomeStack')
+  )
+  const handleClose = () => rootNavigation?.navigate('HomeStack')
 
   useEffect(() => {
     if (guestEmail) {
@@ -162,6 +172,20 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
               ) : null}
             </ScrollView>
           </KeyboardAvoidingView>
+          {canClose ? (
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={messages.close}
+              hitSlop={spacing.m}
+              onPress={handleClose}
+              style={({ pressed }) => [
+                styles.close,
+                { top: insets.top + spacing.m, opacity: pressed ? 0.5 : 1 }
+              ]}
+            >
+              <IconClose size='l' color='default' />
+            </Pressable>
+          ) : null}
         </View>
       </SignOnThemeProvider>
     </HarmonyThemeProvider>
@@ -188,5 +212,9 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.xl
+  },
+  close: {
+    position: 'absolute',
+    right: spacing.l
   }
 })
