@@ -4,6 +4,7 @@ import { useUser } from '@audius/common/api'
 import type { TimestampedComment } from '@audius/common/api'
 import type { ID } from '@audius/common/models'
 import { playbackSelectors } from '@audius/common/store'
+import { useAppState } from '@react-native-community/hooks'
 import { Pressable, View } from 'react-native'
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated'
 import TrackPlayer from 'react-native-track-player'
@@ -28,6 +29,7 @@ export const usePlaybackPosition = (isActive: boolean, mediaKey: string) => {
   const [position, setPosition] = useState(0)
   const seek = useSelector(getSeek)
   const seekCounter = useSelector(getSeekCounter)
+  const isForeground = useAppState() === 'active'
 
   useEffect(() => {
     setPosition(0)
@@ -38,7 +40,7 @@ export const usePlaybackPosition = (isActive: boolean, mediaKey: string) => {
   }, [seek, seekCounter])
 
   useEffect(() => {
-    if (!isActive) return
+    if (!isActive || !isForeground) return
     let cancelled = false
     const tick = async () => {
       const { position } = await TrackPlayer.getProgress()
@@ -52,7 +54,7 @@ export const usePlaybackPosition = (isActive: boolean, mediaKey: string) => {
       cancelled = true
       clearInterval(interval)
     }
-  }, [isActive])
+  }, [isActive, isForeground])
 
   return position
 }
