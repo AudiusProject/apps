@@ -1,7 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { DrawerContentComponentProps } from '@react-navigation/drawer'
-import { createDrawerNavigator } from '@react-navigation/drawer'
+import {
+  createDrawerNavigator,
+  useDrawerStatus
+} from '@react-navigation/drawer'
 import { useNavigation } from '@react-navigation/native'
 import { Platform, View, StyleSheet, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -14,9 +17,11 @@ import { useDrawer } from 'app/hooks/useDrawer'
 import { AppScreen } from '../app-screen'
 
 import { AppDrawerContextProvider } from './AppDrawerContext'
+import { LeftNavEdgeHandle } from './LeftNavEdgeHandle'
 import {
   LEFT_NAV_PINNED_WIDTH,
   LeftNavPinContext,
+  useLeftNavPin,
   useLeftNavPinState
 } from './LeftNavPinContext'
 import { LeftNavDrawer } from './left-nav-drawer'
@@ -34,6 +39,7 @@ type AppTabScreenProps = {
   gesturesDisabled: boolean
   setGesturesDisabled: (gesturesDisabled: boolean) => void
   setIsAtStackRoot: (isAtStackRoot: boolean) => void
+  isAtStackRoot: boolean
 }
 
 const AppStack = memo(function AppStack(props: AppTabScreenProps) {
@@ -41,10 +47,28 @@ const AppStack = memo(function AppStack(props: AppTabScreenProps) {
     navigation: drawerHelpers,
     gesturesDisabled,
     setGesturesDisabled,
-    setIsAtStackRoot
+    setIsAtStackRoot,
+    isAtStackRoot
   } = props
 
   const drawerNavigation = useNavigation() as any
+  const isDrawerOpen = useDrawerStatus() === 'open'
+  const { isWideLandscape, canPin, isPinned, togglePinned } = useLeftNavPin()
+  const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
+  const showEdgeHandle =
+    isWideLandscape &&
+    !isPinned &&
+    !isDrawerOpen &&
+    !isNowPlayingDrawerOpen &&
+    !isAtStackRoot
+
+  const handlePressEdgeHandle = useCallback(() => {
+    if (canPin) {
+      togglePinned()
+    } else {
+      drawerHelpers.openDrawer()
+    }
+  }, [canPin, togglePinned, drawerHelpers])
 
   return (
     <AppDrawerContextProvider
@@ -55,6 +79,9 @@ const AppStack = memo(function AppStack(props: AppTabScreenProps) {
       setIsAtStackRoot={setIsAtStackRoot}
     >
       <AppScreen />
+      {showEdgeHandle ? (
+        <LeftNavEdgeHandle onPress={handlePressEdgeHandle} />
+      ) : null}
     </AppDrawerContextProvider>
   )
 })
@@ -127,7 +154,13 @@ export const AppDrawerScreen = memo(() => {
         }}
       >
         <Drawer.Screen name='App'>
-          {(props) => <AppStack {...props} {...gestureProps} />}
+          {(props) => (
+            <AppStack
+              {...props}
+              {...gestureProps}
+              isAtStackRoot={isAtStackRoot}
+            />
+          )}
         </Drawer.Screen>
       </Drawer.Navigator>
       {/*

@@ -34,7 +34,6 @@ import { TopBarIconButton } from './TopBarIconButton'
 const EDGE_FADE_DISTANCE = 24
 
 const messages = {
-  hideLeftNav: 'Hide menu',
   showLeftNav: 'Show menu'
 }
 
@@ -72,9 +71,6 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
   titleContainer: {
     flex: 1,
     minWidth: 0
-  },
-  flipped: {
-    transform: [{ scaleX: -1 }]
   },
   divider: {
     height: 1,
@@ -125,14 +121,11 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
       >
         <View style={styles.overscrollFill} />
         <View style={styles.row}>
-          {canPin ? (
+          {canPin && !isPinned ? (
             <TopBarIconButton
               icon={IconIndent}
               onPress={togglePinned}
-              accessibilityLabel={
-                isPinned ? messages.hideLeftNav : messages.showLeftNav
-              }
-              iconStyle={isPinned ? styles.flipped : undefined}
+              accessibilityLabel={messages.showLeftNav}
             />
           ) : null}
           {isPinned ? null : (

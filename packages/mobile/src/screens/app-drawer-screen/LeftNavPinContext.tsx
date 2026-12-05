@@ -7,6 +7,7 @@ import {
   useState
 } from 'react'
 
+import { useHasAccount } from '@audius/common/api'
 import { playbackSelectors } from '@audius/common/store'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useWindowDimensions } from 'react-native'
@@ -21,12 +22,14 @@ const STORAGE_KEY = 'LEFT_NAV_PINNED'
 export const LEFT_NAV_PINNED_WIDTH = 280
 
 type LeftNavPin = {
+  isWideLandscape: boolean
   canPin: boolean
   isPinned: boolean
   togglePinned: () => void
 }
 
 export const LeftNavPinContext = createContext<LeftNavPin>({
+  isWideLandscape: false,
   canPin: false,
   isPinned: false,
   togglePinned: () => {}
@@ -35,6 +38,7 @@ export const LeftNavPinContext = createContext<LeftNavPin>({
 export const useLeftNavPinState = (): LeftNavPin => {
   const { width, height } = useWindowDimensions()
   const hasTrack = !!useSelector(getTrackId)
+  const hasAccount = useHasAccount()
   const [prefersPinned, setPrefersPinned] = useState(true)
 
   useEffect(() => {
@@ -49,13 +53,16 @@ export const useLeftNavPinState = (): LeftNavPin => {
     AsyncStorage.setItem(STORAGE_KEY, String(next))
   }, [prefersPinned])
 
-  const canPin = width >= WIDE_LAYOUT_MIN_WIDTH && width > height && !hasTrack
+  const isWideLandscape =
+    hasAccount && width >= WIDE_LAYOUT_MIN_WIDTH && width > height
+
+  const canPin = isWideLandscape && !hasTrack
 
   const isPinned = canPin && prefersPinned
 
   return useMemo(
-    () => ({ canPin, isPinned, togglePinned }),
-    [canPin, isPinned, togglePinned]
+    () => ({ isWideLandscape, canPin, isPinned, togglePinned }),
+    [isWideLandscape, canPin, isPinned, togglePinned]
   )
 }
 

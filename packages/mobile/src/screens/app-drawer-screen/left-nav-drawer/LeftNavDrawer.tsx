@@ -1,15 +1,18 @@
 import { useHasAccount } from '@audius/common/api'
 import type { DrawerContentComponentProps } from '@react-navigation/drawer'
-import { ScrollView } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
   Flex,
   IconAudiusLogoHorizontalNew,
+  IconButton,
+  IconIndent,
   useTheme
 } from '@audius/harmony-native'
 
 import { AppDrawerContextProvider } from '../AppDrawerContext'
+import { useLeftNavPin } from '../LeftNavPinContext'
 
 import { AccountDetails } from './AccountDetails'
 import { VanityMetrics } from './VanityMetrics'
@@ -24,6 +27,10 @@ import {
   SettingsNavItem,
   FeatureFlagsNavItem
 } from './nav-items'
+
+const messages = {
+  hideLeftNav: 'Hide menu'
+}
 
 type AccountDrawerProps = DrawerContentComponentProps & {
   gesturesDisabled: boolean
@@ -46,6 +53,7 @@ export const LeftNavDrawer = (props: AccountDrawerProps) => {
 const WrappedLeftNavDrawer = () => {
   const { spacing } = useTheme()
   const insets = useSafeAreaInsets()
+  const { isPinned, togglePinned } = useLeftNavPin()
 
   return (
     <ScrollView
@@ -59,6 +67,18 @@ const WrappedLeftNavDrawer = () => {
       }}
     >
       <Flex>
+        {isPinned ? (
+          <Flex direction='row' justifyContent='flex-end' ph='l' pb='s'>
+            <IconButton
+              icon={IconIndent}
+              color='subdued'
+              size='m'
+              onPress={togglePinned}
+              accessibilityLabel={messages.hideLeftNav}
+              iconStyle={styles.flipped}
+            />
+          </Flex>
+        ) : null}
         <AccountDetails />
         <VanityMetrics />
         <ProfileNavItem />
@@ -81,3 +101,9 @@ const WrappedLeftNavDrawer = () => {
     </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  flipped: {
+    transform: [{ scaleX: -1 }]
+  }
+})
