@@ -13,6 +13,7 @@ import { Flex } from '@audius/harmony-native'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { HandleField } from '../components/HandleField'
+import { HandleSuggestion } from '../components/HandleSuggestion'
 import {
   FormCard,
   Heading,
@@ -41,12 +42,13 @@ export const PickHandleScreen = () => {
 
   const queryContext = useQueryContext()
   const queryClient = useQueryClient()
-  const validationSchema = useMemo(
-    () =>
-      toFormikValidationSchema(
-        pickHandleSchema({ queryContext, queryClient, restrictedHandles })
-      ),
+  const handleSchema = useMemo(
+    () => pickHandleSchema({ queryContext, queryClient, restrictedHandles }),
     [queryContext, queryClient]
+  )
+  const validationSchema = useMemo(
+    () => toFormikValidationSchema(handleSchema),
+    [handleSchema]
   )
 
   const handleSubmit = useCallback(
@@ -78,6 +80,7 @@ export const PickHandleScreen = () => {
             />
             <FormCard>
               <HandleField />
+              <HandleSuggestion schema={handleSchema} />
             </FormCard>
           </Flex>
         </PageScrollView>
