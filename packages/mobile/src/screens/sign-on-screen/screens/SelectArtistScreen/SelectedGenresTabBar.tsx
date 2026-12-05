@@ -66,9 +66,6 @@ export const SelectedGenresTabBar = (props: SelectedGenresTabBarProps) => {
 
   return (
     <View>
-      {/* Transparent while the heading is visible so the backdrop reads as
-          one surface; fades in a tinted scrim only once the heading has
-          scrolled away and artist cards pass underneath. */}
       <Animated.View pointerEvents='none' style={[styles.scrim, scrimStyle]}>
         <LinearGradient
           colors={isDark ? SCRIM_DARK : SCRIM_LIGHT}
@@ -104,7 +101,6 @@ export const SelectedGenresTabBar = (props: SelectedGenresTabBarProps) => {
 }
 
 const styles = StyleSheet.create({
-  // Extends past the bar so cards fade out rather than meeting a hard edge.
   scrim: {
     position: 'absolute',
     top: 0,

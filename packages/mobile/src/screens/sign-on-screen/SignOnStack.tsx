@@ -39,14 +39,10 @@ import { getSignOnScreen } from './utils/getSignOnScreen'
 const Stack = createNativeStackNavigator()
 const screenOptionsOverrides: NativeStackNavigationOptions = {
   animationTypeForReplace: 'pop',
-  // Every sign-up screen paints its own aurora backdrop; let it run up under
-  // the navigation bar so the back button floats on the glass.
   headerTransparent: true,
   headerStyle: { backgroundColor: 'transparent' },
   headerTitle: () => <SignOnHeaderLogo />,
   headerLeft: ({ canGoBack }) => (canGoBack ? <SignOnBackButton /> : null),
-  // iOS 26 wraps header bar items in a shared Liquid Glass pill; opt out so
-  // the back button is a plain arrow.
   unstable_headerLeftItems: ({ canGoBack }) =>
     canGoBack
       ? [

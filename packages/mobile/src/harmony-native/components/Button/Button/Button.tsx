@@ -74,10 +74,6 @@ export const Button = (props: ButtonProps) => {
     hexColor ??
     (color && color !== 'coinGradient' ? themeColors.special[color] : null)
 
-  // Disabled primary buttons get a faint fill and dimmed content rather than a
-  // solid gray slab: in dark themes gray with white bold text still reads as
-  // tappable, and in light themes it looks muddy on tinted surfaces. Light
-  // themes use a pale wash of the brand color so it stays in palette.
   const isDimmedDisabled = isDisabled && variant === 'primary'
   const dimmedContentColor = isDarkTheme
     ? themeColors.neutral.n400
@@ -92,8 +88,6 @@ export const Button = (props: ButtonProps) => {
   }
 
   const primaryDynamicStyles = {
-    // Static white: the theme's `white` token is near-black in dark themes,
-    // which rendered dark text on the purple fill.
     default: {
       background: primaryOverrideColor ?? themeColors.primary.primary,
       text: themeColors.text.staticWhite,
@@ -151,7 +145,6 @@ export const Button = (props: ButtonProps) => {
   }
   const tertiaryDynamicStyles = {
     default: {
-      // Frosted fill that lets glass/gradient surfaces show through.
       background: isDarkTheme
         ? 'rgba(255,255,255,0.08)'
         : 'rgba(255,255,255,0.7)',
@@ -200,7 +193,6 @@ export const Button = (props: ButtonProps) => {
           ? destructiveDynamicStyles
           : primaryDynamicStyles
 
-  // Every button is a capsule. `rounded` is kept for API compatibility.
   const height = isSmallOrXs ? smallHeight : spacing.unit12
   const buttonStyles: ViewStyle = {
     borderWidth: 0,

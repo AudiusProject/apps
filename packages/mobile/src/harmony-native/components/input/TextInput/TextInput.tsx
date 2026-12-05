@@ -40,7 +40,6 @@ import { TextInputSize, type TextInputProps } from './types'
 
 const inputAccessoryViewID = 'harmonyInputAccessoryView'
 
-/** Keyboards with no return key, so they can't be dismissed from the keyboard. */
 const KEYBOARDS_WITHOUT_RETURN = new Set([
   'number-pad',
   'phone-pad',
@@ -64,10 +63,6 @@ type FieldShellProps = {
   children: ReactNode
 }
 
-/**
- * Outer frame of the field. Carries the soft colored halo shown while the
- * input is focused (it must not clip, or the halo would be cut off).
- */
 const FieldShell = (props: FieldShellProps) => {
   const { glowColor, glowStyle, containerStyle, children } = props
   return (
@@ -124,10 +119,6 @@ export const TextInput = forwardRef(
       TextInputComponent = RNTextInput,
       ...other
     } = props
-    // The "Done" accessory bar is only needed when the keyboard itself can't
-    // be dismissed: number pads (no return key) and multiline fields (return
-    // inserts a newline). Everywhere else the return key handles it, and
-    // callers can set returnKeyType ('next' / 'done') for flow.
     const needsAccessoryBar =
       Boolean(other.multiline) ||
       KEYBOARDS_WITHOUT_RETURN.has(other.keyboardType ?? '')
@@ -143,8 +134,6 @@ export const TextInput = forwardRef(
 
     const { typography, color, motion, type, spacing } = useTheme()
     const isDarkTheme = type !== 'default-light' && type !== 'classic-light'
-    // Translucent fill + tinted hairline: reads as a field on plain surfaces
-    // and lets frosted/glass surfaces show through.
     const restingBorderColor = isDarkTheme
       ? 'rgba(255,255,255,0.16)'
       : 'rgba(127,106,214,0.24)'
@@ -280,7 +269,6 @@ export const TextInput = forwardRef(
       }
     }, [statusColor, _isFocused, type, restingBorderColor])
 
-    // Fields light up with a soft colored halo while focused.
     const animatedGlowStyle = useAnimatedStyle(() => ({
       shadowOpacity: interpolate(focused.value, [0, 1], [0, 0.45])
     }))
@@ -455,8 +443,6 @@ export const TextInput = forwardRef(
           </GestureDetector>
         </Pressable>
         {helperText ? (
-          // Inset to line up with the text inside the field, and muted unless
-          // it reports a warning or error, so it reads as a caption.
           <AnimatedText
             entering={FadeIn}
             exiting={FadeOut}

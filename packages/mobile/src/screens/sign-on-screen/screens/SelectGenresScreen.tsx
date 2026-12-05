@@ -112,7 +112,6 @@ export const SelectGenresScreen = () => {
       <Page>
         <PageScrollView
           testID='genreScrollView'
-          // Leave room for the taller footer (Continue + Skip)
           contentContainerStyle={{ paddingBottom: 200 }}
         >
           <Flex gap='2xl'>
@@ -121,8 +120,6 @@ export const SelectGenresScreen = () => {
               heading={selectGenresPageMessages.header}
               description={selectGenresPageMessages.description}
             />
-            {/* Pills sit straight on the backdrop: a white card under white
-                pills washed out in light mode. */}
             <SelectGenresFieldArray />
           </Flex>
         </PageScrollView>

@@ -4,12 +4,6 @@ import { useCallback } from 'react'
 import type { Theme } from '@emotion/react'
 import { ThemeProvider } from '@emotion/react'
 
-/**
- * Text and icon tints for the sign-up flow. The app's neutral grays read as
- * muddy on the purple aurora, so muted copy and icons here use a violet-tinted
- * slate instead, chosen to stay above WCAG AA (4.5:1) everywhere on the
- * backdrop and glass cards in each theme.
- */
 const SIGN_ON_SUBDUED = {
   light: '#524B69',
   dark: '#C6BFDA'

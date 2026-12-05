@@ -7,7 +7,6 @@ const messages = {
   back: 'Back'
 }
 
-/** Plain arrow back button (no pill or glass behind it). */
 export const SignOnBackButton = () => {
   const navigation = useNavigation()
   return (

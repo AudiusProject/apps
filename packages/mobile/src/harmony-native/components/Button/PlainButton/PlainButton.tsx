@@ -83,7 +83,6 @@ export const PlainButton = (props: PlainButtonProps) => {
 
   const animatedButtonStyles = useAnimatedStyle(
     () => ({
-      // iOS-style press feedback: the label dims while held.
       ...(isPressable && {
         opacity: interpolate(pressed.value, [0, 1], [1, 0.5])
       })

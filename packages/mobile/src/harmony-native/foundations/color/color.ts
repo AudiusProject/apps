@@ -108,8 +108,6 @@ const primitiveOverrides = {
 const semanticOverrides = {
   defaultLight: {
     text: {
-      // Shared n400 subdued (#9AA1B0) is ~2.6:1 on light surfaces, below
-      // WCAG AA. n600 is ~5.3:1. Mobile-only so web is unaffected.
       subdued: harmonyPrimitiveTheme.defaultLight.neutral.n600,
       heading: primitiveOverrides.defaultLight.special.gradient,
       fanClub: primitiveOverrides.defaultLight.special.coinGradient
@@ -121,7 +119,6 @@ const semanticOverrides = {
   },
   defaultDark: {
     text: {
-      // Shared n400 subdued (#636363) is ~3.2:1 on dark surfaces; n600 ~6:1.
       subdued: harmonyPrimitiveTheme.defaultDark.neutral.n600,
       heading: primitiveOverrides.defaultDark.special.gradient,
       fanClub: primitiveOverrides.defaultDark.special.coinGradient

@@ -26,8 +26,6 @@ export const PreviewArtistHint = () => {
   if (hidePreviewHint) return null
 
   return (
-    // Subtle tinted hint rather than a saturated banner, so it reads as
-    // guidance and doesn't compete with the artist cards.
     <Flex
       mh='l'
       ph='l'
@@ -48,8 +46,6 @@ export const PreviewArtistHint = () => {
       <Text variant='body' color='default' style={{ flex: 1 }}>
         {messages.previewNotice}
       </Text>
-      {/* Filled circular close target so dismissing reads clearly in both
-          themes, rather than a faint bare glyph. */}
       <Pressable
         role='button'
         accessibilityLabel='Dismiss preview hint'

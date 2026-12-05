@@ -92,7 +92,6 @@ export const EnablePushNotificationsDrawer = () => {
         gap='2xl'
       >
         <Flex column alignItems='center' gap='l'>
-          {/* Flat tinted disc instead of a gradient icon */}
           <Flex
             alignItems='center'
             justifyContent='center'

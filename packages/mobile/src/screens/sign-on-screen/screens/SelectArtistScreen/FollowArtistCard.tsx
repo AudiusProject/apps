@@ -131,12 +131,9 @@ export const FollowArtistCard = (props: FollowArtistCardProps) => {
     )
   }
 
-  // Card surface colour, used to fade the cover photo into the card body.
   const cardColor = color.background.white
 
   return (
-    // Rounder, flatter tile with a hairline edge; the edge turns brand purple
-    // once the artist is followed so selection reads at a glance.
     <Paper
       borderRadius='xl'
       shadow='near'
@@ -203,7 +200,6 @@ export const FollowArtistCard = (props: FollowArtistCardProps) => {
       <Flex pt='unit12' ph='s' pb='l' alignItems='center' gap='l'>
         <Flex gap='s' alignItems='center'>
           <UserDisplayName userId={user_id} />
-          {/* Compact stat chips instead of a divided row. */}
           <Flex direction='row' gap='xs' alignItems='center'>
             <StatChip icon={IconNote} value={formatCount(track_count)} />
             <StatChip icon={IconUser} value={formatCount(follower_count)} />

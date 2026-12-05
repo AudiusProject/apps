@@ -15,21 +15,16 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 
 import { useIsDarkSignOn } from './useIsDarkSignOn'
 
-/** One full drift cycle of the aurora blobs. */
 const CYCLE_MS = 24000
 
 type Blob = {
   id: string
   color: string
-  /** Center as a fraction of the screen. */
   x: number
   y: number
-  /** Radius as a fraction of the screen width. */
   r: number
-  /** Drift amplitude in points. */
   dx: number
   dy: number
-  /** Phase offset so blobs don't move in lockstep. */
   phase: number
 }
 
@@ -90,11 +85,6 @@ const getBlobs = (blobColors: string[]): Blob[] => [
   }
 ]
 
-/**
- * Seeds every backdrop instance from the wall clock so that consecutive screens
- * in the sign-up stack show the aurora in the same position, which keeps push
- * transitions from visibly "jumping".
- */
 const getClockPhase = () => (Date.now() % CYCLE_MS) / CYCLE_MS
 
 type AuroraBlobProps = {
@@ -161,11 +151,6 @@ const AuroraBlob = memo(function AuroraBlob(props: AuroraBlobProps) {
   )
 })
 
-/**
- * Soft, slowly drifting aurora gradient that sits behind every sign-up screen.
- * Glass surfaces placed above it pick up its color, which is what gives the
- * flow its frosted look.
- */
 export const SignOnBackdrop = memo(function SignOnBackdrop() {
   const isDark = useIsDarkSignOn()
   const { width, height } = useWindowDimensions()

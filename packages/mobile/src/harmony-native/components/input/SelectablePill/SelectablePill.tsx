@@ -58,17 +58,12 @@ export const SelectablePill = (props: SelectablePillProps) => {
   } = useTheme()
   const isDarkTheme =
     themeType !== 'default-light' && themeType !== 'classic-light'
-  // Subtle glass at rest: a light translucent fill and a thin rim, nothing
-  // else. Selected is a flat brand fill. No live blur per pill (lists render
-  // dozens); the surface behind provides any blur.
   const restFill = isDarkTheme
     ? 'rgba(255,255,255,0.06)'
     : 'rgba(255,255,255,0.72)'
-  // A faint brand-tinted rim keeps light pills distinct on pale surfaces.
   const restEdge = isDarkTheme
     ? 'rgba(255,255,255,0.14)'
     : 'rgba(127,106,214,0.22)'
-  // primary (not the lilac secondary s400) keeps white labels legible in dark.
   const selectedFill = color.primary.primary
   const pillRadius = PILL_HEIGHT[size] / 2
   const [isPressing, setIsPressing] = useState(false)
@@ -181,7 +176,6 @@ export const SelectablePill = (props: SelectablePillProps) => {
       color: interpolateColor(
         selected.value,
         [0, 1],
-        // staticWhite: the theme's `white` is near-black in dark themes.
         [color.text.default, color.text.staticWhite]
       )
     }

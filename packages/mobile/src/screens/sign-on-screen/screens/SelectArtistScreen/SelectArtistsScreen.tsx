@@ -6,7 +6,6 @@ import {
   signUp,
   completeFollowArtists
 } from '@audius/web/src/common/store/pages/signon/actions'
-import { useHeaderHeight } from '@react-navigation/elements'
 import { getFollowIds, getGenres } from 'common/store/pages/signon/selectors'
 import { StyleSheet, View } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
@@ -16,6 +15,7 @@ import { createCollapsibleTabNavigator } from 'app/components/top-tab-bar/create
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { Heading, PageFooter, SignOnBackdrop } from '../../components/layout'
+import { useSignOnHeaderHeight } from '../../hooks/useSignOnHeaderHeight'
 import type { SignOnScreenParamList } from '../../types'
 import { useTrackScreen } from '../../utils/useTrackScreen'
 
@@ -25,8 +25,7 @@ import { SelectArtistsPreviewContextProvider } from './selectArtistPreviewContex
 
 const Tab = createCollapsibleTabNavigator()
 
-/** Step indicator + heading + description above the genre tabs. */
-const ARTISTS_HEADER_HEIGHT = 168
+const ARTISTS_HEADER_HEIGHT = 188
 
 export const SelectArtistsScreen = () => {
   const genres = useSelector((state: any) => [
@@ -40,12 +39,10 @@ export const SelectArtistsScreen = () => {
   useTrackScreen('SelectArtists')
 
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const navHeaderHeight = useHeaderHeight()
+  const navHeaderHeight = useSignOnHeaderHeight()
 
   const renderHeader = useCallback(
     () => (
-      // No surface of its own: the heading sits directly on the backdrop
-      // like every other sign-up step.
       <Flex pointerEvents='none' ph='l' pt='s' pb='s' h={ARTISTS_HEADER_HEIGHT}>
         <Heading
           step={5}
@@ -73,8 +70,6 @@ export const SelectArtistsScreen = () => {
     <SelectArtistsPreviewContextProvider>
       <Flex flex={1} style={{ paddingTop: navHeaderHeight }}>
         <SignOnBackdrop />
-        {/* Clip so the heading collapses under the tab bar instead of
-            sliding up behind the transparent navigation header. */}
         <View style={styles.clip}>
           <Tab.Navigator
             renderTabBar={(props) => <SelectedGenresTabBar {...props} />}

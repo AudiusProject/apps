@@ -128,8 +128,6 @@ const CoverPhoto = (props: CoverPhotoProps) => {
       topCornerRadius={onSelectCoverPhoto ? 'm' : undefined}
     >
       {isEmpty(coverPhoto) && isEmpty(profilePicture) ? (
-        // Until the user picks a photo, show a soft brand gradient instead of
-        // an empty slab so the header sits comfortably on the glass card.
         <LinearGradient
           colors={['#7F6AD6', '#A74CFF', '#E35BB5']}
           start={{ x: 0, y: 0 }}
@@ -203,8 +201,6 @@ export const ProfilePicture = (props: ProfilePictureProps) => {
         }
       >
         {onSelectProfilePicture && !profilePicture ? (
-          // Brand-tinted placeholder instead of a flat gray disc, bright
-          // enough to read against the cover gradient in both themes.
           <View
             style={[
               styles.placeholder,
@@ -237,8 +233,6 @@ type AccountDetailsProps = {
 
 const AccountDetails = (props: AccountDetailsProps) => {
   const { displayName, handle, isVerified } = props
-  // Always lift the white text off the cover: the default brand gradient is
-  // bright enough on its own to wash it out.
   const shadow = 'emphasis'
   return (
     <Flex flex={1}>

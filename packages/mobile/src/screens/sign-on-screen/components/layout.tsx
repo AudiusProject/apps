@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import React, { useMemo } from 'react'
 
-import { useHeaderHeight } from '@react-navigation/elements'
 import { useFormikContext } from 'formik'
 import type { ScrollViewProps } from 'react-native'
 import { StyleSheet, View } from 'react-native'
@@ -18,6 +17,7 @@ import type { FlexProps, BoxProps, ButtonProps } from '@audius/harmony-native'
 import { KeyboardAvoidingView, ScrollView } from 'app/components/core'
 
 import { useFastReferral } from '../hooks/useFastReferral'
+import { useSignOnHeaderHeight } from '../hooks/useSignOnHeaderHeight'
 
 import { GlassCard } from './glass/GlassCard'
 import { SignOnBackdrop } from './glass/SignOnBackdrop'
@@ -33,7 +33,6 @@ const messages = {
 
 export const gutterSize = 'l'
 
-/** Approximate height of the bottom action bar, used to pad scroll content. */
 export const FOOTER_CLEARANCE = 48 + spacing['3xl'] + spacing.xl
 
 type PageProps = FlexProps & {
@@ -41,13 +40,9 @@ type PageProps = FlexProps & {
   noGutter?: boolean
 }
 
-/**
- * Full-bleed sign-up page: aurora backdrop, content laid out below the
- * transparent navigation header.
- */
 export const Page = (props: PageProps) => {
   const { children, style, noGutter, ...other } = props
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useSignOnHeaderHeight()
 
   return (
     <View style={styles.page}>
@@ -66,15 +61,12 @@ export const Page = (props: PageProps) => {
   )
 }
 
-/** Scroll container for pages with a floating footer. */
 export const PageScrollView = (props: ScrollViewProps) => {
   const { contentContainerStyle, style, ...other } = props
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps='handled'
-      // Bleed into the page gutter so field focus glows and card shadows
-      // aren't clipped into a rectangle at the scroll view's edges.
       style={[{ marginHorizontal: -spacing[gutterSize] }, style]}
       contentContainerStyle={[
         {
@@ -100,10 +92,6 @@ type PageFooterProps = {
   shadow?: string
 } & Omit<BoxProps, 'prefix'>
 
-/**
- * Bottom action bar holding the primary call to action, pinned to the bottom
- * of the screen over a soft fade.
- */
 export const PageFooter = (props: PageFooterProps) => {
   const {
     prefix,
@@ -130,8 +118,6 @@ export const PageFooter = (props: PageFooterProps) => {
         { paddingBottom: Math.max(insets.bottom, spacing.l) }
       ]}
     >
-      {/* Soft fade, then a solid backing, so scrolled content dissolves
-          behind the actions instead of colliding with them. */}
       <View pointerEvents='none' style={StyleSheet.absoluteFill}>
         <LinearGradient
           colors={[`${footerTint}00`, `${footerTint}F2`]}
@@ -165,7 +151,6 @@ type HeadingProps = {
   heading: any
   description?: any
   centered?: boolean
-  /** 1-indexed step within the sign-up flow; renders a progress indicator. */
   step?: number
   totalSteps?: number
 } & Omit<FlexProps & BoxProps, 'prefix'>
@@ -181,7 +166,6 @@ export const Heading = (props: HeadingProps) => {
     totalSteps,
     ...other
   } = props
-  // Fast-referral sign ups skip genre + artist selection.
   const isFastReferral = useFastReferral()
   const total = totalSteps ?? (isFastReferral ? 3 : 5)
 
@@ -243,11 +227,9 @@ export const ReadOnlyField = (props: ReadOnlyFieldProps) => {
 
 type FormCardProps = {
   children?: ReactNode
-  /** Remove inner padding, e.g. when the card starts with a full-bleed image. */
   flush?: boolean
 }
 
-/** Frosted glass card that groups a screen's form fields. */
 export const FormCard = (props: FormCardProps) => {
   const { children, flush } = props
   return (

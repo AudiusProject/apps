@@ -28,11 +28,6 @@ export type LinearGradientProps = Omit<ViewProps, 'children'> & {
   children?: ReactNode
 }
 
-/**
- * SVG stops ignore the alpha channel of `stopColor`, so a translucent color
- * like `rgba(255,255,255,0.2)` rendered fully opaque. Split it into an opaque
- * color plus `stopOpacity`.
- */
 const toSvgStop = (color: string) => {
   try {
     const parsed = Color(color)

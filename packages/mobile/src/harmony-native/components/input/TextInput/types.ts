@@ -31,10 +31,6 @@ export type TextInputProps = RNTextInputProps & {
   label: string
   inputRootClassName?: string
   helperText?: string | ReactNode
-  /**
-   * Color for helper text when there is no error or warning, e.g. 'success'
-   * for a confirmation. Defaults to 'subdued'.
-   */
   helperTextColor?: TextColors
   startAdornmentText?: string
   endAdornmentText?: string

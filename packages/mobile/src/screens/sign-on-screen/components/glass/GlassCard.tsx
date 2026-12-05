@@ -15,25 +15,13 @@ export const GLASS_RADIUS = 28
 
 type GlassCardProps = {
   children?: ReactNode
-  /** Styles for the outer frame (margins, sizing, absolute positioning). */
   style?: StyleProp<ViewStyle>
-  /** Styles for the content inside the glass (padding, gap, alignment). */
   contentStyle?: StyleProp<ViewStyle>
   radius?: number
-  /** Use a stronger, more opaque material (e.g. for dense form content). */
   strong?: boolean
-  /** Make the card itself interactive on iOS 26 Liquid Glass. */
   interactive?: boolean
 }
 
-/**
- * Frosted glass container for the sign-up flow.
- *
- * - iOS 26+: native Liquid Glass.
- * - Older iOS: UIVisualEffect blur with a translucent tint, a light specular
- *   hairline edge and a soft drop shadow.
- * - Android: translucent tinted surface (no live blur) with the same edge.
- */
 export const GlassCard = (props: GlassCardProps) => {
   const {
     children,
@@ -47,8 +35,6 @@ export const GlassCard = (props: GlassCardProps) => {
   const shape = { borderRadius: radius }
 
   if (isLiquidGlassAvailable) {
-    // Native glass renders its own depth; a CSS shadow here draws a visible
-    // rectangular halo around the card.
     return (
       <View style={[shape, style]}>
         <LiquidGlassView

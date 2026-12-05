@@ -9,10 +9,6 @@ const messages = {
   done: 'Done'
 }
 
-/**
- * iOS keyboard accessory: a small floating frosted "Done" pill rather than a
- * full-width toolbar.
- */
 export const TextInputAccessoryView = (props: InputAccessoryViewProps) => {
   const { type, spacing } = useTheme()
 

@@ -7,12 +7,14 @@ import Animated, {
   withSpring
 } from 'react-native-reanimated'
 
-import { Flex, Text, useTheme } from '@audius/harmony-native'
+import { Flex, LinearGradient, Text, useTheme } from '@audius/harmony-native'
 
 import { useIsDarkSignOn } from './useIsDarkSignOn'
 
 const messages = {
-  step: (step: number, total: number) => `Step ${step} of ${total}`
+  step: (step: number, total: number) => `Step ${step} of ${total}`,
+  stepLabel: (step: number) => `Step ${step}`,
+  ofTotal: (total: number) => ` of ${total}`
 }
 
 type StepProgressProps = {
@@ -44,34 +46,44 @@ const Segment = ({ filled }: { filled: boolean }) => {
         }
       ]}
     >
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          styles.fill,
-          { backgroundColor: color.primary.primary },
-          fillStyle
-        ]}
-      />
+      <Animated.View style={[StyleSheet.absoluteFill, styles.fill, fillStyle]}>
+        <LinearGradient
+          colors={[color.primary.primary, color.secondary.secondary]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
     </View>
   )
 }
 
-/** Segmented capsule progress indicator shown above sign-up headings. */
 export const StepProgress = (props: StepProgressProps) => {
   const { step, total } = props
+  const { color } = useTheme()
 
   return (
     <Flex
-      gap='s'
+      gap='m'
       accessible
       accessibilityRole='progressbar'
       accessibilityLabel={messages.step(step, total)}
       accessibilityValue={{ min: 0, max: total, now: step }}
     >
-      <Text variant='label' size='s' color='accent'>
-        {messages.step(step, total)}
+      <Text variant='title' size='m' strength='strong'>
+        <Text
+          variant='title'
+          size='m'
+          strength='strong'
+          style={{ color: color.primary.primary }}
+        >
+          {messages.stepLabel(step)}
+        </Text>
+        <Text variant='title' size='m' color='subdued'>
+          {messages.ofTotal(total)}
+        </Text>
       </Text>
-      <Flex direction='row' gap='xs'>
+      <Flex direction='row' gap='s'>
         {Array.from({ length: total }, (_, index) => (
           <Segment key={index} filled={index < step} />
         ))}
@@ -83,12 +95,13 @@ export const StepProgress = (props: StepProgressProps) => {
 const styles = StyleSheet.create({
   track: {
     flex: 1,
-    height: 4,
-    borderRadius: 2,
+    height: 8,
+    borderRadius: 4,
     overflow: 'hidden'
   },
   fill: {
-    borderRadius: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
     transformOrigin: 'left'
   }
 })
