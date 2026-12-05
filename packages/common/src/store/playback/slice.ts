@@ -31,7 +31,8 @@ export const initialState: PlaybackState = {
   querySource: null,
   retries: 0,
   overshot: false,
-  undershot: false
+  undershot: false,
+  resume: null
 }
 
 const buildShufflePermutation = (length: number, currentIndex: number) => {
@@ -143,6 +144,18 @@ type ErrorPayload = {
 }
 
 type SetRetriesPayload = { retries: number }
+
+export type HydratePayload = {
+  queue: PlaybackTrack[]
+  index: number
+  repeat: RepeatMode
+  shuffle: boolean
+  shuffleOriginalQueue: PlaybackTrack[]
+  shuffleOriginalIndices: number[]
+  playbackRate?: PlaybackRate
+  /** Where in the current track to pick up, in seconds */
+  seconds: number
+}
 
 type QueueAutoplayPayload = {
   genre: string
@@ -386,6 +399,7 @@ const slice = createSlice({
     seekTo: (state, action: PayloadAction<SeekPayload>) => {
       state.seek = action.payload.seconds
       state.seekCounter += 1
+      if (state.resume) state.resume.seconds = action.payload.seconds
     },
 
     setPlaybackRate: (state, action: PayloadAction<SetPlaybackRatePayload>) => {
@@ -440,6 +454,7 @@ const slice = createSlice({
 
     playSucceeded: (state, action: PayloadAction<PlaySucceededPayload>) => {
       state.playing = true
+      state.resume = null
       const payload = action.payload ?? {}
       if (typeof payload.index === 'number') state.playingIndex = payload.index
       if (payload.trackId) state.playingTrackId = payload.trackId
@@ -468,6 +483,48 @@ const slice = createSlice({
       state.counter += 1
       state.previewing = false
     },
+
+    /**
+     * Restores a queue published by another session, cued up but paused.
+     * Deliberately does not bump `counter` or touch `playing`: nothing is
+     * loaded into the audio engine until the user presses play, at which
+     * point the play saga consumes `resume`.
+     */
+    hydrate: (state, action: PayloadAction<HydratePayload>) => {
+      const {
+        queue,
+        index,
+        repeat,
+        shuffle,
+        shuffleOriginalQueue,
+        shuffleOriginalIndices,
+        playbackRate,
+        seconds
+      } = action.payload
+      const current = queue[index]
+      if (!current) return
+      state.queue = queue
+      state.index = index
+      state.playingIndex = index
+      state.playingTrackId = current.trackId
+      state.playing = false
+      state.buffering = false
+      state.previewing = false
+      state.repeat = repeat
+      state.shuffle = shuffle
+      state.shuffleOriginalQueue = shuffleOriginalQueue
+      state.shuffleOriginalIndices = shuffleOriginalIndices
+      if (playbackRate) state.playbackRate = playbackRate
+      state.querySource = null
+      state.seek = null
+      state.retries = 0
+      state.overshot = false
+      state.undershot = false
+      state.resume = { trackId: current.trackId, seconds: Math.max(0, seconds) }
+    },
+
+    /** Ask the sync saga to re-check the server (app foreground / tab focus). */
+    requestSync: (_state) => {},
 
     setRetries: (state, action: PayloadAction<SetRetriesPayload>) => {
       state.retries = action.payload.retries
@@ -510,11 +567,32 @@ export const {
   setIndex,
   reset,
   resetSucceeded,
+  hydrate,
+  requestSync,
   setRetries,
   incrementCounter,
   error,
   queueAutoplay
 } = slice.actions
 
-export default slice.reducer
+/**
+ * A pending `resume` only makes sense while the hydrated track is still the
+ * one cued up. Anything that starts a new play cycle (bumps `counter`), moves
+ * the queue index, or changes which track is "playing" invalidates it.
+ */
+const reducer: typeof slice.reducer = (state, action) => {
+  const next = slice.reducer(state, action)
+  if (
+    state?.resume &&
+    next.resume === state.resume &&
+    (next.counter !== state.counter ||
+      next.index !== state.index ||
+      next.playingTrackId !== state.playingTrackId)
+  ) {
+    return { ...next, resume: null }
+  }
+  return next
+}
+
+export default reducer
 export const actions = slice.actions

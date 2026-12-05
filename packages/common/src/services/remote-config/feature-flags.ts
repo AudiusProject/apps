@@ -17,7 +17,8 @@ export enum FeatureFlags {
   TRACK_FEEDBACK_REQUESTS = 'track_feedback_requests',
   GROUP_MESSAGES = 'group_messages',
   DASHBOARD_TOP_CITIES = 'dashboard_top_cities',
-  TRENDING_GENRE_NOTIFICATION = 'trending_genre_notification'
+  TRENDING_GENRE_NOTIFICATION = 'trending_genre_notification',
+  PLAYBACK_STATE_SYNC = 'playback_state_sync'
 }
 
 type FlagDefaults = Record<FeatureFlags, boolean>
@@ -35,7 +36,8 @@ export const environmentFlagDefaults: Record<
     [FeatureFlags.TRACK_FEEDBACK_REQUESTS]: true,
     [FeatureFlags.GROUP_MESSAGES]: true,
     [FeatureFlags.DASHBOARD_TOP_CITIES]: true,
-    [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: true
+    [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: true,
+    [FeatureFlags.PLAYBACK_STATE_SYNC]: true
   },
   production: {}
 }
@@ -57,5 +59,6 @@ export const flagDefaults: FlagDefaults = {
   [FeatureFlags.TRACK_FEEDBACK_REQUESTS]: false,
   [FeatureFlags.GROUP_MESSAGES]: false,
   [FeatureFlags.DASHBOARD_TOP_CITIES]: false,
-  [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: false
+  [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: false,
+  [FeatureFlags.PLAYBACK_STATE_SYNC]: false
 }

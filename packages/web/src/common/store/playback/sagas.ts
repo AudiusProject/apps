@@ -56,6 +56,7 @@ import { make } from 'common/store/analytics/actions'
 import { waitForWrite } from 'utils/sagaHelpers'
 
 import errorSagas from './errorSagas'
+import syncSagas from './syncSagas'
 
 const PLAYER_SUBSCRIBER_NAME = 'PLAYER'
 const QUEUE_SUBSCRIBER_NAME = 'QUEUE'
@@ -79,6 +80,7 @@ const {
   getPlaying,
   getQuerySource,
   getRepeat,
+  getResume,
   getShuffle,
   getTrackId,
   getUndershot,
@@ -149,6 +151,24 @@ function* watchPlay() {
       const audiusBackendInstance = yield* getContext('audiusBackendInstance')
 
       const queueIndex = yield* select(getPlaybackIndex)
+
+      if (!trackId) {
+        // The queue was restored from another device and nothing is loaded
+        // yet: a bare "play" means "load what's cued up, where it left off".
+        const resume = yield* select(getResume)
+        if (resume) {
+          const resumeBehavior = yield* select(getCurrentPlayerBehavior)
+          yield* put(
+            playbackActions.play({
+              trackId: resume.trackId,
+              startTime: resume.seconds,
+              onEnd: playbackActions.next,
+              playerBehavior: resumeBehavior
+            })
+          )
+          return
+        }
+      }
 
       if (trackId) {
         const track = yield* queryTrack(trackId)
@@ -282,7 +302,9 @@ function* watchPlay() {
                 positionInfo: { status: 'IN_PROGRESS', playbackPosition: 0 }
               }
             })
-          } else {
+          } else if (startTime === undefined) {
+            // (An explicit startTime - resuming from another device - takes
+            // precedence over this device's saved long-form position.)
             audioPlayer.play()
             yield* put(
               playbackActions.playSucceeded({
@@ -840,7 +862,8 @@ const sagas = () => [
   watchNext,
   watchPrevious,
   watchQueueAutoplay,
-  errorSagas
+  errorSagas,
+  ...syncSagas()
 ]
 
 export default sagas
