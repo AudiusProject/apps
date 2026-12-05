@@ -12,9 +12,7 @@ import { Flex, LinearGradient, Text, useTheme } from '@audius/harmony-native'
 import { useIsDarkSignOn } from './useIsDarkSignOn'
 
 const messages = {
-  step: (step: number, total: number) => `Step ${step} of ${total}`,
-  stepLabel: (step: number) => `Step ${step}`,
-  ofTotal: (total: number) => ` of ${total}`
+  step: (step: number, total: number) => `Step ${step} of ${total}`
 }
 
 type StepProgressProps = {
@@ -60,7 +58,6 @@ const Segment = ({ filled }: { filled: boolean }) => {
 
 export const StepProgress = (props: StepProgressProps) => {
   const { step, total } = props
-  const { color } = useTheme()
 
   return (
     <Flex
@@ -71,17 +68,7 @@ export const StepProgress = (props: StepProgressProps) => {
       accessibilityValue={{ min: 0, max: total, now: step }}
     >
       <Text variant='title' size='m' strength='strong'>
-        <Text
-          variant='title'
-          size='m'
-          strength='strong'
-          style={{ color: color.primary.primary }}
-        >
-          {messages.stepLabel(step)}
-        </Text>
-        <Text variant='title' size='m' color='subdued'>
-          {messages.ofTotal(total)}
-        </Text>
+        {messages.step(step, total)}
       </Text>
       <Flex direction='row' gap='s'>
         {Array.from({ length: total }, (_, index) => (
