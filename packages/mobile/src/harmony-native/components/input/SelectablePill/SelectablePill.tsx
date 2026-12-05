@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react'
 
 import { useControlled } from '@audius/harmony/src/hooks/useControlled'
 import { css } from '@emotion/native'
-import { Pressable, StyleSheet } from 'react-native'
+import { BlurView } from '@react-native-community/blur'
+import Color from 'color'
+import { Platform, Pressable, StyleSheet } from 'react-native'
 import type { GestureResponderEvent } from 'react-native'
 import Animated, {
   interpolate,
@@ -13,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { DEFAULT_HIT_SLOP, IconCheck } from '@audius/harmony-native'
+import { isLiquidGlassAvailable } from 'app/components/core/Screen/LiquidGlass'
 
 import { useTheme } from '../../../foundations/theme'
 import { Text } from '../../Text/Text'
@@ -40,6 +43,7 @@ export const SelectablePill = (props: SelectablePillProps) => {
     style: styleProp,
     fullWidth,
     disableUnselectAnimation,
+    glass = false,
     'aria-label': ariaLabel,
     accessibilityLabel: accessibilityLabelProp,
     ...other
@@ -58,13 +62,26 @@ export const SelectablePill = (props: SelectablePillProps) => {
   } = useTheme()
   const isDarkTheme =
     themeType !== 'default-light' && themeType !== 'classic-light'
-  const restFill = isDarkTheme
-    ? 'rgba(255,255,255,0.06)'
-    : 'rgba(255,255,255,0.72)'
-  const restEdge = isDarkTheme
-    ? 'rgba(255,255,255,0.14)'
-    : 'rgba(127,106,214,0.22)'
-  const selectedFill = color.primary.primary
+  const isIos = Platform.OS === 'ios'
+  const hasBlur = glass && isIos && !isLiquidGlassAvailable
+  const restFillAlpha = !isIos ? 0.6 : hasBlur ? 0.18 : 0.1
+  const restFill = glass
+    ? isDarkTheme
+      ? `rgba(255,255,255,${isIos ? 0.06 : 0.12})`
+      : `rgba(255,255,255,${restFillAlpha})`
+    : isDarkTheme
+      ? 'rgba(255,255,255,0.06)'
+      : 'rgba(255,255,255,0.72)'
+  const restEdge = glass
+    ? isDarkTheme
+      ? 'rgba(255,255,255,0.22)'
+      : 'rgba(127,106,214,0.32)'
+    : isDarkTheme
+      ? 'rgba(255,255,255,0.14)'
+      : 'rgba(127,106,214,0.22)'
+  const selectedFill = glass
+    ? new Color(color.primary.primary).alpha(0.9).rgb().string()
+    : color.primary.primary
   const pillRadius = PILL_HEIGHT[size] / 2
   const [isPressing, setIsPressing] = useState(false)
   const [isSelected, setIsSelected] = useControlled({
@@ -169,6 +186,10 @@ export const SelectablePill = (props: SelectablePillProps) => {
     }
   }, [disabled, restFill, restEdge, selectedFill])
 
+  const animatedBlurStyles = useAnimatedStyle(() => ({
+    opacity: 1 - selected.value
+  }))
+
   const animatedTextStyles = useAnimatedStyle(() => {
     // eslint-disable-next-line no-unused-expressions
     themeNudge.value
@@ -211,11 +232,27 @@ export const SelectablePill = (props: SelectablePillProps) => {
         style={[
           styles.root,
           { borderRadius: pillRadius },
+          hasBlur ? styles.clip : undefined,
           animatedRootStyles,
           fullWidth ? { width: '100%' } : undefined
         ]}
         {...other}
       >
+        {hasBlur ? (
+          <Animated.View
+            pointerEvents='none'
+            style={[StyleSheet.absoluteFill, animatedBlurStyles]}
+          >
+            <BlurView
+              blurType={
+                isDarkTheme ? 'ultraThinMaterialDark' : 'ultraThinMaterialLight'
+              }
+              blurAmount={8}
+              reducedTransparencyFallbackColor={color.background.surface2}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+        ) : null}
         {showCheck ? <IconCheck size='xs' color='staticWhite' /> : null}
         {(isIconOnly || (size !== 'small' && Icon)) && Icon ? (
           <Icon
@@ -244,5 +281,8 @@ export const SelectablePill = (props: SelectablePillProps) => {
 const styles = StyleSheet.create({
   root: {
     borderWidth: StyleSheet.hairlineWidth * 2
+  },
+  clip: {
+    overflow: 'hidden'
   }
 })

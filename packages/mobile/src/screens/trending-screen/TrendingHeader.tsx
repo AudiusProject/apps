@@ -160,6 +160,7 @@ export const TrendingHeader = (props: TrendingHeaderProps) => {
             isSelected={category === cat}
             onChange={handleCategoryChange}
             disableUnselectAnimation
+            glass
           />
         ))}
         {children}

@@ -15,6 +15,7 @@ type BaseSelectablePillProps = {
   onChange?: (value: string, isSelected?: boolean) => void
   fullWidth?: boolean
   disableUnselectAnimation?: boolean
+  glass?: boolean
   'aria-label'?: string
   accessibilityLabel?: string
 } & Pick<PressableProps, 'disabled' | 'onPress'> &

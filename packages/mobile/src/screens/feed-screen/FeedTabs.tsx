@@ -37,6 +37,7 @@ export const FeedTabs = ({
             onSelectTab(value as FeedTab)
           }}
           disableUnselectAnimation
+          glass
         />
       ))}
       {children}
