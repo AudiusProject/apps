@@ -301,11 +301,7 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
               name='RewardsScreen'
               getComponent={() => RewardsScreen}
             />
-            <Stack.Screen
-              name='Contests'
-              getComponent={() => ContestsScreen}
-              options={{ animation: 'simple_push' }}
-            />
+            <Stack.Screen name='Contests' getComponent={() => ContestsScreen} />
             <Stack.Screen name='Contest' getComponent={() => ContestScreen} />
             <Stack.Screen
               name='ContestFollowers'
@@ -398,6 +394,7 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
               <Stack.Screen
                 name='ChatList'
                 getComponent={() => ChatListScreen}
+                options={{ ...screenOptions, fullScreenGestureEnabled: false }}
               />
               <Stack.Screen
                 name='ChatUserList'

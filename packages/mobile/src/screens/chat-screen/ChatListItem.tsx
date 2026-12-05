@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { useOtherChatUsers } from '@audius/common/api'
 import { useIsGroupChat, useProxySelector } from '@audius/common/hooks'
@@ -25,6 +25,9 @@ import { ChatListItemSkeleton } from './ChatListItemSkeleton'
 import { GroupChatAvatars } from './GroupChatAvatars'
 
 const { getChat } = chatSelectors
+
+const SWIPE_DRAG_OFFSET = 30
+const CLOSED_RIGHTWARD_DRAG_OFFSET = 10000
 
 const messages = {
   new: 'new',
@@ -73,9 +76,14 @@ export const ChatListItem = ({ chatId }: { chatId: string }) => {
     )
   }, [dispatch, otherUser, chatId])
 
+  const [isSwipeOpen, setIsSwipeOpen] = useState(false)
+
   const closeSwipeable = useCallback(() => {
     swipeableRef.current?.close()
   }, [])
+
+  const handleSwipeableWillOpen = useCallback(() => setIsSwipeOpen(true), [])
+  const handleSwipeableWillClose = useCallback(() => setIsSwipeOpen(false), [])
 
   const renderRightActions = useCallback(
     () => (
@@ -92,10 +100,14 @@ export const ChatListItem = ({ chatId }: { chatId: string }) => {
     <ReanimatedSwipeable
       ref={swipeableRef}
       friction={2}
-      dragOffsetFromRightEdge={30}
-      dragOffsetFromLeftEdge={30}
+      dragOffsetFromRightEdge={SWIPE_DRAG_OFFSET}
+      dragOffsetFromLeftEdge={
+        isSwipeOpen ? SWIPE_DRAG_OFFSET : CLOSED_RIGHTWARD_DRAG_OFFSET
+      }
       rightThreshold={40}
       overshootRight={false}
+      onSwipeableWillOpen={handleSwipeableWillOpen}
+      onSwipeableWillClose={handleSwipeableWillClose}
       renderRightActions={renderRightActions}
     >
       <TouchableHighlight onPress={handlePress} onLongPress={handleLongPress}>

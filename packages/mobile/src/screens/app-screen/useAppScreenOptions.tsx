@@ -16,7 +16,6 @@ import {
   IconSearch
 } from '@audius/harmony-native'
 import { useDrawer } from 'app/hooks/useDrawer'
-import type { ContextualParams } from 'app/hooks/useNavigation'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { makeStyles } from 'app/styles'
 
@@ -78,13 +77,10 @@ export const useAppScreenOptions = <
     options: Options<ParamList>
   ) => NativeStackNavigationOptions = useCallback(
     (options) => {
-      const { navigation, route } = options
-      const { params } = route
-      const isFromAppLeftDrawer =
-        params && (params as ContextualParams).fromAppDrawer
+      const { navigation } = options
 
       return {
-        animation: isFromAppLeftDrawer ? 'none' : 'simple_push',
+        animation: 'simple_push',
         animationMatchesGesture: true,
         fullScreenGestureEnabled: true,
         freezeOnBlur: true,
