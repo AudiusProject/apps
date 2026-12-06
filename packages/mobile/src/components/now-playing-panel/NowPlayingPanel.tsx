@@ -6,7 +6,13 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDispatch, useSelector } from 'react-redux'
 
-import { Flex, Text, useTheme } from '@audius/harmony-native'
+import {
+  Flex,
+  IconButton,
+  IconCaretRight,
+  Text,
+  useTheme
+} from '@audius/harmony-native'
 import { ActionsBar } from 'app/components/now-playing-drawer/ActionsBar'
 import { Artwork } from 'app/components/now-playing-drawer/Artwork'
 import { AudioControls } from 'app/components/now-playing-drawer/AudioControls'
@@ -28,14 +34,19 @@ const ARTWORK_GUTTER = 48
 
 const messages = {
   nowPlaying: 'Now Playing',
+  hideNowPlaying: 'Hide Now Playing',
   upNext: 'Up Next'
 }
 
 type NowPlayingPanelProps = {
   width: number
+  onCollapse?: () => void
 }
 
-export const NowPlayingPanel = ({ width }: NowPlayingPanelProps) => {
+export const NowPlayingPanel = ({
+  width,
+  onCollapse
+}: NowPlayingPanelProps) => {
   const { color, spacing } = useTheme()
   const insets = useSafeAreaInsets()
   const [panelHeight, setPanelHeight] = useState(0)
@@ -101,10 +112,26 @@ export const NowPlayingPanel = ({ width }: NowPlayingPanelProps) => {
               paddingBottom: insets.bottom + spacing.xl
             }}
           >
-            <Flex ph='xl' pb='l'>
+            <Flex
+              row
+              ph='xl'
+              pb='l'
+              alignItems='center'
+              justifyContent='space-between'
+            >
               <Text variant='label' size='s' color='subdued'>
                 {messages.nowPlaying}
               </Text>
+              {onCollapse ? (
+                <IconButton
+                  icon={IconCaretRight}
+                  size='m'
+                  color='subdued'
+                  onPress={onCollapse}
+                  aria-label={messages.hideNowPlaying}
+                  hitSlop={12}
+                />
+              ) : null}
             </Flex>
             <View
               onLayout={handleArtworkLayout}

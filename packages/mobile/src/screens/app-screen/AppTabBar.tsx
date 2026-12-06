@@ -17,6 +17,8 @@ import { NowPlayingDrawer } from 'app/components/now-playing-drawer'
 import { OtaUpdateBanner } from 'app/components/ota-update-banner/OtaUpdateBanner'
 import { useDrawer } from 'app/hooks/useDrawer'
 
+import { useLeftNavPin } from '../app-drawer-screen/LeftNavPinContext'
+
 import { useTabBarHiddenProgress } from './TabBarAutoHideContext'
 
 type TabBarProps = BottomTabBarProps
@@ -28,6 +30,7 @@ export const AppTabBar = (props: TabBarProps) => {
   const floating = useFloatingTabBar()
   const { isWide } = useFoldLayout()
   const setPlayBarVisible = useContext(SetPlayBarVisibilityContext)
+  const { isNowPlayingCollapsed } = useLeftNavPin()
   const { isOpen: isNowPlayingOpen, onClose: closeNowPlaying } =
     useDrawer('NowPlaying')
   const translationAnimRef = useRef<Animated.Value | null>(null)
@@ -38,12 +41,18 @@ export const AppTabBar = (props: TabBarProps) => {
 
   useEffect(() => {
     if (!isWide) return
-    setPlayBarVisible(false)
+    setPlayBarVisible(isNowPlayingCollapsed)
     if (isNowPlayingOpen) {
       closeNowPlaying()
       StatusBar.setHidden(false, 'fade')
     }
-  }, [isWide, isNowPlayingOpen, closeNowPlaying, setPlayBarVisible])
+  }, [
+    isWide,
+    isNowPlayingOpen,
+    isNowPlayingCollapsed,
+    closeNowPlaying,
+    setPlayBarVisible
+  ])
 
   const hideStyle = useAnimatedStyle(
     () => ({
