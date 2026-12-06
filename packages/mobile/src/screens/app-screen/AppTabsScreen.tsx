@@ -12,6 +12,7 @@ import { useSelector } from 'react-redux'
 import { BottomBarInsetProvider } from 'app/components/core/BottomBarInsetProvider'
 import { FoldLayoutProvider, useFoldLayout } from 'app/components/fold'
 import { Gatefold } from 'app/components/now-playing-panel/Gatefold'
+import { NowPlayingChip } from 'app/components/now-playing-panel/NowPlayingChip'
 import { NowPlayingPanel } from 'app/components/now-playing-panel/NowPlayingPanel'
 import { ContentWidthContext } from 'app/hooks/useContentWidth'
 
@@ -72,7 +73,11 @@ const SplitLayout = () => {
   const { isWide, posture, windowWidth } = useFoldLayout()
   const hasTrack = !!useSelector(getTrackId)
   const hasAccount = useHasAccount()
-  const { isPinned: isLeftNavPinned } = useLeftNavPin()
+  const {
+    isPinned: isLeftNavPinned,
+    isNowPlayingCollapsed,
+    setNowPlayingCollapsed
+  } = useLeftNavPin()
   const [isGatefoldDismissed, setIsGatefoldDismissed] = useState(false)
 
   useEffect(() => {
@@ -83,12 +88,21 @@ const SplitLayout = () => {
     setIsGatefoldDismissed(true)
   }, [])
 
-  const showPanel = isWide && hasTrack
+  const handleCollapseNowPlaying = useCallback(() => {
+    setNowPlayingCollapsed(true)
+  }, [setNowPlayingCollapsed])
+
+  const handleExpandNowPlaying = useCallback(() => {
+    setNowPlayingCollapsed(false)
+  }, [setNowPlayingCollapsed])
+
+  const showPanel = isWide && hasTrack && !isNowPlayingCollapsed
   const panelWidth =
     posture === 'book'
       ? Math.round(windowWidth / 2)
       : Math.min(PANEL_MAX_WIDTH, Math.round(windowWidth * PANEL_WIDTH_RATIO))
   const showGatefold = posture === 'book' && hasTrack && !isGatefoldDismissed
+  const showChip = isWide && hasTrack && isNowPlayingCollapsed && !showGatefold
   const sideWidth = showPanel
     ? panelWidth
     : isLeftNavPinned
@@ -117,8 +131,12 @@ const SplitLayout = () => {
         </View>
       </ContentWidthContext.Provider>
       {showPanel && !showGatefold ? (
-        <NowPlayingPanel width={panelWidth} />
+        <NowPlayingPanel
+          width={panelWidth}
+          onCollapse={handleCollapseNowPlaying}
+        />
       ) : null}
+      {showChip ? <NowPlayingChip onPress={handleExpandNowPlaying} /> : null}
       <Modal
         visible={showGatefold}
         animationType='fade'

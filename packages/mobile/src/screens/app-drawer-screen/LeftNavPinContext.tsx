@@ -26,13 +26,17 @@ type LeftNavPin = {
   canPin: boolean
   isPinned: boolean
   togglePinned: () => void
+  isNowPlayingCollapsed: boolean
+  setNowPlayingCollapsed: (collapsed: boolean) => void
 }
 
 export const LeftNavPinContext = createContext<LeftNavPin>({
   isWideLandscape: false,
   canPin: false,
   isPinned: false,
-  togglePinned: () => {}
+  togglePinned: () => {},
+  isNowPlayingCollapsed: false,
+  setNowPlayingCollapsed: () => {}
 })
 
 export const useLeftNavPinState = (): LeftNavPin => {
@@ -40,6 +44,11 @@ export const useLeftNavPinState = (): LeftNavPin => {
   const hasTrack = !!useSelector(getTrackId)
   const hasAccount = useHasAccount()
   const [prefersPinned, setPrefersPinned] = useState(true)
+  const [isNowPlayingCollapsed, setNowPlayingCollapsed] = useState(false)
+
+  useEffect(() => {
+    if (!hasTrack) setNowPlayingCollapsed(false)
+  }, [hasTrack])
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((stored) => {
@@ -56,13 +65,20 @@ export const useLeftNavPinState = (): LeftNavPin => {
   const isWideLandscape =
     hasAccount && width >= WIDE_LAYOUT_MIN_WIDTH && width > height
 
-  const canPin = isWideLandscape && !hasTrack
+  const canPin = isWideLandscape && (!hasTrack || isNowPlayingCollapsed)
 
   const isPinned = canPin && prefersPinned
 
   return useMemo(
-    () => ({ isWideLandscape, canPin, isPinned, togglePinned }),
-    [isWideLandscape, canPin, isPinned, togglePinned]
+    () => ({
+      isWideLandscape,
+      canPin,
+      isPinned,
+      togglePinned,
+      isNowPlayingCollapsed,
+      setNowPlayingCollapsed
+    }),
+    [isWideLandscape, canPin, isPinned, togglePinned, isNowPlayingCollapsed]
   )
 }
 
