@@ -154,7 +154,7 @@ export class EntityManagerClient implements EntityManagerService {
     } else {
       if (response.status === 429) {
         this.logger.error(
-          'API Rate Limit Exceeded: You have exceeded the allowed number of requests for this action. Please wait and try again later. If you require a higher rate limit, please send an email to api@audius.co with your request, detailing the reasons and expected usage.'
+          'API Rate Limit Exceeded: You have exceeded the allowed number of requests for this action. Please wait and try again later. If you require a higher rate limit, please send an email to support@audius.co with your request, detailing the reasons and expected usage.'
         )
       }
       throw new runtime.ResponseError(
