@@ -2,8 +2,8 @@ import { createSerialQueue } from './serialQueue'
 
 const deferred = () => {
   let resolve!: () => void
-  const promise = new Promise<void>((r) => {
-    resolve = r
+  const promise = new Promise<void>((_resolve) => {
+    resolve = _resolve
   })
   return { promise, resolve }
 }
