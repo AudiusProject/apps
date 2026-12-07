@@ -60,6 +60,7 @@ import {
 import { useChromecast } from './GoogleCast'
 import { addTracksAroundCurrent } from './addTracksAroundCurrent'
 import { RESTART_THRESHOLD_SEC, SKIP_DURATION_SEC } from './constants'
+import { createSerialQueue } from './serialQueue'
 import { isStreamSignatureFresh } from './streamSignature'
 import { useSavePodcastProgress } from './useSavePodcastProgress'
 
@@ -324,8 +325,20 @@ const useQueueSync = (isAudioSetup: boolean) => {
 
   const queueListRef = useRef<ID[]>([])
 
+  const runSerialRef = useRef(createSerialQueue())
+  const resetGenerationRef = useRef(0)
+  const latestQueueIdxRef = useRef<number>(queueIndex)
+  latestQueueIdxRef.current = queueIndex
+
   const resetQueue = useCallback(
-    async (tracks: QueueableTrack[], startIndex: number) => {
+    async (
+      tracks: QueueableTrack[],
+      startIndex: number,
+      generation: number
+    ) => {
+      const isSuperseded = () => generation !== resetGenerationRef.current
+      if (isSuperseded()) return
+
       await TrackPlayer.reset()
 
       const firstTrack = tracks[startIndex]
@@ -353,6 +366,8 @@ const useQueueSync = (isAudioSetup: boolean) => {
             }
           })
         )
+
+        if (isSuperseded()) return
 
         resolved.sort((a, b) => a.i - b.i)
 
@@ -412,9 +427,15 @@ const useQueueSync = (isAudioSetup: boolean) => {
       !didPlayerBehaviorChange
 
     if (isQueueAppend) {
-      await appendToQueue(queueTracks.slice(refTrackIds.length))
+      const newTracks = queueTracks.slice(refTrackIds.length)
+      await runSerialRef.current(() => appendToQueue(newTracks))
     } else {
-      await resetQueue(queueTracks, queueIndex)
+      const generation = ++resetGenerationRef.current
+      const tracks = queueTracks
+      const startIndex = queueIndex
+      await runSerialRef.current(() =>
+        resetQueue(tracks, startIndex, generation)
+      )
     }
   }, [
     queueTracks,
@@ -427,31 +448,32 @@ const useQueueSync = (isAudioSetup: boolean) => {
     resetQueue
   ])
 
-  const latestQueueIdxRef = useRef<number>(-1)
-
   const playingRef = useRef(playing)
   useEffect(() => {
     playingRef.current = playing
   }, [playing])
 
-  const handleQueueIdxChange = useCallback(async () => {
-    if (queueIndex === -1) return
+  const handleQueueIdxChange = useCallback(
+    () =>
+      runSerialRef.current(async () => {
+        const index = latestQueueIdxRef.current
+        if (index === -1) return
 
-    if (!isEqual(queueListRef.current, queueTrackIds)) return
+        if (!isEqual(queueListRef.current, queueTrackIds)) return
 
-    latestQueueIdxRef.current = queueIndex
-
-    const playerIdx = await TrackPlayer.getActiveTrackIndex()
-    if (queueIndex !== playerIdx) {
-      const queue = await TrackPlayer.getQueue()
-      if (queueIndex < queue.length) {
-        await TrackPlayer.skip(queueIndex)
-        if (playingRef.current) {
-          await TrackPlayer.play()
+        const playerIdx = await TrackPlayer.getActiveTrackIndex()
+        if (index !== playerIdx) {
+          const queue = await TrackPlayer.getQueue()
+          if (index < queue.length) {
+            await TrackPlayer.skip(index)
+            if (playingRef.current) {
+              await TrackPlayer.play()
+            }
+          }
         }
-      }
-    }
-  }, [queueIndex, queueTrackIds])
+      }),
+    [queueTrackIds]
+  )
 
   const queueIdxChangeJobRef = useRef<Promise<void> | undefined>(undefined)
 
@@ -464,7 +486,7 @@ const useQueueSync = (isAudioSetup: boolean) => {
   useAsync(async () => {
     if (isAudioSetup && didPlayerBehaviorChange) {
       const updatedTrack = await makeTrackData(queueTracks[queueIndex])
-      await TrackPlayer.load(updatedTrack)
+      await runSerialRef.current(() => TrackPlayer.load(updatedTrack))
       dispatch(
         playbackActions.set({
           previewing: calculatePlayerBehavior(
