@@ -209,10 +209,7 @@ export const ProfilePicture = (props: ProfilePictureProps) => {
               }
             ]}
           >
-            <IconCamera
-              size='2xl'
-              fill={color.icon.default}
-            />
+            <IconCamera size='2xl' fill={color.icon.default} />
           </View>
         ) : null}
       </Avatar>
