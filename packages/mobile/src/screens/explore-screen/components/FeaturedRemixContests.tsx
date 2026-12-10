@@ -18,9 +18,9 @@ export const FeaturedRemixContests = () => {
   const { spacing } = useTheme()
   const windowWidth = useContentWidth()
   const contestCardWidth = windowWidth - CONTEST_CARD_PEEK
-  const { InViewWrapper, inView } = useDeferredElement()
+  const { InViewWrapper } = useDeferredElement()
   const { data: allContestTrackIds, isPending: isAllContestsPending } =
-    useAllRemixContests(undefined, { enabled: inView })
+    useAllRemixContests()
 
   return (
     <InViewWrapper>

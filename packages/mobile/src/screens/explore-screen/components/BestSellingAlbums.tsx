@@ -12,14 +12,9 @@ import { ExploreSection } from './ExploreSection'
 
 export const BestSellingAlbums = () => {
   const { spacing } = useTheme()
-  const { InViewWrapper, inView } = useExploreSectionTracking(
-    'Best Selling Albums'
-  )
+  const { InViewWrapper } = useExploreSectionTracking('Best Selling Albums')
 
-  const { ids, isError, isSuccess } = useBestSellingAlbums(
-    { limit: 10 },
-    { enabled: inView }
-  )
+  const { ids, isError, isSuccess } = useBestSellingAlbums({ limit: 10 })
 
   if (isError || (isSuccess && !ids?.length)) {
     return null

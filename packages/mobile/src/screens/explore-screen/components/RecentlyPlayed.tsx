@@ -12,11 +12,10 @@ import { ExploreSection } from './ExploreSection'
 
 export const RecentlyPlayedTracks = () => {
   const { spacing } = useTheme()
-  const { InViewWrapper, inView } = useExploreSectionTracking('Recently Played')
-  const { data: recentlyPlayedTracks } = useRecentlyPlayedTracks(
-    { pageSize: 10 },
-    { enabled: inView }
-  )
+  const { InViewWrapper } = useExploreSectionTracking('Recently Played')
+  const { data: recentlyPlayedTracks } = useRecentlyPlayedTracks({
+    pageSize: 10
+  })
 
   return (
     <InViewWrapper>

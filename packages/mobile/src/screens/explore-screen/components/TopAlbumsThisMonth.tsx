@@ -12,14 +12,12 @@ import { ExploreSection } from './ExploreSection'
 
 export const TopAlbumsThisMonth = () => {
   const { spacing } = useTheme()
-  const { InViewWrapper, inView } = useExploreSectionTracking(
-    'Top Albums This Month'
-  )
+  const { InViewWrapper } = useExploreSectionTracking('Top Albums This Month')
 
-  const { ids, isError, isSuccess } = useTrendingAlbums(
-    { time: 'month', limit: 10 },
-    { enabled: inView }
-  )
+  const { ids, isError, isSuccess } = useTrendingAlbums({
+    time: 'month',
+    limit: 10
+  })
 
   if (isError || (isSuccess && !ids?.length)) {
     return null

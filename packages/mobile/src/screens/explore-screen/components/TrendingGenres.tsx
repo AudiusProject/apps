@@ -19,13 +19,11 @@ const SKELETON_COUNT = 8
 const MAX_GENRES = 10
 
 export const TrendingGenres = () => {
-  const { inView, InViewWrapper } = useExploreSectionTracking('Trending Genres')
+  const { InViewWrapper } = useExploreSectionTracking('Trending Genres')
   const dispatch = useDispatch()
   const navigation = useNavigation()
 
-  const { data: genreSuggestions, isPending } = usePopularGenres({
-    enabled: inView
-  })
+  const { data: genreSuggestions, isPending } = usePopularGenres()
 
   const handleGenrePress = useCallback(
     (genre: string) => {
@@ -39,7 +37,7 @@ export const TrendingGenres = () => {
     .filter((genre) => genre.count !== undefined)
     .slice(0, MAX_GENRES)
 
-  const showSkeleton = !inView || isPending
+  const showSkeleton = isPending
 
   if (!showSkeleton && topGenres.length === 0) {
     return null

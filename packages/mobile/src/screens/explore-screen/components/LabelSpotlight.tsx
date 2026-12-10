@@ -12,12 +12,10 @@ import { ExploreSection } from './ExploreSection'
 
 export const LabelSpotlight = () => {
   const { spacing } = useTheme()
-  const { InViewWrapper, inView } = useDeferredElement()
+  const { InViewWrapper } = useDeferredElement()
 
-  const { data: exploreContent } = useExploreContent({ enabled: inView })
-  const { data: featuredLabels } = useUsers(exploreContent?.featuredLabels, {
-    enabled: inView
-  })
+  const { data: exploreContent } = useExploreContent()
+  const { data: featuredLabels } = useUsers(exploreContent?.featuredLabels)
 
   return (
     <InViewWrapper>
