@@ -21,6 +21,7 @@ import {
   useTheme
 } from '@audius/harmony-native'
 import { NativeDrawer } from 'app/components/drawer'
+import { getOnFillColor } from 'app/harmony-native/foundations/color/onFill'
 import { useDrawer } from 'app/hooks/useDrawer'
 const { togglePushNotificationSetting } = settingsPageActions
 
@@ -127,7 +128,14 @@ export const EnablePushNotificationsDrawer = () => {
         >
           {actions.map(({ label, icon: Icon }) => (
             <Flex row alignItems='center' pv='s' gap='l' key={label}>
-              <Icon size='l' color='accent' colorSecondary='staticWhite' />
+              <Icon
+                size='l'
+                color='accent'
+                fillSecondary={getOnFillColor(
+                  color.icon.accent,
+                  color.icon.staticWhite
+                )}
+              />
               <Text variant='body' size='l' color='default'>
                 {label}
               </Text>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { ReactNativeStyle } from '@emotion/native'
-import Color from 'color'
 import type { TextStyle } from 'react-native'
 import { Platform } from 'react-native'
 import {
@@ -12,6 +11,11 @@ import {
 } from 'react-native-reanimated'
 
 import { useTheme } from '@audius/harmony-native'
+
+import {
+  getOnFillColor,
+  getPressFillColor
+} from '../../../foundations/color/onFill'
 
 import { BaseButton } from '../BaseButton/BaseButton'
 
@@ -41,6 +45,9 @@ export const EntityActionButton = (props: EntityActionButtonProps) => {
     borderStyle: 'solid'
   }
 
+  const pressFill = getPressFillColor(color.primary.primary)
+  const onPressFill = getOnFillColor(pressFill, color.text.staticWhite)
+
   const dynamicStyles = {
     default: {
       background: color.background.white,
@@ -49,10 +56,10 @@ export const EntityActionButton = (props: EntityActionButtonProps) => {
       borderColor: active ? color.primary.primary : color.border.strong
     },
     press: {
-      background: new Color(color.primary.primary).darken(0.2).hex(),
-      text: color.text.staticWhite,
-      icon: color.icon.staticWhite,
-      borderColor: new Color(color.primary.primary).darken(0.2).hex()
+      background: pressFill,
+      text: onPressFill,
+      icon: onPressFill,
+      borderColor: pressFill
     }
   }
 

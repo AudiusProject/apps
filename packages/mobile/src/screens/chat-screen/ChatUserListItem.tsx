@@ -19,6 +19,7 @@ import {
 } from '@audius/harmony-native'
 import { Text, ProfilePicture } from 'app/components/core'
 import { UserBadges } from 'app/components/user-badges'
+import { getOnFillColor } from 'app/harmony-native/foundations/color/onFill'
 import { setVisibility } from 'app/store/drawers/slice'
 import { makeStyles } from 'app/styles'
 
@@ -143,7 +144,7 @@ const useStyles = makeStyles(({ spacing, palette, typography }) => ({
   iconCheck: {
     height: spacing(3.5),
     width: spacing(3.5),
-    fill: palette.staticWhite
+    fill: getOnFillColor(palette.secondary, palette.staticWhite)
   }
 }))
 

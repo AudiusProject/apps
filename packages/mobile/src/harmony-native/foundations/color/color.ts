@@ -2,6 +2,8 @@ import { primitiveTheme as harmonyPrimitiveTheme } from '@audius/harmony/src/fou
 import { themes as harmonyTheme } from '@audius/harmony/src/foundations/theme/theme'
 import { merge } from 'lodash'
 
+import { applyBrandColors } from './brand'
+
 const baseLinearGradient = {
   start: { x: 0, y: 1 },
   end: { x: 1, y: 0 }
@@ -161,36 +163,44 @@ const semanticOverrides = {
 }
 
 export const colorTheme = {
-  defaultLight: {
-    ...harmonyTheme['default-light'].color,
-    special: {
-      ...harmonyTheme['default-light'].color.special,
-      ...primitiveOverrides.defaultLight.special
+  defaultLight: applyBrandColors(
+    {
+      ...harmonyTheme['default-light'].color,
+      special: {
+        ...harmonyTheme['default-light'].color.special,
+        ...primitiveOverrides.defaultLight.special
+      },
+      text: {
+        ...harmonyTheme['default-light'].color.text,
+        ...semanticOverrides.defaultLight.text
+      },
+      icon: {
+        ...harmonyTheme['default-light'].color.icon,
+        ...semanticOverrides.defaultLight.icon
+      }
     },
-    text: {
-      ...harmonyTheme['default-light'].color.text,
-      ...semanticOverrides.defaultLight.text
+    false,
+    { surfaces: false }
+  ),
+  defaultDark: applyBrandColors(
+    {
+      ...harmonyTheme['default-dark'].color,
+      special: {
+        ...harmonyTheme['default-dark'].color.special,
+        ...primitiveOverrides.defaultDark.special
+      },
+      text: {
+        ...harmonyTheme['default-dark'].color.text,
+        ...semanticOverrides.defaultDark.text
+      },
+      icon: {
+        ...harmonyTheme['default-dark'].color.icon,
+        ...semanticOverrides.defaultDark.icon
+      }
     },
-    icon: {
-      ...harmonyTheme['default-light'].color.icon,
-      ...semanticOverrides.defaultLight.icon
-    }
-  },
-  defaultDark: {
-    ...harmonyTheme['default-dark'].color,
-    special: {
-      ...harmonyTheme['default-dark'].color.special,
-      ...primitiveOverrides.defaultDark.special
-    },
-    text: {
-      ...harmonyTheme['default-dark'].color.text,
-      ...semanticOverrides.defaultDark.text
-    },
-    icon: {
-      ...harmonyTheme['default-dark'].color.icon,
-      ...semanticOverrides.defaultDark.icon
-    }
-  },
+    true,
+    { surfaces: false }
+  ),
   day: {
     ...harmonyTheme.day.color,
     special: {
