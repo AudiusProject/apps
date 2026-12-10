@@ -35,6 +35,7 @@ import { LineupContext } from 'app/components/lineup/LineupContext'
 import type { TrackTileProps } from 'app/components/lineup-tile/types'
 import { useIsUSDCEnabled } from 'app/hooks/useIsUSDCEnabled'
 import { useNavigation } from 'app/hooks/useNavigation'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { setVisibility } from 'app/store/drawers/slice'
 
 import { TrackImage } from '../image/TrackImage'
@@ -141,7 +142,6 @@ const TrackTileComponent = (props: TrackTileProps) => {
       isUSDCEnabled && isContentUSDCPurchaseGated(track.stream_conditions)
     const isStreamGated = !!track.stream_conditions
 
-    // Check if track is gated and user doesn't have access
     if (isStreamGated && !hasStreamAccess && !track.preview_cid) {
       if (isUSDCPurchase) {
         openPremiumContentPurchaseModal(
@@ -205,10 +205,11 @@ const TrackTileComponent = (props: TrackTileProps) => {
     )
   }, [dispatch, track])
 
-  const handlePressSave = useToggleFavoriteTrack({
+  const toggleFavorite = useToggleFavoriteTrack({
     trackId: track?.track_id as number,
     source: favoriteSource
   })
+  const handlePressSave = useRequiresAccountHandler(toggleFavorite)
 
   const handlePressRepost = useCallback(() => {
     if (!track) return
@@ -299,6 +300,4 @@ const TrackTileComponent = (props: TrackTileProps) => {
   )
 }
 
-// Memoize TrackTile to prevent unnecessary re-renders when props haven't changed
-// This is critical for performance when rendering many tiles in a list
 export const TrackTile = memo(TrackTileComponent)

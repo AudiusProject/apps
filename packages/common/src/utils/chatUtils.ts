@@ -42,9 +42,29 @@ const messages = {
   blastCTACoinHolders: (ticker: string) => `everyone who holds $${ticker}`
 }
 
-/**
- * Checks to see if the message was sent within the time threshold for grouping it with the next message
- */
+export const formatGroupChatTitle = (
+  users: Array<{ name?: string | null }>,
+  maxNames = 2
+) => {
+  const names = users.map((u) => u.name ?? '').filter(Boolean)
+  if (names.length === 0) return 'Group'
+  if (names.length <= maxNames) {
+    return names.length === 1
+      ? names[0]
+      : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`
+  }
+  const rest = names.length - maxNames
+  return `${names.slice(0, maxNames).join(', ')} & ${rest} ${rest === 1 ? 'other' : 'others'}`
+}
+
+export const isFirstInSenderRun = (
+  message: ChatMessage,
+  previousMessage?: ChatMessage
+) => {
+  if (!previousMessage) return true
+  return hasTail(previousMessage, message)
+}
+
 export const hasTail = (message: ChatMessage, newMessage?: ChatMessage) => {
   if (!newMessage) return true
   return (
@@ -54,12 +74,6 @@ export const hasTail = (message: ChatMessage, newMessage?: ChatMessage) => {
   )
 }
 
-/**
- * Checks if the current message:
- * - Is the first unread message
- * - Is by a different user than the current one
- * - Is not the very first message
- */
 export const isEarliestUnread = ({
   unreadCount,
   lastReadAt,
@@ -86,10 +100,6 @@ export const isEarliestUnread = ({
   return isUnread && !!prevMessage && !isPreviousMessageUnread && !isAuthor
 }
 
-/**
- * Can only fetch more messages if it's not in a loading state and
- * there are previous messages to fetch
- */
 export const chatCanFetchMoreMessages = (
   messagesStatus?: Status | 'PENDING',
   prevCount?: number
@@ -97,11 +107,6 @@ export const chatCanFetchMoreMessages = (
   return !!messagesStatus && messagesStatus !== Status.LOADING && !!prevCount
 }
 
-/**
- * Matches audius links with a specific hostname in the provided text
- * @param text input text
- * @param hostname the hostname of the site, e.g. audius.co
- */
 export const matchAudiusLinks = ({
   text,
   hostname
@@ -123,20 +128,10 @@ export const matchAudiusLinks = ({
   }
 }
 
-/**
- * Formats a track for human readability.
- * @param track
- * @returns string of "title - display name"
- */
 export const formatTrackName = ({ track }: { track: Track }) => {
   return `${track.user.name} - ${track.title}`
 }
 
-/**
- * Formats a collection for human readability.
- * @param collection
- * @returns string of "playlist name - display name"
- */
 export const formatCollectionName = ({
   collection
 }: {
@@ -145,23 +140,10 @@ export const formatCollectionName = ({
   return `${collection.user.name} - ${collection.playlistName}`
 }
 
-/**
- * Formats a user for human readability.
- * @param track
- * @returns string of "display name"
- */
 export const formatUserName = ({ user }: { user: User }) => {
   return user.name
 }
 
-/**
- * Custom split function that splits on \n, removing empty results
- * and keeping the \n in the returned array.
- * - hello\nworld becomes ['hello', '\n', 'world']
- * - hello\n becomes ['hello', '\n']
- * @param s
- * @returns array of parts
- */
 export const splitOnNewline = (s: string) => {
   return s.split(/(\n)/).filter(Boolean)
 }

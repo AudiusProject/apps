@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 
 import { createPasswordPageMessages as messages } from '@audius/common/messages'
-import { passwordSchema } from '@audius/common/schemas'
+import { newPasswordSchema } from '@audius/common/schemas'
 import { setValueField } from 'common/store/pages/signon/actions'
 import { getEmailField } from 'common/store/pages/signon/selectors'
 import { Formik } from 'formik'
@@ -9,27 +9,35 @@ import { useDispatch, useSelector } from 'react-redux'
 import { toFormikValidationSchema } from 'zod-formik-adapter'
 
 import { Flex } from '@audius/harmony-native'
-import { ScrollView, KeyboardAvoidingView } from 'app/components/core'
+import { KeyboardAvoidingView } from 'app/components/core'
 import { PasswordField } from 'app/components/fields'
 import { useNavigation } from 'app/hooks/useNavigation'
 
+import { HiddenUsernameField } from '../components/HiddenUsernameField'
 import { PasswordCompletionChecklist } from '../components/PasswordCompletionChecklist'
 import { SignUpAgreementText } from '../components/SignUpPolicyText'
-import { Heading, Page, PageFooter, ReadOnlyField } from '../components/layout'
+import {
+  FormCard,
+  Heading,
+  Page,
+  PageFooter,
+  PageScrollView,
+  ReadOnlyField
+} from '../components/layout'
 import type { SignOnScreenParamList } from '../types'
 import { useTrackScreen } from '../utils/useTrackScreen'
 
 const initialValues = {
-  password: '',
-  confirmPassword: ''
+  password: ''
 }
 
 type CreatePasswordValues = {
   password: string
-  confirmPassword: string
 }
 
-const passwordFormikSchema = toFormikValidationSchema(passwordSchema)
+const passwordFormikSchema = toFormikValidationSchema(newPasswordSchema)
+
+const PASSWORD_RULES = 'minlength: 8; required: digit;'
 
 export const CreatePasswordScreen = () => {
   const { value: email } = useSelector(getEmailField)
@@ -53,33 +61,38 @@ export const CreatePasswordScreen = () => {
       onSubmit={handleSubmit}
       validationSchema={passwordFormikSchema}
     >
-      <Page>
-        <ScrollView>
-          <KeyboardAvoidingView keyboardShowingOffset={220}>
-            <Flex direction='column' h='100%' gap='l'>
-              <Heading
-                heading={messages.createYourPassword}
-                description={messages.description}
-              />
-
-              <ReadOnlyField label={messages.yourEmail} value={email} />
-              <PasswordField
-                name='password'
-                clearErrorOnChange={false}
-                label={messages.passwordLabel}
-              />
-              <PasswordField
-                name='confirmPassword'
-                clearErrorOnChange={false}
-                label={messages.confirmPasswordLabel}
-              />
-              <PasswordCompletionChecklist />
-              <SignUpAgreementText />
-            </Flex>
-          </KeyboardAvoidingView>
-        </ScrollView>
-        <PageFooter />
-      </Page>
+      {({ submitForm }) => (
+        <Page>
+          <PageScrollView>
+            <KeyboardAvoidingView keyboardShowingOffset={220}>
+              <Flex direction='column' h='100%' gap='2xl'>
+                <Heading
+                  step={1}
+                  heading={messages.createYourPassword}
+                  description={messages.description}
+                />
+                <FormCard>
+                  <ReadOnlyField label={messages.yourEmail} value={email} />
+                  <HiddenUsernameField value={email} />
+                  <PasswordField
+                    name='password'
+                    clearErrorOnChange={false}
+                    label={messages.passwordLabel}
+                    textContentType='newPassword'
+                    autoComplete='new-password'
+                    passwordRules={PASSWORD_RULES}
+                    returnKeyType='done'
+                    onSubmitEditing={() => submitForm()}
+                  />
+                  <PasswordCompletionChecklist hasConfirmField={false} />
+                </FormCard>
+                <SignUpAgreementText />
+              </Flex>
+            </KeyboardAvoidingView>
+          </PageScrollView>
+          <PageFooter />
+        </Page>
+      )}
     </Formik>
   )
 }

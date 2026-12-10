@@ -45,7 +45,6 @@ export function* queryCollection(
 export function* queryCollections(ids: ID[], queryOptions?: QueryOptions) {
   const collections = {} as Record<ID, TQCollection>
   for (const id of ids) {
-    // Call each queryCollection individually. They will be batched together in the queryFn (if necessary)
     const collection = yield* call(queryCollection, id, queryOptions)
     if (collection) {
       collections[id] = collection
@@ -77,23 +76,4 @@ export function* queryCollectionByPermalink(
   if (!collectionId) return undefined
   const collection = yield* call(queryCollection, collectionId, queryOptions)
   return collection
-}
-
-export function* queryCollectionsByPermalink(
-  permalinks: string[],
-  queryOptions?: QueryOptions
-) {
-  const collections = {} as Record<string, TQCollection>
-  for (const permalink of permalinks) {
-    // Call each queryCollectionByPermalink individually. They will be batched together in the queryFn (if necessary)
-    const collection = yield* call(
-      queryCollectionByPermalink,
-      permalink,
-      queryOptions
-    )
-    if (collection) {
-      collections[permalink] = collection
-    }
-  }
-  return collections
 }

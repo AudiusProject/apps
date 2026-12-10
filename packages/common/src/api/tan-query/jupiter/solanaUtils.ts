@@ -2,8 +2,6 @@ import type { AudiusSdkWithServices } from '@audius/sdk'
 import { SwapInstructionsResponse, SwapRequest } from '@jup-ag/api'
 import {
   createAssociatedTokenAccountIdempotentInstruction,
-  createCloseAccountInstruction,
-  createTransferCheckedInstruction,
   getAccount,
   getAssociatedTokenAddressSync
 } from '@solana/spl-token'
@@ -15,10 +13,7 @@ import {
   VersionedTransaction
 } from '@solana/web3.js'
 
-import {
-  getJupiterQuoteByMintWithRetry,
-  jupiterInstance
-} from '~/services/Jupiter'
+import { jupiterInstance } from '~/services/Jupiter'
 import {
   INTERNAL_TRANSFER_MEMO_STRING,
   MEMO_PROGRAM_ID
@@ -33,11 +28,6 @@ import {
   UserBankManagedTokenInfo
 } from './types'
 import { findTokenByAddress } from './utils'
-
-/**
- * Solana instruction/transaction helpers for swaps. Kept separate from
- * ./utils so the light helpers can be used without loading @solana/web3.js.
- */
 
 const USDC_MINT_ADDRESS = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 export async function addTransferFromUserBankInstructions({
@@ -101,56 +91,6 @@ export async function addTransferFromUserBankInstructions({
   return ata
 }
 
-export async function addTransferToUserBankInstructions({
-  tokenInfo,
-  userPublicKey,
-  ethAddress,
-  amountLamports,
-  sourceAta,
-  sdk,
-  feePayer,
-  instructions
-}: {
-  tokenInfo: UserBankManagedTokenInfo
-  userPublicKey: PublicKey
-  ethAddress: string
-  amountLamports: bigint
-  sourceAta: PublicKey
-  sdk: AudiusSdkWithServices
-  feePayer: PublicKey
-  instructions: TransactionInstruction[]
-}): Promise<PublicKey> {
-  const mint = new PublicKey(tokenInfo.mintAddress)
-  const userBankAddress =
-    await sdk.services.claimableTokensClient.deriveUserBank({
-      ethWallet: ethAddress,
-      mint: tokenInfo.claimableTokenMint
-    })
-
-  instructions.push(
-    createTransferCheckedInstruction(
-      sourceAta,
-      mint,
-      userBankAddress,
-      userPublicKey,
-      amountLamports,
-      tokenInfo.decimals
-    ),
-    createCloseAccountInstruction(sourceAta, feePayer, userPublicKey)
-  )
-  return userBankAddress
-}
-
-/**
- * Creates an Associated Token Account (ATA) for Jupiter when shared accounts are not supported.
- * This is used as a fallback when Jupiter's shared account system fails for simple AMMs.
- *
- * @param tokenConfig - The token configuration containing mint address
- * @param userPublicKey - The user's public key
- * @param feePayer - The fee payer's public key
- * @param instructions - Array to push the ATA creation instruction to
- * @returns The created ATA public key
- */
 export function addJupiterOutputAtaInstruction({
   tokenConfig,
   userPublicKey,
@@ -207,7 +147,6 @@ export const validateAndCreateTokenConfigs = (
       outputTokenConfig: UserBankManagedTokenInfo
     }
   | { error: SwapTokensResult } => {
-  // Find input and output tokens
   const inputToken = findTokenByAddress(tokens, inputMintAddress)
   const outputToken = findTokenByAddress(tokens, outputMintAddress)
 
@@ -223,7 +162,6 @@ export const validateAndCreateTokenConfigs = (
     }
   }
 
-  // Create token configs
   const inputTokenConfig = createTokenConfig(inputToken)
   const outputTokenConfig = createTokenConfig(outputToken)
 
@@ -258,7 +196,6 @@ export const getJupiterSwapInstructions = async (
       }
     })
 
-    // Add output ATA instruction if fallback is used and all required params are provided
     if (outputTokenConfig && userPublicKey && feePayer && instructions) {
       outputAtaForJupiter = addJupiterOutputAtaInstruction({
         tokenConfig: outputTokenConfig,
@@ -280,7 +217,6 @@ export const buildAndSendTransaction = async (
   addressLookupTableAddresses: string[],
   commitment?: Commitment
 ): Promise<string> => {
-  // Build transaction
   const swapTx: VersionedTransaction =
     await sdk.services.solanaClient.buildTransaction({
       feePayer,
@@ -290,7 +226,6 @@ export const buildAndSendTransaction = async (
         .concat([SWAP_LOOKUP_TABLE_ADDRESS])
     })
 
-  // Sign and send transaction
   swapTx.sign([keypair])
   const signature = await sdk.services.solanaClient.sendTransaction(swapTx)
 
@@ -312,45 +247,4 @@ export const prepareOutputUserBank = async (
     mint: outputTokenConfig.claimableTokenMint
   })
   return result.userBank.toBase58()
-}
-
-/**
-  @deprecated - We're moving away from Jupiter as the SO for stuff - use getIsDirectSwappable instead + meteora quotes if needed
-*/
-export const isDirectRouteAvailable = async (
-  inputMint: string,
-  outputMint: string,
-  amountUi: number,
-  tokens: Record<string, CoinInfo>
-): Promise<boolean> => {
-  try {
-    // Validate tokens and create configs
-    const tokenConfigsResult = validateAndCreateTokenConfigs(
-      inputMint,
-      outputMint,
-      tokens
-    )
-
-    if ('error' in tokenConfigsResult) {
-      return false
-    }
-
-    const { inputTokenConfig, outputTokenConfig } = tokenConfigsResult
-
-    // Try to get a direct quote
-    await getJupiterQuoteByMintWithRetry({
-      inputMint,
-      outputMint,
-      inputDecimals: inputTokenConfig.decimals,
-      outputDecimals: outputTokenConfig.decimals,
-      amountUi,
-      swapMode: 'ExactIn',
-      onlyDirectRoutes: false
-    })
-
-    return true
-  } catch (error) {
-    // If quote fails, there's no direct path available
-    return false
-  }
 }

@@ -2,14 +2,16 @@ import { useCallback, useRef } from 'react'
 
 import type { ReactionTypes } from '@audius/common/api'
 import { useCurrentUserId } from '@audius/common/api'
+import { useIsGroupChat } from '@audius/common/hooks'
 import type { ChatMessageWithExtras } from '@audius/common/models'
 import { chatActions } from '@audius/common/store'
 import type { Nullable } from '@audius/common/utils'
 import { OptionalId } from '@audius/sdk'
 import Clipboard from '@react-native-clipboard/clipboard'
-import { Dimensions, Pressable, Animated } from 'react-native'
+import { Pressable, Animated } from 'react-native'
 import { useDispatch } from 'react-redux'
 
+import { useContentWidth } from 'app/hooks/useContentWidth'
 import { usePopupAnimation } from 'app/hooks/usePopupAnimation'
 import { useToast } from 'app/hooks/useToast'
 import { makeStyles } from 'app/styles'
@@ -61,7 +63,6 @@ const useStyles = makeStyles(({ spacing, palette, typography }) => ({
     borderRadius: spacing(12),
     borderColor: palette.neutralLight9,
     zIndex: zIndex.CHAT_REACTIONS_POPUP_CONTENT,
-    width: Dimensions.get('window').width - spacing(10),
     backgroundColor: palette.white,
     marginHorizontal: spacing(5),
     shadowColor: 'black',
@@ -71,7 +72,6 @@ const useStyles = makeStyles(({ spacing, palette, typography }) => ({
   },
   popupChatMessage: {
     position: 'absolute',
-    maxWidth: Dimensions.get('window').width - spacing(12),
     zIndex: zIndex.CHAT_REACTIONS_POPUP_CONTENT
   },
   emoji: {
@@ -104,9 +104,11 @@ export const ReactionPopup = ({
   onClose
 }: ReactionPopupProps) => {
   const styles = useStyles()
+  const contentWidth = useContentWidth()
   const dispatch = useDispatch()
   const { data: userId } = useCurrentUserId()
   const { toast } = useToast()
+  const isGroup = useIsGroupChat(chatId)
 
   const newReaction = useRef<string | undefined>(undefined)
   const userIdEncoded = OptionalId.parse(userId)
@@ -115,8 +117,6 @@ export const ReactionPopup = ({
   )?.reaction
 
   const handleClose = useCallback(() => {
-    // If the user selected a new reaction, dispatch with that reaction before closing
-    // Prevents jitters
     if (userId && message && newReaction.current) {
       dispatch(
         setMessageReaction({
@@ -144,7 +144,6 @@ export const ReactionPopup = ({
   const handleReactionSelected = useCallback(
     (message: Nullable<ChatMessageWithExtras>, reaction: ReactionTypes) => {
       if (userId && message) {
-        // Wait until after unmount animation to dispatch the new reaction
         newReaction.current = reaction
       }
       handleClosePopup()
@@ -192,9 +191,11 @@ export const ReactionPopup = ({
           chatId={chatId}
           messageId={message.message_id}
           isPopup={true}
+          isGroup={isGroup}
           style={[
             styles.popupChatMessage,
             {
+              maxWidth: contentWidth - spacing(12),
               top: messageTop - containerTop,
               right: isAuthor ? spacing(6) : undefined,
               left: !isAuthor ? spacing(6) : undefined
@@ -217,6 +218,7 @@ export const ReactionPopup = ({
           style={[
             styles.reactionsContainer,
             {
+              width: contentWidth - spacing(10),
               top: Math.max(
                 messageTop - containerTop - REACTION_CONTAINER_HEIGHT,
                 containerTop -

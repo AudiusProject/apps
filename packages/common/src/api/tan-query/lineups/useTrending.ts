@@ -123,22 +123,21 @@ export const useTrending = (
   const loadNextPage = useLoadNextPage(query)
 
   return {
-    // Raw data
     data,
     trackIds,
 
-    // Query state
     isPending: query.isPending,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
+    isRefetching: query.isRefetching,
     isSuccess: query.isSuccess,
     isError: query.isError,
     isInitialLoading: query.isInitialLoading,
+    dataUpdatedAt: query.dataUpdatedAt,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
     loadNextPage,
 
-    // Identity
     queryKey
   }
 }

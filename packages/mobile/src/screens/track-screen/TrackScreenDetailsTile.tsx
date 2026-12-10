@@ -11,7 +11,11 @@ import {
   useTrackPageLineup,
   getTrackPageLineupQueryKey
 } from '@audius/common/api'
-import { useCurrentTrack, useGatedContentAccess } from '@audius/common/hooks'
+import {
+  useCurrentTrack,
+  useFeatureFlag,
+  useGatedContentAccess
+} from '@audius/common/hooks'
 import {
   Name,
   ShareSource,
@@ -31,6 +35,7 @@ import type {
   User,
   TokenGatedConditions
 } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import type { CommonState, PlaybackTrack } from '@audius/common/store'
 import {
   playbackSelectors,
@@ -65,6 +70,7 @@ import {
   Divider,
   Flex,
   IconCalendarMonth,
+  IconMessage,
   IconPause,
   IconPlay,
   IconRepeatOff,
@@ -90,6 +96,7 @@ import { TrackDogEar } from 'app/components/track/TrackDogEar'
 import { TrackFlair, Size } from 'app/components/track-flair'
 import { TrackArtists } from 'app/components/user-link'
 import { useNavigation } from 'app/hooks/useNavigation'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { make, track as trackEvent } from 'app/services/analytics'
 import { makeStyles } from 'app/styles'
 
@@ -109,6 +116,7 @@ const getCurrentQueueItem = makeGetCurrent()
 
 const messages = {
   track: 'track',
+  feedbackWanted: 'Feedback Wanted',
   podcast: 'podcast',
   remix: 'remix',
   followersOnly: 'followers only',
@@ -164,7 +172,7 @@ export const TrackScreenDetailsTile = ({
   scrollViewRef
 }: TrackScreenDetailsTileProps) => {
   const styles = useStyles()
-  const { hasStreamAccess } = useGatedContentAccess(track as Track) // track is of type Track | SearchTrack but we only care about some of their common fields, maybe worth refactoring later
+  const { hasStreamAccess } = useGatedContentAccess(track as Track)
   const navigation = useNavigation()
 
   const isReachable = useSelector(getIsReachable)
@@ -199,6 +207,7 @@ export const TrackScreenDetailsTile = ({
     save_count: saveCount,
     comment_count: commentCount,
     comments_disabled: commentsDisabled,
+    feedback_requested: feedbackRequested,
     title,
     track_id: trackId,
     stream_conditions: streamConditions,
@@ -213,7 +222,6 @@ export const TrackScreenDetailsTile = ({
   } = track as Track
 
   const isOwner = ownerId === currentUserId
-  // Accepted collaborators (not the owner) can remove themselves from a track.
   const isCollaborator =
     !!currentUserId &&
     (collaborators ?? []).some(
@@ -287,6 +295,11 @@ export const TrackScreenDetailsTile = ({
       : IconPlay
 
   const trendingRank = useTrackRank(trackId)
+  const { isEnabled: isFeedbackEnabled } = useFeatureFlag(
+    FeatureFlags.TRACK_FEEDBACK_REQUESTS
+  )
+  const shouldShowFeedbackWanted =
+    isFeedbackEnabled && feedbackRequested && !commentsDisabled && !isUnlisted
 
   const badges = [
     trendingRank ? (
@@ -305,6 +318,11 @@ export const TrackScreenDetailsTile = ({
     ) : isUnlisted ? (
       <MusicBadge icon={IconVisibilityHidden} key='hidden-badge'>
         {messages.hidden}
+      </MusicBadge>
+    ) : null,
+    shouldShowFeedbackWanted ? (
+      <MusicBadge icon={IconMessage} key='feedback-badge'>
+        {messages.feedbackWanted}
       </MusicBadge>
     ) : null
   ].filter((badge) => badge !== null)
@@ -328,12 +346,6 @@ export const TrackScreenDetailsTile = ({
   const currentQueueItem = useSelector(getCurrentQueueItem)
   const currentTrack = useCurrentTrack()
 
-  // Subscribe to the same lineup that renders below the track so the hero
-  // play button can hand the related tracks (More By + You Might Also Like
-  // / Remixes) to the player as a queue. The query is shared with
-  // TrackScreenLineup via the tanquery cache, so this does not re-fetch.
-  // `enabled: isReachable` keeps the fetch off when offline — matching the
-  // visibility gate on TrackScreenLineup in TrackScreen.tsx.
   const { trackIds: lineupTrackIds } = useTrackPageLineup(
     { trackId },
     { enabled: !!isReachable }
@@ -354,11 +366,6 @@ export const TrackScreenDetailsTile = ({
         dispatch(playbackActions.play())
         recordPlay(trackId)
       } else {
-        // Hero gets the legacy 'TRACK_TRACKS' source so its uid (built in
-        // TrackScreen via makeStableUid(..., 'TRACK_TRACKS')) still matches.
-        // The related tracks below render through TrackLineup with
-        // 'TRACK_PAGE_MORE_BY' — use the same source for those queue entries
-        // so the lineup tile highlights track auto-advance.
         const heroSource = 'TRACK_TRACKS'
         const relatedSource = 'TRACK_PAGE_MORE_BY'
         const hasLineup =
@@ -430,10 +437,11 @@ export const TrackScreenDetailsTile = ({
     })
   }, [openCommentDrawer, trackId, navigation])
 
-  const handlePressSave = useToggleFavoriteTrack({
+  const toggleFavorite = useToggleFavoriteTrack({
     trackId,
     source: FavoriteSource.TRACK_PAGE
   })
+  const handlePressSave = useRequiresAccountHandler(toggleFavorite)
 
   const handlePressRepost = () => {
     if (!isOwner) {

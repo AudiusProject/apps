@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 
-import { useCanSendMessage } from '@audius/common/hooks'
+import { useOtherChatUsers } from '@audius/common/api'
+import { useCanSendMessage, useIsGroupChat } from '@audius/common/hooks'
 import { Status } from '@audius/common/models'
 import { chatActions, chatSelectors, InboxTab } from '@audius/common/store'
+import { formatGroupChatTitle } from '@audius/common/utils'
+import { ResizeObserver } from '@juggle/resize-observer'
 import cn from 'classnames'
 import { useDispatch } from 'react-redux'
 import { useParams, useLocation, useNavigate } from 'react-router'
@@ -32,6 +41,7 @@ const messages = {
 }
 
 const NARROW_LAYOUT_THRESHOLD_PX = 1080
+const SCROLL_BOTTOM_THRESHOLD = 80
 
 export const ChatPage = () => {
   useManagedAccountNotAllowedRedirect()
@@ -44,9 +54,13 @@ export const ChatPage = () => {
     location.state as { presetMessage?: string } | undefined
   )?.presetMessage
 
-  // All hooks must be called before any early returns
   const dispatch = useDispatch()
   const { firstOtherUser, canSendMessage } = useCanSendMessage(currentChatId)
+  const isGroup = useIsGroupChat(currentChatId)
+  const otherUsers = useOtherChatUsers(currentChatId)
+  const chatTitle = isGroup
+    ? formatGroupChatTitle(otherUsers)
+    : firstOtherUser?.name
   const chat = useSelector((state) => getChat(state, currentChatId ?? ''))
 
   const layoutRef = useRef<HTMLDivElement>(null)
@@ -55,13 +69,38 @@ export const ChatPage = () => {
     NARROW_LAYOUT_THRESHOLD_PX
   )
   const messagesRef = useRef<HTMLDivElement>(null)
+  const chatAreaRef = useRef<HTMLDivElement>(null)
+  const [composerEl, setComposerEl] = useState<HTMLDivElement | null>(null)
+
+  useLayoutEffect(() => {
+    const chatArea = chatAreaRef.current
+    if (!chatArea || !composerEl) return
+
+    const update = () => {
+      const height = composerEl.getBoundingClientRect().height
+      const list = messagesRef.current
+      const wasAtBottom =
+        !!list &&
+        list.scrollTop + list.clientHeight >=
+          list.scrollHeight - SCROLL_BOTTOM_THRESHOLD
+      chatArea.style.setProperty('--chat-composer-height', `${height}px`)
+      if (list && wasAtBottom) {
+        list.scrollTop = list.scrollHeight
+      }
+    }
+
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(composerEl)
+    return () => {
+      observer.disconnect()
+      chatArea.style.removeProperty('--chat-composer-height')
+    }
+  }, [composerEl])
 
   const chats = useSelector(getChats)
   const chatsStatus = useSelector(getChatsStatus)
   const [currentTab, setCurrentTab] = useState<InboxTab>(InboxTab.PRIORITY)
-  // Only collapse the sidebar once we know for sure the account has no chats.
-  // During LOADING / IDLE we keep the sidebar visible so the skeleton loader
-  // still renders and we don't flash a layout shift.
   const hideChatList =
     chatsStatus === Status.SUCCESS && (chats?.length ?? 0) === 0
 
@@ -69,8 +108,6 @@ export const ChatPage = () => {
     [styles.chatListCompact]: isNarrowLayout
   })
 
-  // Navigate to new chats
-  // Scroll to bottom if active chat is clicked again
   const handleChatClicked = useCallback(
     (chatId: string) => {
       if (chatId !== currentChatId) {
@@ -86,7 +123,6 @@ export const ChatPage = () => {
   )
 
   const handleMessageSent = useCallback(() => {
-    // Set a timeout so that the date etc has a chance to render first
     setTimeout(() => {
       messagesRef.current?.scrollTo({
         top: messagesRef.current.scrollHeight,
@@ -95,7 +131,6 @@ export const ChatPage = () => {
     }, 0)
   }, [messagesRef])
 
-  // Replace the preset message in browser history after the first navigation
   useEffect(() => {
     if (presetMessage) {
       navigate(location.pathname, {
@@ -106,10 +141,10 @@ export const ChatPage = () => {
   }, [navigate, location.pathname, presetMessage])
 
   useEffect(() => {
-    if (firstOtherUser && !isMobile) {
+    if (firstOtherUser && !isMobile && !isGroup) {
       dispatch(fetchPermissions({ userIds: [firstOtherUser.user_id] }))
     }
-  }, [dispatch, firstOtherUser, isMobile])
+  }, [dispatch, firstOtherUser, isMobile, isGroup])
 
   if (isMobile) {
     return <MobileChatPage />
@@ -117,9 +152,7 @@ export const ChatPage = () => {
 
   return (
     <Page
-      title={`${firstOtherUser ? firstOtherUser.name + ' •' : ''} ${
-        messages.messages
-      }`}
+      title={`${chatTitle ? chatTitle + ' •' : ''} ${messages.messages}`}
       containerClassName={cn(styles.page, {
         [styles.narrowActiveChat]: isNarrowLayout && !!currentChatId
       })}
@@ -150,6 +183,7 @@ export const ChatPage = () => {
           </div>
         )}
         <div
+          ref={chatAreaRef}
           className={cn(styles.chatArea, {
             [styles.chatAreaNarrow]: isNarrowLayout
           })}
@@ -170,6 +204,7 @@ export const ChatPage = () => {
               />
               {chat?.is_blast || (canSendMessage && chat) ? (
                 <ChatComposer
+                  ref={setComposerEl}
                   className={styles.composer}
                   chatId={currentChatId}
                   onMessageSent={handleMessageSent}

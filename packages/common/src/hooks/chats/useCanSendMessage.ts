@@ -6,22 +6,23 @@ import { ChatPermissionAction, CommonState } from '~/store/index'
 import {
   getBlockees,
   getBlockers,
+  getChat,
   getRecheckPermissions,
   useCanCreateChat
 } from '~/store/pages/chat/selectors'
 
-/**
- * Returns whether or not the current user can send messages to the current chat
- */
 export const useCanSendMessage = (
   currentChatId?: string
 ): {
   canSendMessage: boolean
   callToAction: ChatPermissionAction
-  // Explicitly define type as undefinable since users could be empty
   firstOtherUser: User | undefined
 } => {
   const users = useOtherChatUsers(currentChatId)
+  const isGroup = useSelector((state: CommonState) => {
+    const chat = currentChatId ? getChat(state, currentChatId) : undefined
+    return !!chat && !chat.is_blast && !!chat.is_group
+  })
 
   const firstOtherUser = users[0]
   const userId = firstOtherUser?.user_id
@@ -34,7 +35,7 @@ export const useCanSendMessage = (
     getRecheckPermissions(state, currentChatId)
   )
 
-  if (!userId) {
+  if (!userId || isGroup) {
     return {
       canSendMessage: true,
       callToAction: ChatPermissionAction.NOT_APPLICABLE,

@@ -16,7 +16,6 @@ import {
   IconSearch
 } from '@audius/harmony-native'
 import { useDrawer } from 'app/hooks/useDrawer'
-import type { ContextualParams } from 'app/hooks/useNavigation'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { makeStyles } from 'app/styles'
 
@@ -61,7 +60,6 @@ export const useAppScreenOptions = <
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
 
   const handleOpenLeftNavDrawer = useCallback(() => {
-    // Prevent opening left nav drawer when now-playing drawer is open
     if (isNowPlayingDrawerOpen) {
       return
     }
@@ -79,20 +77,10 @@ export const useAppScreenOptions = <
     options: Options<ParamList>
   ) => NativeStackNavigationOptions = useCallback(
     (options) => {
-      const { navigation, route } = options
-      const { params } = route
-      const isFromAppLeftDrawer =
-        params && (params as ContextualParams).fromAppDrawer
+      const { navigation } = options
 
       return {
-        // On iOS 26, the default `animation` ('default') makes
-        // `@react-navigation/native-stack` use Apple's
-        // `interactiveContentPopGestureRecognizer`, which is edge-only in our
-        // setup. Picking a non-default animation ('simple_push') combined with
-        // `animationMatchesGesture: true` flips RNScreens onto its own
-        // `RNSPanGestureRecognizer`, which is full-screen and gives us
-        // swipe-to-pop from anywhere on the screen on both iOS 26 and earlier.
-        animation: isFromAppLeftDrawer ? 'none' : 'simple_push',
+        animation: 'simple_push',
         animationMatchesGesture: true,
         fullScreenGestureEnabled: true,
         freezeOnBlur: true,

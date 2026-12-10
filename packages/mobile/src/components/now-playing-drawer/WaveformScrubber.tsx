@@ -12,6 +12,7 @@ import {
   makeWaveformPeaks,
   resampleWaveformPeaks
 } from '@audius/common/utils'
+import { useAppState } from '@react-native-community/hooks'
 import type {
   AccessibilityActionEvent,
   GestureResponderEvent,
@@ -19,10 +20,14 @@ import type {
 } from 'react-native'
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
+  cancelAnimation,
   Easing,
   FadeIn,
+  useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withRepeat,
   withTiming
 } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
@@ -50,32 +55,55 @@ const MIN_BAR_HEIGHT = 3
 const AVATAR_SIZE = 22
 const MAX_AVATARS = 20
 const POLL_MS = 250
-/** How long an avatar stays highlighted after its timestamp plays. */
 const ACTIVE_WINDOW_S = 6
-/** Accessibility increment/decrement step. */
 const A11Y_STEP_S = 15
+const IDLE_MAX_HEIGHT = 14
+const IDLE_WAVELENGTH = 18
+const IDLE_CYCLE_MS = 1400
+const REVEAL_MS = 700
+const REVEAL_BAR_SHARE = 0.4
+
+const AnimatedPath = Animated.createAnimatedComponent(Path)
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value))
 
-const buildPath = (peaks: number[]) => {
+const buildPath = (
+  barCount: number,
+  peaks: number[],
+  phase: number,
+  reveal: number
+) => {
+  'worklet'
   let d = ''
-  for (let i = 0; i < peaks.length; i++) {
-    const h = Math.max(MIN_BAR_HEIGHT, Math.round(peaks[i] * HEIGHT))
+  const hasPeaks = peaks.length === barCount
+  const stagger = 1 - REVEAL_BAR_SHARE
+  for (let i = 0; i < barCount; i++) {
+    const wave =
+      0.5 + 0.5 * Math.sin(2 * Math.PI * (phase - i / IDLE_WAVELENGTH))
+    const idle = MIN_BAR_HEIGHT + wave * (IDLE_MAX_HEIGHT - MIN_BAR_HEIGHT)
+    let h = idle
+    if (hasPeaks && reveal > 0) {
+      const target = Math.max(MIN_BAR_HEIGHT, peaks[i] * HEIGHT)
+      const t = Math.min(
+        1,
+        Math.max(0, (reveal - (i / barCount) * stagger) / REVEAL_BAR_SHARE)
+      )
+      const eased = 1 - (1 - t) * (1 - t) * (1 - t)
+      h = idle + (target - idle) * eased
+    }
+    h = Math.round(h)
     const x = i * (BAR_WIDTH + BAR_GAP)
     d += `M${x} ${HEIGHT - h}h${BAR_WIDTH}v${h}h-${BAR_WIDTH}z`
   }
   return d
 }
 
-/**
- * Playback position in seconds, polled from the native player while active
- * and snapped to seeks. Fractional so the progress fill moves smoothly.
- */
 const usePlaybackSeconds = (isActive: boolean, mediaKey: string) => {
   const [position, setPosition] = useState(0)
   const seek = useSelector(getSeek)
   const seekCounter = useSelector(getSeekCounter)
+  const isForeground = useAppState() === 'active'
 
   useEffect(() => {
     setPosition(0)
@@ -86,12 +114,12 @@ const usePlaybackSeconds = (isActive: boolean, mediaKey: string) => {
   }, [seek, seekCounter])
 
   useEffect(() => {
+    if (!isForeground) return
     let cancelled = false
     const tick = async () => {
       const { position } = await TrackPlayer.getProgress()
       if (!cancelled) setPosition(position)
     }
-    // Read once even when paused, so reopening the drawer shows the real spot.
     tick()
     if (!isActive) return
     const interval = setInterval(tick, POLL_MS)
@@ -99,7 +127,7 @@ const usePlaybackSeconds = (isActive: boolean, mediaKey: string) => {
       cancelled = true
       clearInterval(interval)
     }
-  }, [isActive, mediaKey])
+  }, [isActive, isForeground, mediaKey])
 
   return position
 }
@@ -167,9 +195,7 @@ const CommentAvatar = (props: CommentAvatarProps) => {
 type WaveformScrubberProps = {
   trackId: ID
   duration: number
-  /** Changes when the same track replays, to reset the position. */
   mediaKey: string
-  /** Fetch peaks and poll position only while the player is open. */
   isOpen: boolean
   isPlaying: boolean
   comments: TimestampedComment[]
@@ -177,11 +203,6 @@ type WaveformScrubberProps = {
   onPressOut: () => void
 }
 
-/**
- * The Now Playing scrubber as a waveform, like the desktop track tiles: drag
- * or tap to seek, and timestamped comments sit under it as avatars that open
- * the comment.
- */
 export const WaveformScrubber = (props: WaveformScrubberProps) => {
   const {
     trackId,
@@ -195,29 +216,73 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
   } = props
   const dispatch = useDispatch()
   const { color, type } = useTheme()
-  // n150 nearly disappears on the dark drawer background
   const unplayedColor = type === 'day' ? color.neutral.n150 : color.neutral.n300
   const [width, setWidth] = useState(0)
   const [dragFraction, setDragFraction] = useState<number | null>(null)
   const position = usePlaybackSeconds(isOpen && isPlaying, mediaKey)
   const progressX = useSharedValue(0)
 
-  // Settles to null on a miss or error; either way the fallback shape draws.
   const { data: realPeaks, isFetched: isPeaksSettled } = useTrackWaveformPeaks(
     trackId,
     isOpen
   )
 
   const barCount = Math.max(0, Math.floor(width / (BAR_WIDTH + BAR_GAP)))
-  // Wait for the lookup so a real shape never replaces a fake one on screen.
-  const path = useMemo(() => {
-    if (!barCount || !isPeaksSettled) return ''
-    return buildPath(
-      realPeaks
-        ? resampleWaveformPeaks(realPeaks, barCount)
-        : makeWaveformPeaks(trackId, barCount)
-    )
+  const isLoading = !isPeaksSettled
+  const reduceMotion = useReducedMotion()
+
+  const targetPeaks = useMemo(() => {
+    if (!barCount || !isPeaksSettled) return []
+    return realPeaks
+      ? resampleWaveformPeaks(realPeaks, barCount)
+      : makeWaveformPeaks(trackId, barCount)
   }, [trackId, barCount, realPeaks, isPeaksSettled])
+
+  const peaksValue = useSharedValue<number[]>([])
+  const phase = useSharedValue(0)
+  const reveal = useSharedValue(0)
+  const wasLoadingRef = useRef(false)
+
+  useEffect(() => {
+    peaksValue.value = targetPeaks
+  }, [targetPeaks, peaksValue])
+
+  useEffect(() => {
+    if (isLoading) {
+      wasLoadingRef.current = true
+      reveal.value = 0
+      if (isOpen && !reduceMotion) {
+        phase.value = 0
+        phase.value = withRepeat(
+          withTiming(1, { duration: IDLE_CYCLE_MS, easing: Easing.linear }),
+          -1
+        )
+      } else {
+        cancelAnimation(phase)
+      }
+      return
+    }
+    if (wasLoadingRef.current && !reduceMotion) {
+      reveal.value = withTiming(
+        1,
+        { duration: REVEAL_MS, easing: Easing.linear },
+        (finished) => {
+          if (finished) cancelAnimation(phase)
+        }
+      )
+    } else {
+      cancelAnimation(phase)
+      reveal.value = 1
+    }
+    wasLoadingRef.current = false
+  }, [isLoading, isOpen, reduceMotion, phase, reveal])
+
+  const pathProps = useAnimatedProps(() => ({
+    d: buildPath(barCount, peaksValue.value, phase.value, reveal.value)
+  }))
+  const playedPathProps = useAnimatedProps(() => ({
+    d: buildPath(barCount, peaksValue.value, phase.value, reveal.value)
+  }))
 
   const fraction =
     dragFraction ?? (duration > 0 ? clamp(position / duration, 0, 1) : 0)
@@ -244,7 +309,6 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
         AVATAR_SIZE / 2,
         width - AVATAR_SIZE / 2
       )
-      // Keep neighbours from stacking; the first comment at a spot wins.
       if (x - lastX < AVATAR_SIZE + 2) continue
       placed.push({ comment, x })
       lastX = x
@@ -253,13 +317,10 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
     return placed
   }, [comments, duration, width])
 
-  // Refs so the responder, created once, sees current values.
   const latest = useRef({ width, duration, onPressIn, onPressOut })
   latest.current = { width, duration, onPressIn, onPressOut }
 
   const panResponder = useMemo(() => {
-    // Children don't take touches, so locationX is always relative to the
-    // waveform itself.
     const toFraction = (e: GestureResponderEvent) =>
       latest.current.width
         ? clamp(e.nativeEvent.locationX / latest.current.width, 0, 1)
@@ -267,7 +328,6 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      // Hold on to the touch so the drawer's swipe-to-close can't take it.
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
         latest.current.onPressIn()
@@ -328,37 +388,25 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
         hitSlop={{ top: 8, bottom: 8 }}
         {...panResponder.panHandlers}
       >
-        {path ? (
+        {barCount ? (
           <Animated.View
             pointerEvents='none'
             entering={FadeIn.duration(200)}
             style={StyleSheet.absoluteFill}
           >
             <Svg width={width} height={HEIGHT}>
-              <Path d={path} fill={unplayedColor} />
+              <AnimatedPath animatedProps={pathProps} fill={unplayedColor} />
             </Svg>
             <Animated.View style={[styles.fill, fillStyle]}>
               <Svg width={width} height={HEIGHT}>
-                <Path d={path} fill={color.primary.p300} />
+                <AnimatedPath
+                  animatedProps={playedPathProps}
+                  fill={color.primary.p300}
+                />
               </Svg>
             </Animated.View>
           </Animated.View>
-        ) : (
-          // A thin rail while the peaks lookup is pending, so there's
-          // something to aim at.
-          <View
-            pointerEvents='none'
-            style={[styles.rail, { backgroundColor: unplayedColor }]}
-          >
-            <Animated.View
-              style={[
-                styles.fill,
-                fillStyle,
-                { backgroundColor: color.primary.p300 }
-              ]}
-            />
-          </View>
-        )}
+        ) : null}
       </View>
       <View style={styles.avatarRow}>
         {avatars.map(({ comment, x }) => (
@@ -396,15 +444,6 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     bottom: 0,
-    overflow: 'hidden'
-  },
-  rail: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: MIN_BAR_HEIGHT,
-    borderRadius: MIN_BAR_HEIGHT / 2,
     overflow: 'hidden'
   },
   avatarRow: {

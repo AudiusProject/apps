@@ -7,14 +7,15 @@ import {
   completeFollowArtists
 } from '@audius/web/src/common/store/pages/signon/actions'
 import { getFollowIds, getGenres } from 'common/store/pages/signon/selectors'
+import { StyleSheet, View } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 
 import { Flex, Text } from '@audius/harmony-native'
 import { createCollapsibleTabNavigator } from 'app/components/top-tab-bar/createCollapsibleTabNavigator'
 import { useNavigation } from 'app/hooks/useNavigation'
 
-import { ReadOnlyAccountHeader } from '../../components/AccountHeader'
-import { Heading, PageFooter } from '../../components/layout'
+import { Heading, PageFooter, SignOnBackdrop } from '../../components/layout'
+import { useSignOnHeaderHeight } from '../../hooks/useSignOnHeaderHeight'
 import type { SignOnScreenParamList } from '../../types'
 import { useTrackScreen } from '../../utils/useTrackScreen'
 
@@ -24,7 +25,8 @@ import { SelectArtistsPreviewContextProvider } from './selectArtistPreviewContex
 
 const Tab = createCollapsibleTabNavigator()
 
-// Note for this screen we are not using Formik due to performance issues, and using redux instead.
+const ARTISTS_HEADER_HEIGHT = 188
+
 export const SelectArtistsScreen = () => {
   const genres = useSelector((state: any) => [
     'Featured',
@@ -37,18 +39,15 @@ export const SelectArtistsScreen = () => {
   useTrackScreen('SelectArtists')
 
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const navHeaderHeight = useSignOnHeaderHeight()
 
   const renderHeader = useCallback(
     () => (
-      <Flex pointerEvents='none' backgroundColor='white'>
-        <ReadOnlyAccountHeader />
+      <Flex pointerEvents='none' ph='l' pt='s' pb='s' h={ARTISTS_HEADER_HEIGHT}>
         <Heading
+          step={5}
           heading={selectArtistsPageMessages.header}
           description={selectArtistsPageMessages.description}
-          gap='s'
-          ph='l'
-          pv='unit10'
-          pb='s'
         />
       </Flex>
     ),
@@ -58,34 +57,40 @@ export const SelectArtistsScreen = () => {
   const handleSubmit = useCallback(() => {
     setIsSubmitting(true)
 
-    // Only add artists if some were selected
     if (selectedArtists.length > 0) {
       dispatch(addFollowArtists(selectedArtists))
       dispatch(completeFollowArtists())
     }
 
-    // Always create the account (whether artists selected or not)
     dispatch(signUp())
     navigation.navigate('AccountLoading')
   }, [dispatch, navigation, selectedArtists])
 
   return (
     <SelectArtistsPreviewContextProvider>
-      <Flex flex={1} pb='l'>
-        <Tab.Navigator
-          renderTabBar={(props) => <SelectedGenresTabBar {...props} />}
-          renderHeader={renderHeader}
-          headerHeight={244}
-          snapThreshold={null}
-        >
-          {genres.map((genre) => (
-            <Tab.Screen
-              key={genre}
-              name={genre}
-              component={TopArtistsCardList}
-            />
-          ))}
-        </Tab.Navigator>
+      <Flex flex={1} style={{ paddingTop: navHeaderHeight }}>
+        <SignOnBackdrop />
+        <View style={styles.clip}>
+          <Tab.Navigator
+            renderTabBar={(props) => <SelectedGenresTabBar {...props} />}
+            renderHeader={renderHeader}
+            headerHeight={ARTISTS_HEADER_HEIGHT}
+            snapThreshold={null}
+            headerContainerStyle={{
+              backgroundColor: 'transparent',
+              shadowOpacity: 0,
+              elevation: 0
+            }}
+          >
+            {genres.map((genre) => (
+              <Tab.Screen
+                key={genre}
+                name={genre}
+                component={TopArtistsCardList}
+              />
+            ))}
+          </Tab.Navigator>
+        </View>
         <PageFooter
           buttonProps={{
             disabled: isSubmitting,
@@ -94,7 +99,7 @@ export const SelectArtistsScreen = () => {
           }}
           prefix={
             <Flex direction='column' gap='m' alignItems='center'>
-              <Text variant='body'>
+              <Text variant='label' size='m' color='subdued'>
                 {selectArtistsPageMessages.selected}{' '}
                 {selectedArtists.length || 0}
                 /3
@@ -106,3 +111,10 @@ export const SelectArtistsScreen = () => {
     </SelectArtistsPreviewContextProvider>
   )
 }
+
+const styles = StyleSheet.create({
+  clip: {
+    flex: 1,
+    overflow: 'hidden'
+  }
+})

@@ -39,6 +39,7 @@ import {
 } from '@audius/harmony-native'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { useNavigation } from 'app/hooks/useNavigation'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { useToast } from 'app/hooks/useToast'
 import { makeStyles } from 'app/styles'
 
@@ -149,10 +150,11 @@ export const ActionsBar = ({ track }: ActionsBarProps) => {
     !hasStreamAccess
   const shouldShowActions = hasStreamAccess && !isUnlisted
 
-  const handleFavorite = useToggleFavoriteTrack({
+  const toggleFavorite = useToggleFavoriteTrack({
     trackId: track?.track_id,
     source: FavoriteSource.NOW_PLAYING
   })
+  const handleFavorite = useRequiresAccountHandler(toggleFavorite)
 
   const handleRepost = useCallback(() => {
     if (track) {
@@ -168,8 +170,6 @@ export const ActionsBar = ({ track }: ActionsBarProps) => {
 
   const handleComments = useCallback(() => {
     if (track) {
-      // From Now Playing — play-from-comment goes through the playback slice
-      // with a generic 'comments' source (not a lineup prefix).
       open({
         entityId: track.track_id,
         navigation,
@@ -234,10 +234,6 @@ export const ActionsBar = ({ track }: ActionsBarProps) => {
   }
 
   const renderCastButton = () => {
-    // The button is always tappable when reachable; the drawer itself can
-    // show "This Device" + the system AirPlay/Bluetooth picker even when no
-    // chromecast devices are discoverable. When offline, fall back to a
-    // disabled state since neither chromecast nor AirPlay/Bluetooth will help.
     const disabled = !isReachable && castDevices.length === 0
     return (
       <IconButton

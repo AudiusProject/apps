@@ -6,6 +6,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { transformAndCleanList, userFeedItemFromSDK } from '~/adapters'
 import { useQueryContext } from '~/api/tan-query/utils'
 import { ID, UserCollectionMetadata, UserTrackMetadata } from '~/models'
+import { SIGN_UP_GENRES_KEY } from '~/services/local-storage/constants'
 
 import { QUERY_KEYS } from '../queryKeys'
 import { LineupData, QueryKey, QueryOptions } from '../types'
@@ -26,14 +27,6 @@ export const getForYouFeedQueryKey = (userId: ID | null | undefined) => {
   return [QUERY_KEYS.forYouFeed, userId] as unknown as QueryKey<LineupData[]>
 }
 
-/**
- * "For You" feed for the Feed page. Backed by the dedicated
- * `GET /v1/users/{id}/feed/for-you` endpoint — a lean 6-source pipeline
- * (in-network, trending, underground × tracks + playlists) with linear
- * ranking and a shared per-owner diversity pass. Returns a heterogenous
- * feed of tracks and playlists/albums, mirroring the chronological feed
- * shape; consumers that only render tracks can use `trackIds`.
- */
 export const useForYouFeed = (
   {
     initialPageSize = FOR_YOU_INITIAL_PAGE_SIZE,
@@ -42,7 +35,7 @@ export const useForYouFeed = (
   options?: QueryOptions
 ) => {
   const { data: currentUserId } = useCurrentUserId()
-  const { audiusSdk } = useQueryContext()
+  const { audiusSdk, localStorage } = useQueryContext()
   const queryClient = useQueryClient()
 
   const queryKey = getForYouFeedQueryKey(currentUserId)
@@ -60,12 +53,16 @@ export const useForYouFeed = (
       if (!currentUserId) return []
       const isFirstPage = pageParam === 0
       const currentPageSize = isFirstPage ? initialPageSize : loadMorePageSize
-      const sdk = await audiusSdk()
+      const [sdk, signUpGenres] = await Promise.all([
+        audiusSdk(),
+        localStorage.getJSONValue<string[]>(SIGN_UP_GENRES_KEY)
+      ])
       const { data = [] } = await sdk.users.getUserForYouFeed({
         id: Id.parse(currentUserId),
         userId: Id.parse(currentUserId),
         limit: currentPageSize,
-        offset: pageParam
+        offset: pageParam,
+        genre: signUpGenres?.length ? signUpGenres : undefined
       })
 
       const feed = transformAndCleanList(data, userFeedItemFromSDK).map(
@@ -88,7 +85,6 @@ export const useForYouFeed = (
         }
       )
 
-      // Prime caches so tile renders don't have to re-fetch
       primeTrackData({ tracks, queryClient })
       primeCollectionData({ collections, queryClient })
 
@@ -111,9 +107,6 @@ export const useForYouFeed = (
     [data]
   )
 
-  // When the query is disabled, react-query keeps isPending/isLoading true
-  // (data is undefined). Surface them as false so consumers can render an
-  // empty state instead of an indefinite loading state.
   const isDisabled = currentUserId == null || options?.enabled === false
 
   const loadNextPage = useLoadNextPage(query)

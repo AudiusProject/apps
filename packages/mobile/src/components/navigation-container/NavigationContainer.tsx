@@ -1,6 +1,8 @@
 import { useRef, type ReactNode } from 'react'
 
 import { useCurrentAccountUser, useHasAccount } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
+import { FeatureFlags } from '@audius/common/services'
 import type { LinkingOptions, ParamListBase } from '@react-navigation/native'
 import {
   NavigationContainer as RNNavigationContainer,
@@ -23,10 +25,6 @@ type NavigationContainerProps = {
 
 export const navigationRef = createNavigationContainerRef<ParamListBase>()
 
-/**
- * NavigationContainer contains the react-navigation context
- * and configures linking
- */
 const NavigationContainer = (props: NavigationContainerProps) => {
   const { children } = props
   const theme = useThemeVariant()
@@ -34,13 +32,11 @@ const NavigationContainer = (props: NavigationContainerProps) => {
     select: (user) => user?.handle
   })
   const hasAccount = useHasAccount()
+  const { isEnabled: canListenWithoutAccount } = useFeatureFlag(
+    FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP
+  )
 
   const routeNameRef = useRef<string | undefined>(undefined)
-
-  // hasAccount/accountHandle come from useCurrentAccount's synchronous
-  // placeholderData (sourced from local storage), so getStateFromPath has
-  // the values it needs from the first render — no need to gate the
-  // navigator on the server's account-status round trip.
 
   const linking: LinkingOptions<{}> = {
     prefixes: [
@@ -50,7 +46,6 @@ const NavigationContainer = (props: NavigationContainerProps) => {
       'https://redirect.audius.co',
       'http://redirect.audius.co'
     ],
-    // configuration for matching screens with paths
     config: {
       screens: {
         SignOnStack: {
@@ -170,12 +165,12 @@ const NavigationContainer = (props: NavigationContainerProps) => {
         }
       }
     },
-    // TODO: This should be unit tested
     getStateFromPath: (path, options) => {
       return getNavigationStateFromDeeplinkPath({
         path,
         options,
         hasAccount,
+        canListenWithoutAccount,
         accountHandle,
         routeName: routeNameRef.current,
         getStateFromPath
@@ -194,9 +189,6 @@ const NavigationContainer = (props: NavigationContainerProps) => {
       ref={navigationRef}
       onReady={onReady}
       onStateChange={() => {
-        // Record screen views for the primary routes
-        // Secondary routes (e.g. Track, Collection, Profile) are recorded via
-        // an effect in the corresponding component
         const previousRouteName = routeNameRef.current
         const currentRouteName = getPrimaryRoute(navigationRef.getRootState())
 

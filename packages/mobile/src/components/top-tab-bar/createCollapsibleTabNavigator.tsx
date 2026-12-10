@@ -31,7 +31,8 @@ export const CollapsibleTabNavigator = ({
   screenOptions,
   headerHeight,
   minHeaderHeight,
-  renderTabBar
+  renderTabBar,
+  headerContainerStyle
 }: CollapsibleTabNavigatorProps) => {
   const { state, navigation, descriptors, render } = useNavigationBuilder(
     TabRouter,
@@ -46,7 +47,6 @@ export const CollapsibleTabNavigator = ({
 
   const onTabChange = ({ tabName, index, prevIndex }) => {
     const target = tabName.toString()
-    // A swipe occured we need to navigate
     if (index !== prevIndex) {
       navigation.navigate(target)
     }
@@ -54,19 +54,20 @@ export const CollapsibleTabNavigator = ({
 
   const { color } = useTheme()
 
-  // `render` provides the navigator contexts (focused route, state listeners)
-  // that `useIsFocused` and `useNavigationState` read inside the tab screens.
   return render(
     <Tabs.Container
       ref={ref}
       allowHeaderOverscroll
       initialTabName={state.routes[state.index].name}
-      headerContainerStyle={{
-        shadowColor: color.neutral.n900,
-        shadowOpacity: 0.12,
-        shadowOffset: { height: 2, width: 0 },
-        shadowRadius: 2
-      }}
+      headerContainerStyle={[
+        {
+          shadowColor: color.neutral.n900,
+          shadowOpacity: 0.12,
+          shadowOffset: { height: 2, width: 0 },
+          shadowRadius: 2
+        },
+        headerContainerStyle
+      ]}
       renderHeader={renderHeader}
       headerHeight={headerHeight}
       minHeaderHeight={minHeaderHeight}

@@ -15,7 +15,7 @@ const messages = {
   apiLogo: 'Audius API Logo',
   header: 'It’s easy to build your own app on Audius',
   description1: 'The top 10 Audius API apps each month win.',
-  description2: 'See your app on the leaderboard? Email api@audius.co',
+  description2: 'See your app on the leaderboard? Email support@audius.co',
   btn: 'LEARN MORE ABOUT USING THE API'
 }
 

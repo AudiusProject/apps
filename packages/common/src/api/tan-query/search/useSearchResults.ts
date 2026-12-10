@@ -69,7 +69,6 @@ const getMinMaxFromBpm = (bpm?: string) => {
   const bpmMin = bpmParts[0] ? parseFloat(bpmParts[0]) : undefined
   const bpmMax = bpmParts[1] ? parseFloat(bpmParts[1]) : bpmMin
 
-  // Because we round the bpm display to the nearest whole number, we need to add a small buffer
   const bufferedBpmMin = bpmMin ? Math.round(bpmMin) - 0.5 : undefined
   const bufferedBpmMax = bpmMax ? Math.round(bpmMax) + 0.5 : undefined
 
@@ -79,15 +78,16 @@ const getMinMaxFromBpm = (bpm?: string) => {
 export const getSearchResultsQueryKey = <T extends SearchCategory>({
   query,
   category,
+  currentUserId,
   sortMethod,
   pageSize,
   ...filters
-}: Omit<SearchArgs & { category: T }, 'currentUserId'>) =>
+}: SearchArgs & { category: T; currentUserId: ID | null | undefined }) =>
   [
     QUERY_KEYS.search,
     category,
-    query,
-    { sortMethod, pageSize, ...filters }
+    query?.trim(),
+    { currentUserId, sortMethod, pageSize, ...filters }
   ] as unknown as QueryKey<
     InfiniteData<
       T extends 'tracks'
@@ -107,9 +107,15 @@ export const getSearchResultsQueryKey = <T extends SearchCategory>({
 
 export const SEARCH_PAGE_SIZE = 12
 
+const getNextOffsetUnlessEmpty = (
+  lastPage: unknown[],
+  pages: unknown[][],
+  pageSize: number
+) => (lastPage.length === 0 ? undefined : pages.length * pageSize)
+
 const useSearchQueryProps = <T>(
   {
-    query = '',
+    query: rawQuery = '',
     category,
     source = 'search results page',
     sortMethod,
@@ -120,9 +126,11 @@ const useSearchQueryProps = <T>(
   options?: QueryOptions
 ) => {
   const { data: currentUserId } = useCurrentUserId()
+  const query = rawQuery.trim()
   const queryKeyArgs = {
     query,
     category,
+    currentUserId,
     sortMethod,
     pageSize,
     ...filters
@@ -136,7 +144,6 @@ const useSearchQueryProps = <T>(
     queryFn: async ({
       pageParam
     }: {
-      // Typing as number here breaks mobile ts specifically for some reason
       pageParam: any
     }): Promise<{
       tracks: UserTrackMetadata[]
@@ -203,21 +210,20 @@ const useSearchQueryProps = <T>(
           }),
           // @ts-ignore search type is conditional on category, too verbose to inline
           (queryData: InfiniteData<T[]>): InfiniteData<T[]> => {
-            const prevPages = (queryData?.pages as T[][]) ?? []
+            const pages = [...((queryData?.pages as T[][]) ?? [])]
             const currentIndex = Math.floor(pageParam / pageSize)
-            prevPages[currentIndex] = data
+            if (currentIndex > pages.length) return queryData
+            pages[currentIndex] = data
             return {
-              pages: prevPages as T[][],
-              pageParams: [pageParam]
+              pages,
+              pageParams: pages.map((_, i) => i * pageSize)
             }
           }
         )
       }
 
-      // We only prime other caches when loading data into the all category
       const shouldPrimeCache = category === 'all'
 
-      // Prime entity cache data & the individual search slice data
       if (tracks?.length) {
         primeTrackData({ tracks, queryClient })
         if (shouldPrimeCache) {
@@ -296,8 +302,6 @@ export const useSearchAllResults = (
       },
       pages
     ) => {
-      // With the ALL category we don't do any pagination.
-      // If we did we would never know when we're "out of pages" so just keep returning the next offset indefinitely
       return pages.length * pageSize
     },
     select: (data) => {
@@ -330,19 +334,19 @@ export const useSearchTrackResults = (
     options
   )
 
+  const { data: currentUserId } = useCurrentUserId()
   const queryKey = getSearchResultsQueryKey({
     ...searchArgs,
     category: 'tracks',
+    currentUserId,
     pageSize
   })
 
   const query = useInfiniteQuery({
     ...queryProps,
     queryKey,
-    getNextPageParam: (lastPage: LineupData[], allPages) => {
-      if (lastPage.length < pageSize) return undefined
-      return allPages.length * pageSize
-    },
+    getNextPageParam: (lastPage: LineupData[], pages) =>
+      getNextOffsetUnlessEmpty(lastPage, pages, pageSize),
     queryFn: async ({ pageParam }) => {
       const data = await queryProps.queryFn({ pageParam })
       return data.tracks.map((t) => ({
@@ -392,10 +396,8 @@ export const useSearchUserResults = (
 
   const queryData = useInfiniteQuery({
     ...queryProps,
-    getNextPageParam: (lastPage: UserMetadata[], pages) => {
-      const noMorePages = lastPage.length < pageSize
-      return noMorePages ? undefined : pages.length * pageSize
-    },
+    getNextPageParam: (lastPage: UserMetadata[], pages) =>
+      getNextOffsetUnlessEmpty(lastPage, pages, pageSize),
     queryFn: async ({ pageParam }) => {
       const data = await queryProps.queryFn({ pageParam })
       return data.users
@@ -425,10 +427,8 @@ export const useSearchAlbumResults = (
 
   const queryData = useInfiniteQuery({
     ...queryProps,
-    getNextPageParam: (lastPage: UserCollectionMetadata[], pages) => {
-      const noMorePages = lastPage.length < pageSize
-      return noMorePages ? undefined : pages.length * pageSize
-    },
+    getNextPageParam: (lastPage: UserCollectionMetadata[], pages) =>
+      getNextOffsetUnlessEmpty(lastPage, pages, pageSize),
     queryFn: async ({ pageParam }) => {
       const data = await queryProps.queryFn({ pageParam })
       return data.albums
@@ -458,10 +458,8 @@ export const useSearchPlaylistResults = (
 
   const queryData = useInfiniteQuery({
     ...queryProps,
-    getNextPageParam: (lastPage: UserCollectionMetadata[], pages) => {
-      const noMorePages = lastPage.length < pageSize
-      return noMorePages ? undefined : pages.length * pageSize
-    },
+    getNextPageParam: (lastPage: UserCollectionMetadata[], pages) =>
+      getNextOffsetUnlessEmpty(lastPage, pages, pageSize),
     queryFn: async ({ pageParam }) => {
       const data = await queryProps.queryFn({ pageParam })
       return data.playlists

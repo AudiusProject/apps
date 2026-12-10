@@ -44,6 +44,8 @@ jest.mock('../components/layout', () => {
   return {
     Page: ({ children }: { children: React.ReactNode }) =>
       React.createElement(View, null, children),
+    GlassCard: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(View, null, children),
     Heading: ({
       heading,
       description
@@ -123,8 +125,10 @@ describe('AccountLoadingScreen', () => {
     render(<AccountLoadingScreen />)
 
     expect(mockDispatch).toHaveBeenCalledWith(mockFinishSignUpAction)
-    expect(mockNavigate).toHaveBeenCalledWith('HomeStack', {
-      screen: 'Trending'
-    })
+    expect(mockNavigate).toHaveBeenCalledWith(
+      'HomeStack',
+      { screen: 'Trending' },
+      { pop: true }
+    )
   })
 })

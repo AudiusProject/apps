@@ -2,7 +2,7 @@ import {
   createPasswordPageMessages,
   type CompletionChecklistType
 } from '@audius/common/messages'
-import { passwordSchema } from '@audius/common/schemas'
+import { newPasswordSchema, passwordSchema } from '@audius/common/schemas'
 import { useField } from 'formik'
 import { useAsync } from 'react-use'
 
@@ -20,16 +20,24 @@ const checklist: ChecklistItem[] = [
   { type: 'notCommon', path: 'password' }
 ]
 
-export const PasswordCompletionChecklist = () => {
+type PasswordCompletionChecklistProps = {
+  hasConfirmField?: boolean
+}
+
+export const PasswordCompletionChecklist = ({
+  hasConfirmField = true
+}: PasswordCompletionChecklistProps) => {
   const [{ value: password }, passwordMeta] = useField('password')
   const [{ value: confirmPassword }, confirmMeta] = useField('confirmPassword')
+  const visibleChecklist = hasConfirmField
+    ? checklist
+    : checklist.filter((check) => check.type !== 'matches')
 
   const { value: issues } = useAsync(async () => {
     try {
-      const result = await passwordSchema.safeParseAsync({
-        password,
-        confirmPassword
-      })
+      const result = hasConfirmField
+        ? await passwordSchema.safeParseAsync({ password, confirmPassword })
+        : await newPasswordSchema.safeParseAsync({ password })
       if (result.success) {
         return null
       }
@@ -39,11 +47,11 @@ export const PasswordCompletionChecklist = () => {
     } catch (e) {
       return null
     }
-  }, [password, confirmPassword])
+  }, [password, confirmPassword, hasConfirmField])
 
   return (
     <Flex gap='s' direction='column'>
-      {checklist.map((check) => {
+      {visibleChecklist.map((check) => {
         const { type, path } = check
         const error = issues?.includes(type)
         const isTouched =

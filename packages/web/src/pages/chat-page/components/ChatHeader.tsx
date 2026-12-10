@@ -24,6 +24,7 @@ import { useModalState } from 'common/hooks/useModalState'
 import { Frosted } from 'components/frosted/Frosted'
 
 import { ChatBlastHeader } from './ChatBlastHeader'
+import { GroupChatHeader } from './GroupChatHeader'
 import { InboxTabs } from './InboxTabs'
 import { UserChatHeader } from './UserChatHeader'
 
@@ -90,8 +91,6 @@ export const ChatHeader = forwardRef<HTMLDivElement, ChatHeaderProps>(
         : [])
     ]
 
-    // Title row (32px) + tabs row (32px) + padding/gap fill the 112px
-    // --chat-header-height exactly, so the list offsets are unchanged.
     const headerContent = (
       <Flex column p='l' gap='m' w='100%' css={{ minWidth: 0 }}>
         <Flex alignItems='center' gap='m' w='100%'>
@@ -149,6 +148,8 @@ export const ChatHeader = forwardRef<HTMLDivElement, ChatHeaderProps>(
               {chat ? (
                 isBlast ? (
                   <ChatBlastHeader chat={chat} />
+                ) : !chat.is_blast && chat.is_group ? (
+                  <GroupChatHeader chatId={chat.chat_id} />
                 ) : (
                   <UserChatHeader chatId={chat.chat_id} />
                 )

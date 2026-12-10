@@ -4,20 +4,32 @@ import { ID } from '~/models/Identifiers'
 
 import { type ChatCategoryKey, InboxTab } from './types'
 
-// `is_blast` is included so blast chats (which carry no category) satisfy the
-// structural check without a cast.
-type Categorizable = { category?: ChatCategory | null; is_blast?: boolean }
+type Categorizable = {
+  category?: ChatCategory | null
+  has_replied?: boolean
+  is_blast?: boolean
+}
 
-/** The unread-count bucket a chat belongs to. */
-export const getChatCategoryKey = (chat: Categorizable): ChatCategoryKey =>
-  chat.category ?? 'uncategorized'
+export const getChatCategoryKeys = (chat: Categorizable): ChatCategoryKey[] => {
+  if (chat.category) return [chat.category]
+  return chat.has_replied === false
+    ? ['uncategorized', 'uncategorized_unreplied']
+    : ['uncategorized']
+}
 
-/**
- * The inbox tab a chat is displayed under. Only chats explicitly marked
- * General leave the Priority tab; uncategorized chats stay in Priority.
- */
-export const getInboxTabForChat = (chat: Categorizable): InboxTab =>
-  chat.category === ChatCategory.GENERAL ? InboxTab.GENERAL : InboxTab.PRIORITY
+export const getInboxTabForChat = (chat: Categorizable): InboxTab => {
+  if (chat.category === ChatCategory.GENERAL) return InboxTab.GENERAL
+  if (chat.category === ChatCategory.PRIORITY) return InboxTab.PRIORITY
+  if (chat.is_blast) return InboxTab.PRIORITY
+  return chat.has_replied === false ? InboxTab.GENERAL : InboxTab.PRIORITY
+}
+
+export const getEffectiveChatCategory = (chat: Categorizable): ChatCategory =>
+  getInboxTabForChat(chat) === InboxTab.GENERAL
+    ? ChatCategory.GENERAL
+    : ChatCategory.PRIORITY
+
+export const MAX_GROUP_CHAT_MEMBERS = 10
 
 export const makeChatId = (userIds: ID[]) => {
   return userIds

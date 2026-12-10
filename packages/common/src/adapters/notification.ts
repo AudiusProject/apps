@@ -64,11 +64,6 @@ const toEntityType = (
   return Entity.Playlist
 }
 
-/**
- * Maps the SDK notifications type to the type that the UI expects,
- * decoding hashIds and in some cases extracting userId from the groupId
- * and other nuanced things on a per notification basis.
- */
 export const notificationFromSDK = (
   notification: SdkNotification
 ): Notification | undefined => {
@@ -212,7 +207,6 @@ export const notificationFromSDK = (
           const data = action.data
           if (instanceOfCreatePlaylistNotificationActionData(data)) {
             entityType = data.isAlbum ? Entity.Album : Entity.Playlist
-            // Future proofing for when playlistId is fixed to be a string
             return HashId.parse(
               Array.isArray(data.playlistId)
                 ? data.playlistId[0]!
@@ -224,14 +218,10 @@ export const notificationFromSDK = (
         })
         .flat()
         .filter(removeNullable)
-      // playlist owner ids are the specifier of the playlist create notif
       const userId =
         entityType === Entity.Track
-          ? // track create notifs store track owner id in the group id
-            parseInt(notification.groupId.split(':')[3])
-          : // album/playlist create notifications store album owner
-            // id as the specifier
-            HashId.parse(notification.actions[0].specifier)
+          ? parseInt(notification.groupId.split(':')[3])
+          : HashId.parse(notification.actions[0].specifier)
       return {
         type: NotificationType.UserSubscription,
         userId,
@@ -494,8 +484,7 @@ export const notificationFromSDK = (
               const data = action.data
               entityId = HashId.parse(data.entityId)
               commentId = OptionalHashId.parse(data.commentId)
-              // @ts-ignore
-              entityType = data.type
+              entityType = data.type as Entity
               return HashId.parse(data.commentUserId)
             })
             .filter(removeNullable)
@@ -523,8 +512,7 @@ export const notificationFromSDK = (
               entityId = HashId.parse(data.entityId)
               entityUserId = HashId.parse(data.entityUserId)
               commentId = OptionalHashId.parse(data.commentId)
-              // @ts-ignore
-              entityType = data.type
+              entityType = data.type as Entity
               return HashId.parse(data.commentUserId)
             })
             .filter(removeNullable)
@@ -551,8 +539,7 @@ export const notificationFromSDK = (
           entityId = HashId.parse(data.entityId)
           entityUserId = HashId.parse(data.entityUserId)
           commentId = OptionalHashId.parse(data.commentId)
-          // @ts-ignore
-          entityType = data.type
+          entityType = data.type as Entity
           return HashId.parse(data.commentUserId)
         })
         .filter(removeNullable)
@@ -577,8 +564,7 @@ export const notificationFromSDK = (
           entityId = HashId.parse(data.entityId)
           entityUserId = HashId.parse(data.entityUserId)
           commentId = OptionalHashId.parse(data.commentId)
-          // @ts-ignore
-          entityType = data.type
+          entityType = data.type as Entity
           return HashId.parse(data.reacterUserId)
         })
         .filter(removeNullable)
@@ -691,11 +677,68 @@ export const notificationFromSDK = (
       }
     }
     default:
-      // Types below may arrive before the SDK is regenerated
       {
         const n = notification as unknown as {
           type: string
           actions: typeof notification.actions
+        }
+        if (n.type === 'weekly_rotation_featured') {
+          const data = n.actions[0].data as unknown as Record<
+            string,
+            string | number
+          >
+          const entityId = HashId.parse(
+            (data.trackId ?? data.track_id) as string
+          )
+          if (!entityId) return undefined
+          return {
+            type: NotificationType.WeeklyRotationFeatured,
+            entityType: Entity.Track,
+            entityId,
+            trackCount: Number(data.trackCount ?? data.track_count),
+            rotationCount: Number(data.rotationCount ?? data.rotation_count),
+            year: Number(data.year),
+            week: Number(data.week),
+            ...formatBaseNotification(notification)
+          }
+        }
+        if (n.type === 'weekly_artist_recap') {
+          const data = n.actions[0].data as unknown as Record<
+            string,
+            string | number | undefined
+          >
+          const topCity = data.topCity ?? data.top_city
+          return {
+            type: NotificationType.WeeklyArtistRecap,
+            playCount: Number(data.playCount ?? data.play_count),
+            followerCount: Number(data.followerCount ?? data.follower_count),
+            saveCount: Number(data.saveCount ?? data.save_count),
+            rotationSaveCount: Number(
+              data.rotationSaveCount ?? data.rotation_save_count ?? 0
+            ),
+            topCity: topCity ? String(topCity) : undefined,
+            year: Number(data.year),
+            week: Number(data.week),
+            ...formatBaseNotification(notification)
+          }
+        }
+        if (n.type === 'trending_genre') {
+          const data = n.actions[0].data as unknown as Record<
+            string,
+            string | number
+          >
+          const entityId = OptionalHashId.parse(
+            (data.trackId ?? data.track_id) as string
+          )
+          if (!entityId || !data.genre) return undefined
+          return {
+            type: NotificationType.TrendingGenre,
+            rank: Number(data.rank),
+            genre: String(data.genre),
+            entityType: Entity.Track,
+            entityId,
+            ...formatBaseNotification(notification)
+          }
         }
         if (n.type === 'remix_contest_update') {
           const data = n.actions[0].data as unknown as Record<string, string>

@@ -51,7 +51,6 @@ type TierProps = {
   isCompact?: boolean
 }
 
-/** Shows info about a tier - badge, level, tier # */
 const Tier = ({ tier, isActive = false, isCompact = false }: TierProps) => {
   const badgeImage = audioTierMapSvg[tier]
 

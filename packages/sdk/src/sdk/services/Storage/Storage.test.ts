@@ -21,9 +21,6 @@ describe('generatePreview', () => {
     mockFetch.mockReset()
   })
 
-  // The user id names who the preview is attested to; the validator refuses
-  // users that do not claim the source cid. It travels as a query parameter —
-  // an assertion, not a credential.
   it('sends the asserted user id', async () => {
     mockFetch.mockResolvedValue(previewResponse('preview-cid'))
     const storage = new Storage({ storageNodeSelector })
@@ -137,7 +134,30 @@ describe('pollProcessingStatus', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1)
   })
 
-  // Image resizes have no '320' result to wait for; the gate is audio-only.
+  it('stops polling once the upload is aborted', async () => {
+    const ac = new AbortController()
+    mockFetch.mockImplementation(async () => {
+      ac.abort()
+      return statusResponse({ id: 'upload-1', status: 'busy' })
+    })
+
+    const storage = new Storage({ storageNodeSelector: nodeSelector })
+    const pollWithSignal = (
+      storage as unknown as {
+        pollProcessingStatus: (
+          id: string,
+          template: string,
+          total: number,
+          onProgress: undefined,
+          abortSignal: AbortSignal
+        ) => Promise<unknown>
+      }
+    ).pollProcessingStatus('upload-1', 'audio', 1, undefined, ac.signal)
+
+    await expect(pollWithSignal).rejects.toThrow('Upload aborted')
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  }, 20000)
+
   it('does not require a 320 result for image templates', async () => {
     mockFetch.mockResolvedValue(
       statusResponse({ id: 'upload-1', status: 'done', results: {} })

@@ -4,9 +4,7 @@ import {
   useCurrentAccountUser,
   useArtistCreatedFanClub
 } from '@audius/common/api'
-import { useFeatureFlag } from '@audius/common/hooks'
 import { walletMessages } from '@audius/common/messages'
-import { FeatureFlags } from '@audius/common/services'
 import { COINS_CREATE_PAGE, clubPage } from '@audius/common/src/utils/route'
 import {
   Box,
@@ -60,7 +58,6 @@ const messages = {
     'Explore Artist Fan Clubs on Audius. Support your favorite artists, unlock exclusive perks, and become part of their community.'
 }
 
-// Desktop version
 const DesktopFanClubsExplorePage = () => {
   const navigate = useNavigate()
   const { motion, spacing } = useTheme()
@@ -79,9 +76,6 @@ const DesktopFanClubsExplorePage = () => {
   const { data: createdCoin, isPending: isLoadingCreatedCoin } =
     useArtistCreatedFanClub(currentUser?.user_id)
 
-  const { isEnabled: isLaunchpadVerificationEnabled } = useFeatureFlag(
-    FeatureFlags.LAUNCHPAD_VERIFICATION
-  )
   const hasExistingFanClub = !!createdCoin
   const existingClubTicker = createdCoin?.ticker ?? null
   const canViewExistingClub =
@@ -115,9 +109,7 @@ const DesktopFanClubsExplorePage = () => {
     }
   }, [])
 
-  const shouldShowLaunchCta =
-    (!hasExistingFanClub && !isLoadingCreatedCoin) ||
-    !isLaunchpadVerificationEnabled
+  const shouldShowLaunchCta = !hasExistingFanClub && !isLoadingCreatedCoin
 
   const launchCtaReserveY =
     shouldShowLaunchCta && !isLaunchBannerDismissed
@@ -277,7 +269,6 @@ const DesktopFanClubsExplorePage = () => {
   )
 }
 
-// Main component that conditionally renders desktop or mobile version
 export const FanClubsExplorePage = () => {
   return isMobile() ? (
     <MobileFanClubsExplorePage />

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { FeedTab } from '@audius/common/models'
 
 import { Flex, SelectablePill } from '@audius/harmony-native'
@@ -12,12 +14,16 @@ const tabs: FeedTab[] = [FeedTab.FOR_YOU, FeedTab.LATEST]
 type FeedTabsProps = {
   currentTab: FeedTab
   onSelectTab: (tab: FeedTab) => void
+  children?: ReactNode
 }
 
-/** Rendered inside `FloatingSubHeader`'s glass pill bar, which owns the fill. */
-export const FeedTabs = ({ currentTab, onSelectTab }: FeedTabsProps) => {
+export const FeedTabs = ({
+  currentTab,
+  onSelectTab,
+  children
+}: FeedTabsProps) => {
   return (
-    <Flex direction='row' alignItems='center' gap='xs'>
+    <Flex direction='row' alignItems='center' gap='s'>
       {tabs.map((tab) => (
         <SelectablePill
           key={tab}
@@ -31,8 +37,10 @@ export const FeedTabs = ({ currentTab, onSelectTab }: FeedTabsProps) => {
             onSelectTab(value as FeedTab)
           }}
           disableUnselectAnimation
+          glass
         />
       ))}
+      {children}
     </Flex>
   )
 }

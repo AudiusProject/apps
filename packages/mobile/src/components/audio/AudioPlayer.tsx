@@ -59,6 +59,8 @@ import {
 
 import { useChromecast } from './GoogleCast'
 import { addTracksAroundCurrent } from './addTracksAroundCurrent'
+import { RESTART_THRESHOLD_SEC, SKIP_DURATION_SEC } from './constants'
+import { createSerialQueue } from './serialQueue'
 import { isStreamSignatureFresh } from './streamSignature'
 import { useSavePodcastProgress } from './useSavePodcastProgress'
 
@@ -75,12 +77,9 @@ const getArtworkTargetSize = (artwork?: Track['artwork']) =>
   TRACK_ARTWORK_PREFERRED_SIZES.find((size) => artwork?.[size]) ??
   SquareSizes.SIZE_1000_BY_1000
 
-// Checking a track's stream and artwork against their mirrors costs HEAD
-// requests, so a new queue only checks the tracks around the starting one.
-// The rest go in with their primary URLs; if one fails when it plays, the
-// PlaybackError handler re-resolves it against the mirrors.
 const RESOLVE_AHEAD = 2
 const RESOLVE_BEHIND = 1
+const NATIVE_PLAY_SYNC_DELAY_MS = 500
 
 const { getPlaying, getSeek, getCounter, getPlaybackRate, getTrackId } =
   playbackSelectors
@@ -98,9 +97,6 @@ const {
 const { getIsReachable } = reachabilitySelectors
 const { getNftAccessSignatureMap } = gatedContentSelectors
 
-// TODO: These constants are the same in now playing drawer. Move them to shared location
-const SKIP_DURATION_SEC = 15
-const RESTART_THRESHOLD_SEC = 3
 const RECORD_LISTEN_SECONDS = 1
 const TRACK_END_BUFFER = 2
 
@@ -145,10 +141,6 @@ type QueueableTrack = {
   track: Nullable<Track>
 } & Pick<PlaybackTrack, 'playerBehavior'>
 
-// ---------------------------------------------------------------------------
-// Hook: useAudioPlayerSetup
-// ---------------------------------------------------------------------------
-/** One-time TrackPlayer initialisation and teardown. */
 const useAudioPlayerSetup = () => {
   const [isAudioSetup, setIsAudioSetup] = useState(false)
   const dispatch = useDispatch()
@@ -173,10 +165,6 @@ const useAudioPlayerSetup = () => {
   return isAudioSetup
 }
 
-// ---------------------------------------------------------------------------
-// Hook: useQueueSync
-// ---------------------------------------------------------------------------
-/** Keeps RNTP's native queue in sync with the redux queue. */
 const useQueueSync = (isAudioSetup: boolean) => {
   const dispatch = useDispatch()
 
@@ -250,9 +238,7 @@ const useQueueSync = (isAudioSetup: boolean) => {
         resolveMirrors = true,
         isUpcoming = false
       }: {
-        /** Check the stream and artwork URLs against their mirrors */
         resolveMirrors?: boolean
-        /** Not the track about to play, so leave its retry count alone */
         isUpcoming?: boolean
       } = {}
     ) => {
@@ -338,22 +324,30 @@ const useQueueSync = (isAudioSetup: boolean) => {
     ]
   )
 
-  // Ref tracking which trackIds RNTP currently has loaded.
   const queueListRef = useRef<ID[]>([])
 
-  // --- resetQueue: full queue replacement (batch) ---
+  const runSerialRef = useRef(createSerialQueue())
+  const resetGenerationRef = useRef(0)
+  const latestQueueIdxRef = useRef<number>(queueIndex)
+  latestQueueIdxRef.current = queueIndex
+
   const resetQueue = useCallback(
-    async (tracks: QueueableTrack[], startIndex: number) => {
+    async (
+      tracks: QueueableTrack[],
+      startIndex: number,
+      generation: number
+    ) => {
+      const isSuperseded = () => generation !== resetGenerationRef.current
+      if (isSuperseded()) return
+
       await TrackPlayer.reset()
 
       const firstTrack = tracks[startIndex]
       if (!firstTrack) return
 
-      // Load and play the target track immediately
       await TrackPlayer.add(await makeTrackData(firstTrack))
       await TrackPlayer.play()
 
-      // Batch-resolve remaining tracks concurrently, then add in order
       if (tracks.length > 1) {
         const remaining = tracks
           .map((t, i) => ({ t, i }))
@@ -374,7 +368,8 @@ const useQueueSync = (isAudioSetup: boolean) => {
           })
         )
 
-        // Sort by original index so RNTP order matches redux order
+        if (isSuperseded()) return
+
         resolved.sort((a, b) => a.i - b.i)
 
         const before = resolved
@@ -390,7 +385,6 @@ const useQueueSync = (isAudioSetup: boolean) => {
     [makeTrackData]
   )
 
-  // --- appendToQueue: add new tracks to end ---
   const appendToQueue = useCallback(
     async (newTracks: QueueableTrack[]) => {
       const resolved = await Promise.all(
@@ -406,11 +400,9 @@ const useQueueSync = (isAudioSetup: boolean) => {
     [makeTrackData]
   )
 
-  // --- handleQueueChange: decides reset vs append ---
   const handleQueueChange = useCallback(async () => {
     const refTrackIds = queueListRef.current
 
-    // Wait for all track + owner data to be loaded before touching RNTP
     if (
       !queueTracks.every(
         ({ track }) =>
@@ -436,9 +428,15 @@ const useQueueSync = (isAudioSetup: boolean) => {
       !didPlayerBehaviorChange
 
     if (isQueueAppend) {
-      await appendToQueue(queueTracks.slice(refTrackIds.length))
+      const newTracks = queueTracks.slice(refTrackIds.length)
+      await runSerialRef.current(() => appendToQueue(newTracks))
     } else {
-      await resetQueue(queueTracks, queueIndex)
+      const generation = ++resetGenerationRef.current
+      const tracks = queueTracks
+      const startIndex = queueIndex
+      await runSerialRef.current(() =>
+        resetQueue(tracks, startIndex, generation)
+      )
     }
   }, [
     queueTracks,
@@ -451,43 +449,35 @@ const useQueueSync = (isAudioSetup: boolean) => {
     resetQueue
   ])
 
-  // --- handleQueueIdxChange: skip within a synced queue ---
-  const latestQueueIdxRef = useRef<number>(-1)
-
-  // Read by handleQueueIdxChange without re-running it on play/pause.
   const playingRef = useRef(playing)
   useEffect(() => {
     playingRef.current = playing
   }, [playing])
 
-  const handleQueueIdxChange = useCallback(async () => {
-    if (queueIndex === -1) return
+  const handleQueueIdxChange = useCallback(
+    () =>
+      runSerialRef.current(async () => {
+        const index = latestQueueIdxRef.current
+        if (index === -1) return
 
-    // If RNTP queue hasn't been rebuilt to match the current redux queue,
-    // bail out. handleQueueChange will load the correct track when it fires.
-    if (!isEqual(queueListRef.current, queueTrackIds)) return
+        if (!isEqual(queueListRef.current, queueTrackIds)) return
 
-    latestQueueIdxRef.current = queueIndex
-
-    const playerIdx = await TrackPlayer.getActiveTrackIndex()
-    if (queueIndex !== playerIdx) {
-      const queue = await TrackPlayer.getQueue()
-      if (queueIndex < queue.length) {
-        await TrackPlayer.skip(queueIndex)
-        // On iOS, skip keeps playing only if the player was in the playing
-        // state, so a skip while loading, buffering or paused at the end of
-        // the queue loads the track paused.
-        if (playingRef.current) {
-          await TrackPlayer.play()
+        const playerIdx = await TrackPlayer.getActiveTrackIndex()
+        if (index !== playerIdx) {
+          const queue = await TrackPlayer.getQueue()
+          if (index < queue.length) {
+            await TrackPlayer.skip(index)
+            if (playingRef.current) {
+              await TrackPlayer.play()
+            }
+          }
         }
-      }
-    }
-  }, [queueIndex, queueTrackIds])
+      }),
+    [queueTrackIds]
+  )
 
-  // Store the skip promise so handleTogglePlay can await it
   const queueIdxChangeJobRef = useRef<Promise<void> | undefined>(undefined)
 
-  // --- Effects ---
   useEffect(() => {
     if (isAudioSetup) {
       handleQueueChange()
@@ -497,7 +487,7 @@ const useQueueSync = (isAudioSetup: boolean) => {
   useAsync(async () => {
     if (isAudioSetup && didPlayerBehaviorChange) {
       const updatedTrack = await makeTrackData(queueTracks[queueIndex])
-      await TrackPlayer.load(updatedTrack)
+      await runSerialRef.current(() => TrackPlayer.load(updatedTrack))
       dispatch(
         playbackActions.set({
           previewing: calculatePlayerBehavior(
@@ -527,10 +517,6 @@ const useQueueSync = (isAudioSetup: boolean) => {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Hook: usePlaybackEvents
-// ---------------------------------------------------------------------------
-/** Handles all RNTP events: errors, remote controls, track changes. */
 const usePlaybackEvents = ({
   queueIndex,
   queueTracks,
@@ -553,10 +539,29 @@ const usePlaybackEvents = ({
     getUserTrackPositions(state, { userId: currentUserId })
   )
 
-  const { bufferingDuringPlay } = useIsPlaying()
+  const { playing: nativePlaying, bufferingDuringPlay } = useIsPlaying()
   const previousBufferingState = usePrevious(bufferingDuringPlay)
 
-  // Sync buffering state to redux
+  const reduxPlayingRef = useRef(playing)
+  useEffect(() => {
+    reduxPlayingRef.current = playing
+  }, [playing])
+
+  const lastNativePlayingRef = useRef(nativePlaying)
+  useEffect(() => {
+    const wasNativePlaying = lastNativePlayingRef.current
+    lastNativePlayingRef.current = nativePlaying
+    if (wasNativePlaying !== false || !nativePlaying) return
+    if (reduxPlayingRef.current) return
+    const timeout = setTimeout(async () => {
+      const playWhenReady = await TrackPlayer.getPlayWhenReady()
+      if (playWhenReady && !reduxPlayingRef.current) {
+        dispatch(playbackActions.setPlayingState({ playing: true }))
+      }
+    }, NATIVE_PLAY_SYNC_DELAY_MS)
+    return () => clearTimeout(timeout)
+  }, [nativePlaying, dispatch])
+
   useEffect(() => {
     if (
       bufferingDuringPlay !== undefined &&
@@ -587,7 +592,6 @@ const usePlaybackEvents = ({
     }
   }, [])
 
-  // Register PlaybackState listener once
   useEffect(() => {
     const subscription = TrackPlayer.addEventListener(
       Event.PlaybackState,
@@ -616,7 +620,6 @@ const usePlaybackEvents = ({
   useTrackPlayerEvents(playerEvents, async (event) => {
     const { duration, position } = await TrackPlayer.getProgress()
 
-    // --- Playback error: retry with fresh stream URL ---
     if (event.type === Event.PlaybackError) {
       console.error(`TrackPlayer Playback Error:`, event)
       const updatedTrack = await makeTrackData(
@@ -627,11 +630,20 @@ const usePlaybackEvents = ({
       return
     }
 
-    // --- Remote controls ---
-    if (event.type === Event.RemotePlay || event.type === Event.RemotePause) {
-      playing
-        ? dispatch(playbackActions.pause())
-        : dispatch(playbackActions.play())
+    if (event.type === Event.RemotePlay) {
+      if (playing) {
+        await TrackPlayer.play()
+      } else {
+        dispatch(playbackActions.play())
+      }
+      return
+    }
+    if (event.type === Event.RemotePause) {
+      if (playing) {
+        dispatch(playbackActions.pause())
+      } else {
+        await TrackPlayer.pause()
+      }
       return
     }
     if (event.type === Event.RemoteNext) {
@@ -659,21 +671,15 @@ const usePlaybackEvents = ({
       return
     }
 
-    // --- Queue ended: the native player has stopped, so mark redux paused.
-    // Otherwise `playing` stays true and the next play (restart, previous,
-    // tapping a track) never reaches TrackPlayer.play().
     if (event.type === Event.PlaybackQueueEnded) {
       dispatch(playbackActions.pause({ onlySetState: true }))
       return
     }
 
-    // --- Active track changed ---
     if (event.type === Event.PlaybackActiveTrackChanged) {
       const playerIndex = await TrackPlayer.getActiveTrackIndex()
       if (playerIndex === undefined) return
 
-      // RNTP auto-advanced to next track. The redux queue is always in
-      // playable order (shuffled or not), so RNTP and redux indices align.
       if (playerIndex > queueIndex) {
         const { track: nextTrack, playerBehavior: nextBehavior } =
           queueTracks[playerIndex] ?? {}
@@ -716,7 +722,6 @@ const usePlaybackEvents = ({
         }
       }
 
-      // Update playback rate & lock screen controls for long-form content
       const currentTrack = queueTracks[playerIndex]?.track
       const isLongForm = isLongFormContent(currentTrack)
       const newRate = isLongForm ? playbackRateValueMap[playbackRate] : 1.0
@@ -727,7 +732,6 @@ const usePlaybackEvents = ({
         await updatePlayerOptions(isLongForm)
       }
 
-      // Handle completed long-form track
       if (event?.lastPosition !== undefined && event?.index !== undefined) {
         const { track: endedTrack } = queueTracks[event.index] ?? {}
         if (
@@ -750,10 +754,6 @@ const usePlaybackEvents = ({
   return { setSeekPosition }
 }
 
-// ---------------------------------------------------------------------------
-// Hook: usePlaybackControls
-// ---------------------------------------------------------------------------
-/** Play/pause toggle, seek, repeat, rate, stop. */
 const usePlaybackControls = (
   isAudioSetup: boolean,
   queueIdxChangeJobRef: React.MutableRefObject<Promise<void> | undefined>,
@@ -768,7 +768,6 @@ const usePlaybackControls = (
   const previousPlayingTrackId = usePrevious(playingTrackId)
   const queueIndex = useSelector(getIndex)
 
-  // --- Toggle play/pause ---
   const handleTogglePlay = useCallback(async () => {
     if (playing) {
       await queueIdxChangeJobRef.current
@@ -778,7 +777,6 @@ const usePlaybackControls = (
     }
   }, [playing, queueIdxChangeJobRef])
 
-  // --- Repeat mode ---
   const handleRepeatModeChange = useCallback(async () => {
     if (repeatMode === RepeatMode.SINGLE) {
       await TrackPlayer.setRepeatMode(TrackPlayerRepeatMode.Track)
@@ -789,14 +787,12 @@ const usePlaybackControls = (
     }
   }, [repeatMode])
 
-  // --- Playback rate ---
   const isLongFormContentRef = useRef<boolean>(false)
   const handlePlaybackRateChange = useCallback(async () => {
     if (!isLongFormContentRef.current) return
     await TrackPlayer.setRate(playbackRateValueMap[playbackRate])
   }, [playbackRate])
 
-  // --- Seek handler ---
   useEffect(() => {
     if (seek !== null) {
       setSeekPosition(seek)
@@ -804,7 +800,6 @@ const usePlaybackControls = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seek])
 
-  // --- Counter/restart handler ---
   const counterRef = useRef<number | null>(null)
   const counterTrackIndex = useRef<number | null>(null)
 
@@ -816,7 +811,6 @@ const usePlaybackControls = (
     }
   }, [counter, queueIndex, setSeekPosition])
 
-  // --- Effects ---
   useEffect(() => {
     if (isAudioSetup) handleRepeatModeChange()
   }, [handleRepeatModeChange, repeatMode, isAudioSetup])
@@ -836,10 +830,6 @@ const usePlaybackControls = (
   }, [playing, playingTrackId, previousPlayingTrackId])
 }
 
-// ---------------------------------------------------------------------------
-// Hook: useRecordListen
-// ---------------------------------------------------------------------------
-/** Records a listen event after a short delay. */
 const useRecordListen = () => {
   const dispatch = useDispatch()
   const track = useCurrentTrack()
@@ -864,9 +854,6 @@ const useRecordListen = () => {
   }, [counter, dispatch, isReachable, track?.track_id])
 }
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
 export const AudioPlayer = () => {
   useChromecast()
 

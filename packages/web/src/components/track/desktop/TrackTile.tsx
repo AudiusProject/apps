@@ -1,4 +1,4 @@
-import { useCallback, useEffect, MouseEvent } from 'react'
+import { useCallback, useEffect, useState, MouseEvent } from 'react'
 
 import { useCurrentUserId, useTrack, useUser } from '@audius/common/api'
 import { useFeatureFlag, useGatedContentAccess } from '@audius/common/hooks'
@@ -42,6 +42,7 @@ import { DragDropKind } from 'store/dragndrop/slice'
 import { fullTrackPage } from 'utils/route'
 import { useIsDarkMode, useIsMatrix } from 'utils/theme/theme'
 
+import { FeedbackWantedTag } from '../FeedbackWantedTag'
 import { OwnerActionButtons } from '../OwnerActionButtons'
 import { TrackDogEar } from '../TrackDogEar'
 import { TrackTileStats } from '../TrackTileStats'
@@ -51,6 +52,10 @@ import { messages } from '../trackTileMessages'
 import { TrackTileSize } from '../types'
 
 import styles from './TrackTile.module.css'
+import {
+  TrackTileCommentComposer,
+  TrackTileCommentPrompt
+} from './TrackTileCommentComposer'
 import { TrackTileDuration } from './TrackTileDuration'
 import { TrackTileWaveform } from './TrackTileWaveform'
 
@@ -66,7 +71,6 @@ const {
 
 const WAVEFORM_ARTWORK_SIZE = 176
 
-// Props from ConnectedTrackTile
 export type TrackTileProps = {
   id: ID
   index: number
@@ -145,7 +149,8 @@ export const TrackTile = ({
     has_current_user_reposted: isReposted,
     has_current_user_saved: isFavorited,
     duration,
-    comment_count: commentCount
+    comment_count: commentCount,
+    comments_disabled: commentsDisabled
   } = trackWithFallback
 
   const isArtistPick = partialUser?.artist_pick_track_id === trackId
@@ -162,7 +167,14 @@ export const TrackTile = ({
     size === TrackTileSize.LARGE &&
     !loading &&
     duration > 0
-  // With the waveform the right column is ~176px tall; the artwork matches it.
+  const canComment =
+    showWaveform && isActive && hasStreamAccess && !commentsDisabled
+  const [isComposerOpen, setIsComposerOpen] = useState(false)
+  const openComposer = useCallback(() => setIsComposerOpen(true), [])
+  const closeComposer = useCallback(() => setIsComposerOpen(false), [])
+  useEffect(() => {
+    if (!isActive) setIsComposerOpen(false)
+  }, [isActive])
   const artworkSize = showWaveform
     ? WAVEFORM_ARTWORK_SIZE
     : size === TrackTileSize.LARGE
@@ -340,7 +352,6 @@ export const TrackTile = ({
         disableActions && { opacity: 0.5, pointerEvents: 'none' },
         {
           cursor: canClickTile ? 'pointer' : 'default',
-          // The waveform tile is taller; its height comes from the content.
           height: showWaveform
             ? undefined
             : size === TrackTileSize.LARGE
@@ -458,6 +469,7 @@ export const TrackTile = ({
                       {messages.artistPick}
                     </IconText>
                   ) : null}
+                  {!isLoading ? <FeedbackWantedTag trackId={trackId} /> : null}
                   <TrackTileDuration trackId={trackId} isLoading={isLoading} />
                 </Flex>
               </Flex>
@@ -476,11 +488,27 @@ export const TrackTile = ({
               onPlay={onTogglePlay}
             />
           ) : null}
+          {canComment && isComposerOpen ? (
+            <TrackTileCommentComposer
+              trackId={trackId}
+              isPlaying={isTrackPlaying}
+              onClose={closeComposer}
+            />
+          ) : null}
           <TrackTileStats
             trackId={trackId}
             size={size}
             isLoading={isLoading}
             noShimmer={noShimmer}
+            commentMetric={
+              canComment && !isComposerOpen ? (
+                <TrackTileCommentPrompt
+                  commentCount={commentCount}
+                  isPlaying={isTrackPlaying}
+                  onOpen={openComposer}
+                />
+              ) : undefined
+            }
           />
         </Flex>
         {isOwner ? (

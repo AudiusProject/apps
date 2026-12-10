@@ -40,6 +40,9 @@ import { FanRemixContestStartedNotification } from './Notifications/FanRemixCont
 import { FanRemixContestSubmissionNotification } from './Notifications/FanRemixContestSubmissionNotification'
 import { FanRemixContestWinnersSelectedNotification } from './Notifications/FanRemixContestWinnersSelectedNotification'
 import { RemixContestUpdateNotification } from './Notifications/RemixContestUpdateNotification'
+import { TrendingGenreNotification } from './Notifications/TrendingGenreNotification'
+import { WeeklyArtistRecapNotification } from './Notifications/WeeklyArtistRecapNotification'
+import { WeeklyRotationFeaturedNotification } from './Notifications/WeeklyRotationFeaturedNotification'
 import { WeeklyRotationNotification } from './Notifications/WeeklyRotationNotification'
 
 type NotificationListItemProps = {
@@ -111,6 +114,14 @@ export const NotificationListItem = (props: NotificationListItemProps) => {
         return <CommentReactionNotification notification={notification} />
       case NotificationType.WeeklyRotation:
         return <WeeklyRotationNotification notification={notification} />
+      case NotificationType.WeeklyRotationFeatured:
+        return (
+          <WeeklyRotationFeaturedNotification notification={notification} />
+        )
+      case NotificationType.WeeklyArtistRecap:
+        return <WeeklyArtistRecapNotification notification={notification} />
+      case NotificationType.TrendingGenre:
+        return <TrendingGenreNotification notification={notification} />
       case NotificationType.FanRemixContestEnded:
         return <FanRemixContestEndedNotification notification={notification} />
       case NotificationType.FanRemixContestEndingSoon:

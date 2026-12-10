@@ -16,6 +16,7 @@ import {
   Text,
   useTheme
 } from '@audius/harmony-native'
+import { useOpenSignOn } from 'app/hooks/useRequiresAccount'
 
 import { ComposerInput } from '../composer-input'
 import { ProfilePicture } from '../core'
@@ -102,6 +103,11 @@ export const CommentForm = (props: CommentFormProps) => {
   const { replyingToComment, editingComment } = replyingAndEditingState ?? {}
   const ref = useRef<RNTextInput>(null)
   const adjustedCursorPosition = useRef(false)
+  const isSignedOut = !currentUserId
+  const openSignOn = useOpenSignOn()
+  const handlePressIn: TextInputProps['onPressIn'] = isSignedOut
+    ? () => openSignOn()
+    : onPressIn
 
   const replyingToUserId = Number(replyingToComment?.userId)
   const { data: partialReplyingToUser } = useUser(replyingToUserId, {
@@ -122,13 +128,9 @@ export const CommentForm = (props: CommentFormProps) => {
   )
 
   const focusInput = useCallback(() => {
-    // setTimeout is required to focus the input on android
     setTimeout(() => ref.current?.focus())
   }, [ref])
 
-  /**
-   * Populate and focus input when replying to a comment
-   */
   useEffect(() => {
     if (replyingToComment && replyingToUserHandle && replyingToUserId) {
       setInitialMessage(replyInitialMessage(replyingToUserHandle))
@@ -142,9 +144,6 @@ export const CommentForm = (props: CommentFormProps) => {
     }
   }, [replyingToComment, replyingToUserHandle, replyingToUserId, focusInput])
 
-  /**
-   * Populate and focus input when editing a comment
-   */
   useEffect(() => {
     if (editingComment) {
       setInitialMessage(editingComment.message)
@@ -165,7 +164,6 @@ export const CommentForm = (props: CommentFormProps) => {
       ref.current &&
       !adjustedCursorPosition.current
     ) {
-      // Set the cursor position (required for android)
       const initialMessageLength = initialMessage?.length ?? 0
       ref.current.setSelection(initialMessageLength, initialMessageLength)
       adjustedCursorPosition.current = true
@@ -201,8 +199,8 @@ export const CommentForm = (props: CommentFormProps) => {
             placeholder={messages.addComment}
             onSubmit={handleSubmit}
             TextInputComponent={TextInputComponent}
-            onPressIn={onPressIn}
-            readOnly={readOnly}
+            onPressIn={handlePressIn}
+            readOnly={readOnly || isSignedOut}
             onLayout={handleLayout}
             maxLength={400}
             maxMentions={10}

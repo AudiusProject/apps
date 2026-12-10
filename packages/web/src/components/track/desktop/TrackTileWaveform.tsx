@@ -1,4 +1,11 @@
-import { MouseEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  MouseEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 
 import {
   useTimestampedComments,
@@ -32,15 +39,15 @@ const messages = {
   openComment: (name: string) => `Open comment by ${name}`
 }
 
-const HEIGHT = 56
+const DEFAULT_HEIGHT = 56
 const BAR_WIDTH = 2
 const BAR_GAP = 1
 const MIN_BAR_HEIGHT = 2
 const AVATAR_SIZE = 24
 const MAX_AVATARS = 24
 const POLL_MS = 250
-// Matches the comments context: play first, seek once the engine has loaded.
-const SEEK_AFTER_PLAY_MS = 100
+const PENDING_SEEK_TTL_MS = 15000
+const PENDING_SEEK_POLL_MS = 50
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value))
@@ -50,17 +57,16 @@ const fadeIn = keyframes`
   to { opacity: 1; }
 `
 
-const buildPath = (peaks: number[]) => {
+const buildPath = (peaks: number[], height: number) => {
   let d = ''
   for (let i = 0; i < peaks.length; i++) {
-    const h = Math.max(MIN_BAR_HEIGHT, Math.round(peaks[i] * HEIGHT))
+    const h = Math.max(MIN_BAR_HEIGHT, Math.round(peaks[i] * height))
     const x = i * (BAR_WIDTH + BAR_GAP)
-    d += `M${x} ${HEIGHT - h}h${BAR_WIDTH}v${h}h-${BAR_WIDTH}z`
+    d += `M${x} ${height - h}h${BAR_WIDTH}v${h}h-${BAR_WIDTH}z`
   }
   return d
 }
 
-/** Fraction of the track that has played, polled only while this tile is the active track. */
 const useTrackProgress = (
   isActive: boolean,
   isPlaying: boolean,
@@ -99,9 +105,15 @@ type CommentAvatarProps = {
   comment: TimestampedComment
   x: number
   permalink: string
+  onOpenComment?: (commentId: ID) => void
 }
 
-const CommentAvatar = ({ comment, x, permalink }: CommentAvatarProps) => {
+const CommentAvatar = ({
+  comment,
+  x,
+  permalink,
+  onOpenComment
+}: CommentAvatarProps) => {
   const dispatch = useDispatch()
   const { data: name } = useUser(comment.userId, {
     select: (user) => user.name
@@ -110,10 +122,13 @@ const CommentAvatar = ({ comment, x, permalink }: CommentAvatarProps) => {
   const handleClick = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation()
-      // The desktop track page highlights and scrolls to this comment.
+      if (onOpenComment) {
+        onOpenComment(comment.id)
+        return
+      }
       dispatch(push(`${permalink}?commentId=${Id.parse(comment.id)}`))
     },
-    [dispatch, permalink, comment.id]
+    [dispatch, permalink, comment.id, onOpenComment]
   )
 
   if (!name) return null
@@ -159,17 +174,12 @@ type TrackTileWaveformProps = {
   commentCount: number
   isActive: boolean
   isPlaying: boolean
-  /** Seeking is only meaningful on the full stream, not a gated preview. */
   canSeek: boolean
-  /** Start this tile playing; the tile owns gating and queue semantics. */
   onPlay: () => void
+  onOpenComment?: (commentId: ID) => void
+  height?: number
 }
 
-/**
- * Bar waveform for a desktop track tile. Click seeks (or starts the track at
- * that point), and comments with a track timestamp sit on the baseline as
- * avatars that open the comment on the track page.
- */
 export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
   const {
     trackId,
@@ -180,7 +190,9 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
     isActive,
     isPlaying,
     canSeek,
-    onPlay
+    onPlay,
+    onOpenComment,
+    height = DEFAULT_HEIGHT
   } = props
   const dispatch = useDispatch()
   const { color } = useTheme()
@@ -188,25 +200,51 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
   const { ref: inViewRef, inView } = useDeferredElement()
   const progress = useTrackProgress(isActive, isPlaying, duration)
 
-  // One comments request per tile, and only for tiles that have comments and
-  // have scrolled near the viewport.
+  const isActiveRef = useRef(isActive)
+  isActiveRef.current = isActive
+  const pendingSeekRef = useRef<number | null>(null)
+  const clearPendingSeek = useCallback(() => {
+    if (pendingSeekRef.current !== null) {
+      window.clearInterval(pendingSeekRef.current)
+      pendingSeekRef.current = null
+    }
+  }, [])
+  useEffect(() => clearPendingSeek, [clearPendingSeek])
+
+  const seekAfterLoad = useCallback(
+    (seconds: number) => {
+      clearPendingSeek()
+      const staleAudio = audioPlayer?.audio
+      const startedAt = Date.now()
+      pendingSeekRef.current = window.setInterval(() => {
+        if (Date.now() - startedAt > PENDING_SEEK_TTL_MS) {
+          clearPendingSeek()
+          return
+        }
+        if (!isActiveRef.current || audioPlayer?.audio === staleAudio) return
+        clearPendingSeek()
+        dispatch(seekTo({ seconds }))
+      }, PENDING_SEEK_POLL_MS)
+    },
+    [clearPendingSeek, dispatch]
+  )
+
   const comments = useTimestampedComments(trackId, inView && commentCount > 0)
-  // Settles to null on a miss or error; either way the fallback shape draws.
   const { data: realPeaks, isFetched: isPeaksSettled } = useTrackWaveformPeaks(
     trackId,
     inView
   )
 
   const barCount = Math.max(0, Math.floor(width / (BAR_WIDTH + BAR_GAP)))
-  // Wait for the lookup so a real shape never replaces a fake one on screen.
   const path = useMemo(() => {
     if (!barCount || !isPeaksSettled) return ''
     return buildPath(
       realPeaks
         ? resampleWaveformPeaks(realPeaks, barCount)
-        : makeWaveformPeaks(trackId, barCount)
+        : makeWaveformPeaks(trackId, barCount),
+      height
     )
-  }, [trackId, barCount, realPeaks, isPeaksSettled])
+  }, [trackId, barCount, realPeaks, isPeaksSettled, height])
 
   const avatars = useMemo(() => {
     if (!width || !duration) return []
@@ -218,7 +256,6 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
         AVATAR_SIZE / 2,
         width - AVATAR_SIZE / 2
       )
-      // Keep neighbours from stacking; the first comment at a spot wins.
       if (x - lastX < AVATAR_SIZE + 2) continue
       placed.push({ comment, x })
       lastX = x
@@ -248,14 +285,11 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
       if (isActive) {
         dispatch(seekTo({ seconds }))
       } else {
+        seekAfterLoad(seconds)
         onPlay()
-        window.setTimeout(
-          () => dispatch(seekTo({ seconds })),
-          SEEK_AFTER_PLAY_MS
-        )
       }
     },
-    [canSeek, duration, isActive, onPlay, dispatch]
+    [canSeek, duration, isActive, onPlay, dispatch, seekAfterLoad]
   )
 
   return (
@@ -270,7 +304,7 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
       css={{
         position: 'relative',
         width: '100%',
-        height: HEIGHT,
+        height,
         cursor: 'pointer',
         userSelect: 'none'
       }}
@@ -279,7 +313,7 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
         <>
           <svg
             width={width}
-            height={HEIGHT}
+            height={height}
             css={{
               position: 'absolute',
               inset: 0,
@@ -302,7 +336,7 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
             }}
             aria-hidden
           >
-            <svg width={width} height={HEIGHT} css={{ display: 'block' }}>
+            <svg width={width} height={height} css={{ display: 'block' }}>
               <path d={path} fill={color.primary.p300} />
             </svg>
           </Box>
@@ -314,6 +348,7 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
           comment={comment}
           x={x}
           permalink={permalink}
+          onOpenComment={onOpenComment}
         />
       ))}
     </Box>

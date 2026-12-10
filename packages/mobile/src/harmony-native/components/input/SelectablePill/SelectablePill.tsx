@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react'
 
 import { useControlled } from '@audius/harmony/src/hooks/useControlled'
 import { css } from '@emotion/native'
-import { Pressable } from 'react-native'
+import { BlurView } from '@react-native-community/blur'
+import Color from 'color'
+import { Platform, Pressable, StyleSheet } from 'react-native'
 import type { GestureResponderEvent } from 'react-native'
 import Animated, {
   interpolate,
@@ -12,7 +14,8 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 
-import { DEFAULT_HIT_SLOP } from '@audius/harmony-native'
+import { DEFAULT_HIT_SLOP, IconCheck } from '@audius/harmony-native'
+import { isLiquidGlassAvailable } from 'app/components/core/Screen/LiquidGlass'
 
 import { useTheme } from '../../../foundations/theme'
 import { Text } from '../../Text/Text'
@@ -23,10 +26,13 @@ import type { SelectablePillProps } from './types'
 const AnimatedFlex = Animated.createAnimatedComponent(Flex)
 const AnimatedText = Animated.createAnimatedComponent(Text)
 
+const PILL_HEIGHT = { small: 32, large: 40 }
+
 export const SelectablePill = (props: SelectablePillProps) => {
   const {
     type,
     icon: Icon,
+    endAdornment,
     size = 'small',
     isSelected: isSelectedProp,
     isControlled,
@@ -37,6 +43,7 @@ export const SelectablePill = (props: SelectablePillProps) => {
     style: styleProp,
     fullWidth,
     disableUnselectAnimation,
+    glass = false,
     'aria-label': ariaLabel,
     accessibilityLabel: accessibilityLabelProp,
     ...other
@@ -46,7 +53,36 @@ export const SelectablePill = (props: SelectablePillProps) => {
   const isIconOnly = !('label' in props) && !!Icon
   const displayLabel = label
   const a11yLabel = ariaLabel ?? accessibilityLabelProp
-  const { color, motion, cornerRadius, typography } = useTheme()
+  const {
+    color,
+    motion,
+    cornerRadius,
+    typography,
+    type: themeType
+  } = useTheme()
+  const isDarkTheme =
+    themeType !== 'default-light' && themeType !== 'classic-light'
+  const isIos = Platform.OS === 'ios'
+  const hasBlur = glass && isIos && !isLiquidGlassAvailable
+  const restFillAlpha = !isIos ? 0.6 : hasBlur ? 0.18 : 0.1
+  const restFill = glass
+    ? isDarkTheme
+      ? `rgba(255,255,255,${isIos ? 0.06 : 0.12})`
+      : `rgba(255,255,255,${restFillAlpha})`
+    : isDarkTheme
+      ? 'rgba(255,255,255,0.06)'
+      : 'rgba(255,255,255,0.72)'
+  const restEdge = glass
+    ? isDarkTheme
+      ? 'rgba(255,255,255,0.22)'
+      : 'rgba(127,106,214,0.32)'
+    : isDarkTheme
+      ? 'rgba(255,255,255,0.14)'
+      : 'rgba(127,106,214,0.22)'
+  const selectedFill = glass
+    ? new Color(color.primary.primary).alpha(0.9).rgb().string()
+    : color.primary.primary
+  const pillRadius = PILL_HEIGHT[size] / 2
   const [isPressing, setIsPressing] = useState(false)
   const [isSelected, setIsSelected] = useControlled({
     controlledProp: isSelectedProp,
@@ -54,13 +90,10 @@ export const SelectablePill = (props: SelectablePillProps) => {
     componentName: 'SelectablePill'
   })
 
+  const showCheck = type === 'checkbox' && isSelected && !Icon
+
   const pressed = useSharedValue(0)
   const selected = useSharedValue(isSelected ? 1 : 0)
-  // Bumped whenever the theme palette changes so the animated style
-  // worklets below re-execute on the UI thread and pick up the new
-  // color values. Reanimated only re-runs a worklet when a shared
-  // value it reads changes; updating useAnimatedStyle's dependency
-  // array alone is not enough to force a repaint.
   const themeNudge = useSharedValue(0)
 
   const handlePressIn = useCallback(() => {
@@ -127,16 +160,14 @@ export const SelectablePill = (props: SelectablePillProps) => {
     themeNudge.value = themeNudge.value + 1
   }, [
     themeNudge,
-    color.background.white,
-    color.secondary.s400,
-    color.border.strong,
+    restFill,
+    restEdge,
+    selectedFill,
     color.text.default,
-    color.static.white
+    color.text.staticWhite
   ])
 
   const animatedRootStyles = useAnimatedStyle(() => {
-    // Subscribe to themeNudge so this worklet re-runs whenever the
-    // theme palette changes and picks up the latest closure colors.
     // eslint-disable-next-line no-unused-expressions
     themeNudge.value
     return {
@@ -144,21 +175,20 @@ export const SelectablePill = (props: SelectablePillProps) => {
       backgroundColor: interpolateColor(
         selected.value,
         [0, 1],
-        [color.background.white, color.secondary.s400]
+        [restFill, selectedFill]
       ),
       borderColor: interpolateColor(
         selected.value,
         [0, 1],
-        [color.border.strong, color.secondary.s400]
+        [restEdge, selectedFill]
       ),
       transform: [{ scale: interpolate(pressed.value, [0, 1], [1, 0.95]) }]
     }
-  }, [
-    disabled,
-    color.background.white,
-    color.secondary.s400,
-    color.border.strong
-  ])
+  }, [disabled, restFill, restEdge, selectedFill])
+
+  const animatedBlurStyles = useAnimatedStyle(() => ({
+    opacity: 1 - selected.value
+  }))
 
   const animatedTextStyles = useAnimatedStyle(() => {
     // eslint-disable-next-line no-unused-expressions
@@ -167,10 +197,10 @@ export const SelectablePill = (props: SelectablePillProps) => {
       color: interpolateColor(
         selected.value,
         [0, 1],
-        [color.text.default, color.static.white]
+        [color.text.default, color.text.staticWhite]
       )
     }
-  }, [color.text.default, color.static.white])
+  }, [color.text.default, color.text.staticWhite])
 
   return (
     <Pressable
@@ -193,22 +223,41 @@ export const SelectablePill = (props: SelectablePillProps) => {
           disabled: !!disabled
         }}
         direction='row'
-        gap='s'
         alignItems='center'
         justifyContent='center'
         alignSelf='flex-start'
-        border='strong'
-        borderRadius='2xl'
-        h={size === 'small' ? 'xl' : '2xl'}
-        ph={size === 'small' ? 'm' : 'l'}
-        shadow={size === 'large' ? (isSelected ? 'flat' : 'near') : undefined}
-        style={[animatedRootStyles, fullWidth ? { width: '100%' } : undefined]}
+        h={PILL_HEIGHT[size]}
+        ph={size === 'small' ? 'l' : 'xl'}
+        gap='xs'
+        style={[
+          styles.root,
+          { borderRadius: pillRadius },
+          hasBlur ? styles.clip : undefined,
+          animatedRootStyles,
+          fullWidth ? { width: '100%' } : undefined
+        ]}
         {...other}
       >
+        {hasBlur ? (
+          <Animated.View
+            pointerEvents='none'
+            style={[StyleSheet.absoluteFill, animatedBlurStyles]}
+          >
+            <BlurView
+              blurType={
+                isDarkTheme ? 'ultraThinMaterialDark' : 'ultraThinMaterialLight'
+              }
+              blurAmount={8}
+              reducedTransparencyFallbackColor={color.background.surface2}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+        ) : null}
+        {showCheck ? <IconCheck size='xs' color='staticWhite' /> : null}
         {(isIconOnly || (size !== 'small' && Icon)) && Icon ? (
           <Icon
             size='s'
-            color={isSelected || isPressing ? 'white' : 'default'}
+            color={isSelected || isPressing ? 'staticWhite' : 'default'}
           />
         ) : null}
         {displayLabel != null ? (
@@ -223,7 +272,17 @@ export const SelectablePill = (props: SelectablePillProps) => {
             {displayLabel}
           </AnimatedText>
         ) : null}
+        {endAdornment}
       </AnimatedFlex>
     </Pressable>
   )
 }
+
+const styles = StyleSheet.create({
+  root: {
+    borderWidth: StyleSheet.hairlineWidth * 2
+  },
+  clip: {
+    overflow: 'hidden'
+  }
+})

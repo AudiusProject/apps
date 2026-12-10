@@ -5,6 +5,7 @@ import { chatActions } from '@audius/common/store'
 import { useDispatch } from 'react-redux'
 
 import { IconMessage, Button } from '@audius/harmony-native'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 
 const { createChat } = chatActions
 
@@ -20,9 +21,11 @@ export const MessageButton = (props: MessageButtonProps) => {
   const { userId } = props
   const dispatch = useDispatch()
 
-  const handlePress = useCallback(() => {
-    dispatch(createChat({ userIds: [userId] }))
-  }, [dispatch, userId])
+  const handlePress = useRequiresAccountHandler(
+    useCallback(() => {
+      dispatch(createChat({ userIds: [userId] }))
+    }, [dispatch, userId])
+  )
 
   return (
     <Button

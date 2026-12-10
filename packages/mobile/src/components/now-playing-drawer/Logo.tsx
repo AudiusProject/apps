@@ -1,34 +1,32 @@
 import { StyleSheet, Animated } from 'react-native'
 
-import AudiusLogoHorizontal from 'app/assets/images/audiusLogoHorizontalDeprecated.svg'
-import { useThemeColors } from 'app/utils/theme'
+import { IconAudiusLogoHorizontal } from '@audius/harmony-native'
 
-import { NOW_PLAYING_HEIGHT } from './constants'
+import { useNowPlayingHeight } from './constants'
+
+const LOGO_HEIGHT = 24
+const LOGO_WIDTH = 100
 
 const styles = StyleSheet.create({
   root: {
-    height: 24,
-    marginVertical: 8
+    height: LOGO_HEIGHT,
+    marginVertical: 8,
+    alignItems: 'center'
   }
 })
 
 type LogoProps = {
-  /**
-   * Animation that signals how "open" the now playing drawer is.
-   */
   translationAnim: Animated.Value
 }
 
 export const Logo = ({ translationAnim }: LogoProps) => {
-  const { neutralLight4 } = useThemeColors()
+  const NOW_PLAYING_HEIGHT = useNowPlayingHeight()
   return (
     <Animated.View
       style={[
         styles.root,
         {
           opacity: translationAnim.interpolate({
-            // Interpolate the animation such that the logo fades in
-            // at 25% up the screen.
             inputRange: [0, 0.75 * NOW_PLAYING_HEIGHT, NOW_PLAYING_HEIGHT],
             outputRange: [1, 0, 0],
             extrapolate: 'extend'
@@ -36,7 +34,11 @@ export const Logo = ({ translationAnim }: LogoProps) => {
         }
       ]}
     >
-      <AudiusLogoHorizontal fill={neutralLight4} height='100%' width='100%' />
+      <IconAudiusLogoHorizontal
+        height={LOGO_HEIGHT}
+        width={LOGO_WIDTH}
+        color='subdued'
+      />
     </Animated.View>
   )
 }

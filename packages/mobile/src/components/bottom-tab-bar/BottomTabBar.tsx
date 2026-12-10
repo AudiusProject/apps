@@ -1,17 +1,13 @@
 import type { ReactNode } from 'react'
 import { useCallback, useEffect } from 'react'
 
+import { useHasAccount } from '@audius/common/api'
 import type {
   BottomTabNavigationEventMap,
   BottomTabBarProps as RNBottomTabBarProps
 } from '@react-navigation/bottom-tabs'
 import type { NavigationHelpers, ParamListBase } from '@react-navigation/native'
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions
-} from 'react-native'
+import { Animated, Pressable, StyleSheet } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import Reanimated, {
   interpolate,
@@ -24,8 +20,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Flex, IconSearch } from '@audius/harmony-native'
 import { GlassSurface } from 'app/components/core/Screen/GlassSurface'
 import { LiquidGlassView } from 'app/components/core/Screen/LiquidGlass'
-import { FULL_DRAWER_HEIGHT } from 'app/components/drawer'
+import { useFullDrawerHeight } from 'app/components/drawer'
 import { PLAY_BAR_HEIGHT } from 'app/components/now-playing-drawer'
+import { useContentWidth } from 'app/hooks/useContentWidth'
+import { useOpenSignOn } from 'app/hooks/useRequiresAccount'
 import {
   useIsTabBarCollapsed,
   useTabBarHiddenProgress
@@ -51,6 +49,8 @@ const messages = {
   search: 'Search'
 }
 
+const TABS_NEEDING_ACCOUNT = ['feed', 'library', 'notifications']
+
 export const bottomTabBarButtons = {
   feed: FeedButton,
   trending: TrendingButton,
@@ -61,18 +61,16 @@ export const bottomTabBarButtons = {
 
 const interpolatePostion = (
   translationAnim: Animated.Value,
-  bottomInset: number
+  bottomInset: number,
+  fullDrawerHeight: number
 ) => ({
   transform: [
     {
       translateY: translationAnim.interpolate({
         inputRange: [
           0,
-          FULL_DRAWER_HEIGHT -
-            bottomInset -
-            BOTTOM_BAR_HEIGHT -
-            PLAY_BAR_HEIGHT,
-          FULL_DRAWER_HEIGHT
+          fullDrawerHeight - bottomInset - BOTTOM_BAR_HEIGHT - PLAY_BAR_HEIGHT,
+          fullDrawerHeight
         ],
         outputRange: [bottomInset + BOTTOM_BAR_HEIGHT, 0, 0]
       })
@@ -81,10 +79,6 @@ const interpolatePostion = (
 })
 
 export type BottomTabBarProps = Pick<RNBottomTabBarProps, 'state'> & {
-  /**
-   * Translation animation to move the bottom bar as drawers
-   * are opened behind it
-   */
   translationAnim: Animated.Value
 
   navigation: NavigationHelpers<
@@ -101,17 +95,24 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
   const { translationAnim, navigation, state } = props
   const { routes, index: activeIndex } = state
   const insets = useSafeAreaInsets()
+  const fullDrawerHeight = useFullDrawerHeight()
   const floating = useFloatingTabBar()
+  const hasAccount = useHasAccount()
+  const openSignOn = useOpenSignOn('restricted page')
 
   const handlePress = useCallback(
     (isFocused: boolean, routeName: string, routeKey: string) => {
+      if (!hasAccount && TABS_NEEDING_ACCOUNT.includes(routeName)) {
+        openSignOn()
+        return
+      }
+
       const event = navigation.emit({
         type: 'tabPress',
         target: routeKey,
         canPreventDefault: true
       })
 
-      // Native navigation
       if (!isFocused && !event.defaultPrevented) {
         navigation.navigate(routeName)
       } else if (isFocused) {
@@ -120,7 +121,7 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
         })
       }
     },
-    [navigation]
+    [navigation, hasAccount, openSignOn]
   )
 
   const handlePressSearch = useCallback(() => {
@@ -158,7 +159,7 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
         style={[
           styles.floatingRoot,
           { height: BOTTOM_BAR_HEIGHT + insets.bottom },
-          interpolatePostion(translationAnim, insets.bottom)
+          interpolatePostion(translationAnim, insets.bottom, fullDrawerHeight)
         ]}
       >
         <FloatingPill
@@ -177,7 +178,7 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
     <Animated.View
       style={[
         { zIndex: 4, elevation: 4 },
-        interpolatePostion(translationAnim, insets.bottom)
+        interpolatePostion(translationAnim, insets.bottom, fullDrawerHeight)
       ]}
     >
       {/*
@@ -208,20 +209,11 @@ type FloatingPillProps = {
   children: ReactNode[]
 }
 
-/**
- * iOS 26 style tab bar: a capsule of liquid glass floating over the content,
- * with a highlight that springs to the active tab.
- *
- * Scrolling down collapses it rather than hiding it: the capsule shrinks to a
- * circle holding the active tab, a search button appears on the right, and the
- * play bar drops in between them. Tapping the active tab scrolls back to the
- * top, which expands the bar again.
- */
 const FloatingPill = (props: FloatingPillProps) => {
   const { bottom, activeIndex, tabCount, onPressSearch, children } = props
   const isDarkMode = isDarkTheme(useThemeVariant())
   const colorScheme = isDarkMode ? 'dark' : 'light'
-  const { width: windowWidth } = useWindowDimensions()
+  const windowWidth = useContentWidth()
   const hidden = useTabBarHiddenProgress()
   const isCollapsed = useIsTabBarCollapsed()
   const index = useSharedValue(activeIndex)
@@ -246,7 +238,6 @@ const FloatingPill = (props: FloatingPillProps) => {
     )
   }))
 
-  // Slide the row so the active tab ends up centered in the collapsed circle.
   const rowStyle = useAnimatedStyle(() => {
     const activeCenter = (index.value + 0.5) * tabWidth
     const shrink = interpolate(
@@ -278,9 +269,6 @@ const FloatingPill = (props: FloatingPillProps) => {
     ]
   }))
 
-  // Grows from a point rather than fading in, since the system glass stops
-  // rendering under a parent that starts at zero opacity. Comes in with the
-  // play bar, once the capsule has pulled back.
   const searchStyle = useAnimatedStyle(() => ({
     transform: [
       {
@@ -363,7 +351,6 @@ type CollapsingTabProps = {
   children: ReactNode
 }
 
-/** Fades the inactive tabs out ahead of the capsule closing over them. */
 const CollapsingTab = (props: CollapsingTabProps) => {
   const { hidden, isActive, isCollapsed, children } = props
   const style = useAnimatedStyle(() => ({

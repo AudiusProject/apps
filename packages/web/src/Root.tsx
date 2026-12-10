@@ -1,4 +1,4 @@
-import '@audius/harmony/dist/harmony.css'
+import '@audius/harmony/dist/harmony-no-fonts.css'
 
 import { Suspense, useState, useEffect, lazy } from 'react'
 
@@ -45,7 +45,6 @@ const AppOrPublicSite = () => {
   )
 
   useEffect(() => {
-    // Listen to popstate events to update renderPublicSite
     const handlePopState = () => {
       setRenderPublicSite(isPublicSiteRoute(window.location.pathname))
     }

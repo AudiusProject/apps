@@ -20,9 +20,9 @@ import {
 const messages = {
   price: {
     tooLow: (minPrice: number) =>
-      `Price must be at least $${USDC(minPrice / 100).toLocaleString()}.`,
+      `Price must be at least ${USDC(minPrice / 100).toLocaleString()}.`,
     tooHigh: (maxPrice: number) =>
-      `Price must be less than $${USDC(maxPrice / 100).toLocaleString()}.`
+      `Price must be less than ${USDC(maxPrice / 100).toLocaleString()}.`
   },
   preview: {
     tooEarly: 'Preview must start during the track.',
@@ -32,7 +32,6 @@ const messages = {
   required: 'Required'
 }
 
-// This type is specific to the AccessAndSaleFormSchema during refinement
 type ZodSchemaValues = {
   stream_availability_type: StreamTrackAvailabilityType
   stream_conditions?: Nullable<AccessConditions>

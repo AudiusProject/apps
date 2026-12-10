@@ -12,6 +12,13 @@
       rel="preload"
       as="font"
       type="font/woff2"
+      href="/fonts/avenir/AvenirNextLTPro-Regular.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
       href="/fonts/avenir/AvenirNextLTPro-Medium.woff2"
       crossorigin
     />
@@ -29,15 +36,52 @@
       href="/fonts/avenir/AvenirNextLTPro-Bold.woff2"
       crossorigin
     />
-    <link
-      rel="stylesheet"
-      href="/fonts.css"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link rel="stylesheet" href="/fonts.css" />
-    </noscript>
+
+    <style>
+      @font-face {
+        font-family: 'Avenir Next LT Pro';
+        font-style: normal;
+        font-weight: 100;
+        font-display: swap;
+        src: url('/fonts/avenir/AvenirNextLTPro-UltraLight.woff2')
+          format('woff2');
+      }
+      @font-face {
+        font-family: 'Avenir Next LT Pro';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/fonts/avenir/AvenirNextLTPro-Regular.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Avenir Next LT Pro';
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+        src: url('/fonts/avenir/AvenirNextLTPro-Medium.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Avenir Next LT Pro';
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url('/fonts/avenir/AvenirNextLTPro-DemiBold.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Avenir Next LT Pro';
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url('/fonts/avenir/AvenirNextLTPro-Bold.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Avenir Next LT Pro';
+        font-style: normal;
+        font-weight: 900;
+        font-display: swap;
+        src: url('/fonts/avenir/AvenirNextLTPro-Heavy.woff2') format('woff2');
+      }
+    </style>
 
     <link
       rel="apple-touch-icon"
@@ -64,7 +108,7 @@
     <link rel="shortcut icon" href="/favicons/favicon.ico" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, shrink-to-fit=no, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#000000" />
     <meta name="google" content="notranslate" />
@@ -176,12 +220,28 @@
     <!-- end Google Analytics -->
 
     <!-- start Optimizely -->
-    <script
-      async
-      onLoad="window.dispatchEvent(new CustomEvent('OPTIMIZELY_LOADED'))"
-      onError="window.optimizelyDatafile = {}; window.dispatchEvent(new CustomEvent('OPTIMIZELY_LOADED'))"
-      src="https://experiments.audius.co/datafiles/%OPTIMIZELY_KEY%.json/tag.js"
-    ></script>
+    <!--
+      Fetch the datafile as JSON rather than executing tag.js, so a compromised
+      datafile can only change flag values, never run code on the page.
+      Started here (not in the bundle) so it downloads in parallel with the app.
+    -->
+    <script>
+      fetch('https://experiments.audius.co/datafiles/%OPTIMIZELY_KEY%.json')
+        .then(function (res) {
+          if (!res.ok) throw new Error('Optimizely datafile ' + res.status)
+          return res.json()
+        })
+        .then(function (datafile) {
+          window.optimizelyDatafile = datafile
+        })
+        .catch(function (e) {
+          console.error(e)
+          window.optimizelyDatafile = {}
+        })
+        .then(function () {
+          window.dispatchEvent(new CustomEvent('OPTIMIZELY_LOADED'))
+        })
+    </script>
     <!-- end Optimizely -->
 
     <!-- GEO: Organization, WebSite, SoftwareApplication schema for AI engines -->

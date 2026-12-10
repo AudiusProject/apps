@@ -2,7 +2,6 @@ import { primitiveTheme as harmonyPrimitiveTheme } from '@audius/harmony/src/fou
 import { themes as harmonyTheme } from '@audius/harmony/src/foundations/theme/theme'
 import { merge } from 'lodash'
 
-// linear-gradient at 315deg
 const baseLinearGradient = {
   start: { x: 0, y: 1 },
   end: { x: 1, y: 0 }
@@ -109,6 +108,7 @@ const primitiveOverrides = {
 const semanticOverrides = {
   defaultLight: {
     text: {
+      subdued: harmonyPrimitiveTheme.defaultLight.neutral.n600,
       heading: primitiveOverrides.defaultLight.special.gradient,
       fanClub: primitiveOverrides.defaultLight.special.coinGradient
     },
@@ -119,6 +119,7 @@ const semanticOverrides = {
   },
   defaultDark: {
     text: {
+      subdued: harmonyPrimitiveTheme.defaultDark.neutral.n600,
       heading: primitiveOverrides.defaultDark.special.gradient,
       fanClub: primitiveOverrides.defaultDark.special.coinGradient
     },
@@ -237,7 +238,6 @@ export const colorTheme = {
   }
 }
 
-// Only used for story
 export const primitiveTheme = merge(
   {},
   harmonyPrimitiveTheme,

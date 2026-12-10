@@ -24,7 +24,9 @@ export const AlbumResults = () => {
   const {
     data: albums,
     isLoading,
-    isSuccess
+    isSuccess,
+    isFetchingNextPage,
+    loadNextPage
   } = useSearchAlbumResults({
     query,
     ...filters
@@ -47,6 +49,8 @@ export const AlbumResults = () => {
           ListFooterComponent={<Flex h={200} />}
           keyboardShouldPersistTaps='handled'
           isLoading={isLoading}
+          isLoadingMore={isFetchingNextPage}
+          onEndReached={loadNextPage}
           collection={albums}
           onCollectionPress={(id) => {
             dispatch(

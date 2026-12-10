@@ -66,11 +66,10 @@ export const WelcomeDrawer = () => {
       <Flex direction='column' p='xl' pt='3xl' gap='xl'>
         <Flex direction='column' alignItems='center' gap='l'>
           <Text
-            variant='label'
-            size='xl'
-            strength='strong'
+            variant='heading'
+            size='m'
             id='welcome-title'
-            color='accent'
+            color='heading'
             textAlign='center'
           >
             {fillString(
@@ -78,11 +77,11 @@ export const WelcomeDrawer = () => {
               displayName ? `, ${displayName}` : ''
             )}
           </Text>
-          <Text variant='body' size='l'>
+          <Text variant='body' size='l' color='subdued' textAlign='center'>
             {welcomeModalMessages.youreIn}
           </Text>
         </Flex>
-        <Flex direction='column' gap='s'>
+        <Flex direction='column' gap='m'>
           <Button iconRight={IconArrowRight} onPress={handleClose} fullWidth>
             {welcomeModalMessages.startListening}
           </Button>

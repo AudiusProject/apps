@@ -1,9 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { DrawerContentComponentProps } from '@react-navigation/drawer'
-import { createDrawerNavigator } from '@react-navigation/drawer'
+import {
+  createDrawerNavigator,
+  useDrawerStatus
+} from '@react-navigation/drawer'
 import { useNavigation } from '@react-navigation/native'
-import { Platform, View, StyleSheet } from 'react-native'
+import { Platform, View, StyleSheet, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { IconAudiusLogoHorizontal } from '@audius/harmony-native'
 import { AudioPlayer } from 'app/components/audio/AudioPlayer'
@@ -13,9 +17,20 @@ import { useDrawer } from 'app/hooks/useDrawer'
 import { AppScreen } from '../app-screen'
 
 import { AppDrawerContextProvider } from './AppDrawerContext'
+import { LeftNavEdgeHandle } from './LeftNavEdgeHandle'
+import {
+  LEFT_NAV_PINNED_WIDTH,
+  LeftNavPinContext,
+  useLeftNavPin,
+  useLeftNavPinState
+} from './LeftNavPinContext'
 import { LeftNavDrawer } from './left-nav-drawer'
 
 const DRAWER_SWIPE_EDGE_WIDTH = 40
+const DRAWER_WIDTH_RATIO = 0.75
+const DRAWER_MAX_WIDTH = 340
+const ISLAND_LOGO_TOP = 14
+const ISLAND_LOGO_HEIGHT = 25
 
 const Drawer = createDrawerNavigator()
 
@@ -24,20 +39,36 @@ type AppTabScreenProps = {
   gesturesDisabled: boolean
   setGesturesDisabled: (gesturesDisabled: boolean) => void
   setIsAtStackRoot: (isAtStackRoot: boolean) => void
+  isAtStackRoot: boolean
 }
 
-/**
- * The app stack after signing up or signing in
- */
 const AppStack = memo(function AppStack(props: AppTabScreenProps) {
   const {
     navigation: drawerHelpers,
     gesturesDisabled,
     setGesturesDisabled,
-    setIsAtStackRoot
+    setIsAtStackRoot,
+    isAtStackRoot
   } = props
 
   const drawerNavigation = useNavigation() as any
+  const isDrawerOpen = useDrawerStatus() === 'open'
+  const { isWideLandscape, canPin, isPinned, togglePinned } = useLeftNavPin()
+  const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
+  const showEdgeHandle =
+    isWideLandscape &&
+    !isPinned &&
+    !isDrawerOpen &&
+    !isNowPlayingDrawerOpen &&
+    !isAtStackRoot
+
+  const handlePressEdgeHandle = useCallback(() => {
+    if (canPin) {
+      togglePinned()
+    } else {
+      drawerHelpers.openDrawer()
+    }
+  }, [canPin, togglePinned, drawerHelpers])
 
   return (
     <AppDrawerContextProvider
@@ -48,6 +79,9 @@ const AppStack = memo(function AppStack(props: AppTabScreenProps) {
       setIsAtStackRoot={setIsAtStackRoot}
     >
       <AppScreen />
+      {showEdgeHandle ? (
+        <LeftNavEdgeHandle onPress={handlePressEdgeHandle} />
+      ) : null}
     </AppDrawerContextProvider>
   )
 })
@@ -56,6 +90,16 @@ export const AppDrawerScreen = memo(() => {
   const [gesturesDisabled, setGesturesDisabled] = useState(false)
   const [isAtStackRoot, setIsAtStackRootState] = useState(true)
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
+  const insets = useSafeAreaInsets()
+  const { width: windowWidth } = useWindowDimensions()
+  const drawerWidth = Math.min(
+    Math.round(windowWidth * DRAWER_WIDTH_RATIO),
+    DRAWER_MAX_WIDTH
+  )
+  const leftNavPin = useLeftNavPinState()
+  const { isPinned } = leftNavPin
+  const showIslandLogo =
+    Platform.OS === 'ios' && insets.top >= ISLAND_LOGO_TOP + ISLAND_LOGO_HEIGHT
   const drawerHelpersRef = useRef<
     DrawerContentComponentProps['navigation'] | null
   >(null)
@@ -64,25 +108,27 @@ export const AppDrawerScreen = memo(() => {
     setIsAtStackRootState((prev) => (prev === next ? prev : next))
   }, [])
 
-  // Drawer swipe-to-open is enabled only when at the tab stack's root, so
-  // the right-swipe gesture inside a nested stack falls through to the native
-  // stack's fullScreenSwipe back behavior. The navigator's pan (fixed 5pt
-  // thresholds) is limited to the left edge so it can't take vertical scrolls;
-  // mid-screen opening uses `useOpenDrawerGesture`. swipeEdgeWidth only applies
-  // while closed, so swipe-to-close stays full-width.
   const drawerScreenOptions = useMemo(
     () => ({
       headerShown: false,
       swipeEdgeWidth: DRAWER_SWIPE_EDGE_WIDTH,
-      drawerType: 'slide' as const,
-      drawerStyle: { width: '75%' as const },
+      drawerType: isPinned ? ('permanent' as const) : ('slide' as const),
+      drawerStyle: { width: isPinned ? LEFT_NAV_PINNED_WIDTH : drawerWidth },
       swipeEnabled:
-        isAtStackRoot && !gesturesDisabled && !isNowPlayingDrawerOpen
+        !isPinned &&
+        isAtStackRoot &&
+        !gesturesDisabled &&
+        !isNowPlayingDrawerOpen
     }),
-    [isAtStackRoot, gesturesDisabled, isNowPlayingDrawerOpen]
+    [
+      isPinned,
+      isAtStackRoot,
+      gesturesDisabled,
+      isNowPlayingDrawerOpen,
+      drawerWidth
+    ]
   )
 
-  // Close the left nav drawer if it's open when the now-playing drawer opens
   useEffect(() => {
     if (isNowPlayingDrawerOpen && drawerHelpersRef.current) {
       drawerHelpersRef.current.closeDrawer()
@@ -96,20 +142,25 @@ export const AppDrawerScreen = memo(() => {
   }
 
   return (
-    <>
+    <LeftNavPinContext.Provider value={leftNavPin}>
       <RepeatListener />
       <AudioPlayer />
       <Drawer.Navigator
         screenOptions={drawerScreenOptions}
         defaultStatus='closed'
         drawerContent={(props) => {
-          // Store drawer helpers in ref so we can close the drawer when needed
           drawerHelpersRef.current = props.navigation
           return <LeftNavDrawer {...gestureProps} {...props} />
         }}
       >
         <Drawer.Screen name='App'>
-          {(props) => <AppStack {...props} {...gestureProps} />}
+          {(props) => (
+            <AppStack
+              {...props}
+              {...gestureProps}
+              isAtStackRoot={isAtStackRoot}
+            />
+          )}
         </Drawer.Screen>
       </Drawer.Navigator>
       {/*
@@ -120,19 +171,23 @@ export const AppDrawerScreen = memo(() => {
         push/pop transitions instead of fading with the leaving screen.
         pointerEvents=none lets touches pass through to the navigator below.
       */}
-      {Platform.OS === 'ios' ? (
+      {showIslandLogo ? (
         <View pointerEvents='none' style={styles.dynamicIslandLogo}>
-          <IconAudiusLogoHorizontal height={25} width={120} color='subdued' />
+          <IconAudiusLogoHorizontal
+            height={ISLAND_LOGO_HEIGHT}
+            width={120}
+            color='subdued'
+          />
         </View>
       ) : null}
-    </>
+    </LeftNavPinContext.Provider>
   )
 })
 
 const styles = StyleSheet.create({
   dynamicIslandLogo: {
     position: 'absolute',
-    top: 14,
+    top: ISLAND_LOGO_TOP,
     left: 0,
     right: 0,
     alignItems: 'center',

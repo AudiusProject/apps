@@ -8,6 +8,7 @@ import { commentsMessages as messages } from '@audius/common/messages'
 import { type Comment, type ID, type ReplyComment } from '@audius/common/models'
 
 import { Box, Flex, PlainButton, Text } from '@audius/harmony-native'
+import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 
 import { FavoriteButton } from '../favorite-button'
 
@@ -24,20 +25,24 @@ export const CommentActionBar = (props: CommentActionBarProps) => {
   const { isCurrentUserReacted, reactCount, id: commentId } = comment
 
   const [reactToComment] = useReactToComment()
-  const [reactionState, setReactionState] = useState(isCurrentUserReacted) // TODO: need to pull starting value from metadata
+  const [reactionState, setReactionState] = useState(isCurrentUserReacted)
   const { setReplyingAndEditingState } = useCurrentCommentSection()
 
-  const handleCommentReact = useCallback(() => {
-    setReactionState(!reactionState)
-    reactToComment(commentId, !reactionState)
-  }, [commentId, reactToComment, reactionState])
+  const handleCommentReact = useRequiresAccountHandler(
+    useCallback(() => {
+      setReactionState(!reactionState)
+      reactToComment(commentId, !reactionState)
+    }, [commentId, reactToComment, reactionState])
+  )
 
-  const handleReply = useCallback(() => {
-    setReplyingAndEditingState?.({
-      replyingToComment: comment,
-      replyingToCommentId: parentCommentId ?? comment.id
-    })
-  }, [comment, parentCommentId, setReplyingAndEditingState])
+  const handleReply = useRequiresAccountHandler(
+    useCallback(() => {
+      setReplyingAndEditingState?.({
+        replyingToComment: comment,
+        replyingToCommentId: parentCommentId ?? comment.id
+      })
+    }, [comment, parentCommentId, setReplyingAndEditingState])
+  )
 
   return (
     <>
@@ -54,7 +59,6 @@ export const CommentActionBar = (props: CommentActionBarProps) => {
               {reactCount}
             </Text>
           ) : (
-            // Placeholder box to offset where the number would be
             <Box w='8px' />
           )}
         </Flex>
