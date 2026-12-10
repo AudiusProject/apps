@@ -1,4 +1,7 @@
-import { createReusableSignature, SIGNATURE_REUSE_MS } from './reusableSignature'
+import {
+  createReusableSignature,
+  SIGNATURE_REUSE_MS
+} from './reusableSignature'
 
 describe('createReusableSignature', () => {
   it('signs once for calls inside the reuse window', async () => {
