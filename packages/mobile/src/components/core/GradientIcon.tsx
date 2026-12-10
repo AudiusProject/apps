@@ -8,17 +8,22 @@ import { useThemeColors } from 'app/utils/theme'
 
 type GradientIconProps = SvgProps & {
   icon: ComponentType<SvgProps>
+  colors?: string[]
 }
 
 export const GradientIcon = (props: GradientIconProps) => {
-  const { icon: Icon, ...other } = props
   const { pageHeaderGradientColor1, pageHeaderGradientColor2 } =
     useThemeColors()
+  const {
+    icon: Icon,
+    colors = [pageHeaderGradientColor1, pageHeaderGradientColor2],
+    ...other
+  } = props
 
   return (
     <MaskedView maskElement={<Icon {...other} fill='white' />}>
       <LinearGradient
-        colors={[pageHeaderGradientColor1, pageHeaderGradientColor2]}
+        colors={colors}
         start={{ x: 1, y: 1 }}
         end={{ x: 0, y: 0 }}
       >

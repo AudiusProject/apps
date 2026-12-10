@@ -67,6 +67,8 @@ type BrandableColor = {
   background: Record<string, unknown>
   border: Record<string, unknown>
   focus: Record<string, unknown>
+  link: Record<string, unknown>
+  special: Record<string, unknown>
 }
 
 type BrandColorOptions = {
@@ -132,6 +134,14 @@ export const applyBrandColors = <C extends BrandableColor>(
     focus: {
       ...color.focus,
       default: p.ink
+    },
+    link: {
+      ...color.link,
+      visible: p.ink
+    },
+    special: {
+      ...color.special,
+      blue: p.ink
     }
   }
 }

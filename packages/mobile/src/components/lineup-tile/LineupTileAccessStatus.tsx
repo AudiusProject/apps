@@ -199,7 +199,7 @@ export const LineupTileAccessStatus = ({
         ) : isUnlocking ? (
           <LoadingSpinner
             style={styles.loadingSpinner}
-            fill={color.icon.staticWhite}
+            fill={isTokenGated ? color.icon.staticWhite : color.icon.white}
           />
         ) : (
           <IconLock color='white' size='s' />
