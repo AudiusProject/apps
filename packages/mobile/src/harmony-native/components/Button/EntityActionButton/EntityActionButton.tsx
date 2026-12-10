@@ -16,7 +16,6 @@ import {
   getOnFillColor,
   getPressFillColor
 } from '../../../foundations/color/onFill'
-
 import { BaseButton } from '../BaseButton/BaseButton'
 
 import type { EntityActionButtonProps } from './types'
