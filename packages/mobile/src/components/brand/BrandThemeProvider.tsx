@@ -86,6 +86,10 @@ export const applyBrandTheme = (outer: Theme): Theme => {
       focus: {
         ...outer.color.focus,
         default: p.ink
+      },
+      link: {
+        ...outer.color.link,
+        visible: p.ink
       }
     }
   }

@@ -136,7 +136,7 @@ export const TextInput = forwardRef(
     const isDarkTheme = type !== 'default-light' && type !== 'classic-light'
     const restingBorderColor = isDarkTheme
       ? 'rgba(255,255,255,0.16)'
-      : 'rgba(127,106,214,0.24)'
+      : 'rgba(17,17,17,0.14)'
     const fieldFill = isDarkTheme
       ? 'rgba(255,255,255,0.07)'
       : 'rgba(255,255,255,0.62)'
