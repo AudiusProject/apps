@@ -45,7 +45,10 @@ export const useImageSize = <
   defaultImage?: string
   preloadImageFn?: (url: string) => Promise<void>
 }) => {
-  const [imageUrl, setImageUrl] = useState<Maybe<string>>(undefined)
+  const [imageUrl, setImageUrl] = useState<Maybe<string>>(() => {
+    const targetUrl = artwork?.[targetSize]
+    return targetUrl && IMAGE_CACHE.has(targetUrl) ? targetUrl : undefined
+  })
   const [priorityLowResUrl, setPriorityLowResUrl] =
     useState<Maybe<string>>(undefined)
   const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set())

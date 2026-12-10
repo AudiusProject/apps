@@ -17,6 +17,8 @@ import Animated, {
 
 const AnimatedRNImage = Animated.createAnimatedComponent(RNImage)
 
+const CACHED_LOAD_MS = 80
+
 export type ImageProps = ComponentProps<typeof RNImage> & {
   source?: ImageSourcePropType
   priorityLowResSource?: ImageSourcePropType
@@ -87,11 +89,13 @@ export const Image = (props: ImageProps) => {
 
   const opacity = useSharedValue(startVisible ? 1 : 0)
   const lastSourceRef = useRef<ImageSourcePropType | undefined>(source)
+  const sourceSetAtRef = useRef(Date.now())
   const [showLowRes, setShowLowRes] = useState(!!priorityLowResSource)
 
   useEffect(() => {
     if (lastSourceRef.current !== source) {
       lastSourceRef.current = source
+      sourceSetAtRef.current = Date.now()
       opacity.value = startVisible ? 1 : 0
       if (priorityLowResSource) setShowLowRes(true)
     }
@@ -141,9 +145,15 @@ export const Image = (props: ImageProps) => {
       clearTimeout(timeoutTimerRef.current)
       timeoutTimerRef.current = null
     }
-    opacity.value = withTiming(1, { duration: immediate ? 100 : 300 })
+    const isCachedLoad = Date.now() - sourceSetAtRef.current < CACHED_LOAD_MS
+    const fadeMs = isCachedLoad ? 0 : immediate ? 100 : 300
+    opacity.value = fadeMs ? withTiming(1, { duration: fadeMs }) : 1
     if (priorityLowResSource) {
-      setTimeout(() => setShowLowRes(false), immediate ? 100 : 300)
+      if (fadeMs) {
+        setTimeout(() => setShowLowRes(false), fadeMs)
+      } else {
+        setShowLowRes(false)
+      }
     }
     onLoad?.(e)
   }
