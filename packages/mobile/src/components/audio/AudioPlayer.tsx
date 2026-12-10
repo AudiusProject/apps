@@ -271,7 +271,10 @@ const useQueueSync = (isAudioSetup: boolean) => {
         } else {
           const sdk = await audiusSdk()
           const nftAccessSignature = nftAccessSignatureMap[trackId]?.mp3 ?? null
-          const { data, signature } = await getGatedContentSignature(sdk)
+          const { data, signature } = await getGatedContentSignature(
+            currentUserId,
+            sdk
+          )
           url = await sdk.tracks.getTrackStreamUrl({
             trackId: Id.parse(track.track_id),
             userId: OptionalId.parse(currentUserId),
