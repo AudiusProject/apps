@@ -22,7 +22,6 @@ import { useNotificationUnreadCount } from './useNotificationUnreadCount'
 
 const DEFAULT_LIMIT = 20
 
-// $AUDIO challenge rewards are retired; hide their notifications.
 const RETIRED_NOTIFICATION_TYPES = new Set<NotificationType>([
   NotificationType.ChallengeReward,
   NotificationType.ClaimableReward,
