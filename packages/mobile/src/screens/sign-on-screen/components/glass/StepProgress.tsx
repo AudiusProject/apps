@@ -7,7 +7,9 @@ import Animated, {
   withSpring
 } from 'react-native-reanimated'
 
-import { Flex, LinearGradient, Text, useTheme } from '@audius/harmony-native'
+import { Flex, Text } from '@audius/harmony-native'
+
+import { getBrandPalette } from 'app/components/brand'
 
 import { useIsDarkSignOn } from './useIsDarkSignOn'
 
@@ -21,8 +23,8 @@ type StepProgressProps = {
 }
 
 const Segment = ({ filled }: { filled: boolean }) => {
-  const { color } = useTheme()
   const isDark = useIsDarkSignOn()
+  const palette = getBrandPalette(isDark)
   const fill = useSharedValue(0)
 
   useEffect(() => {
@@ -38,18 +40,13 @@ const Segment = ({ filled }: { filled: boolean }) => {
       style={[
         styles.track,
         {
-          backgroundColor: isDark
-            ? 'rgba(255,255,255,0.14)'
-            : 'rgba(64,40,140,0.12)'
+          backgroundColor: palette.line
         }
       ]}
     >
       <Animated.View style={[StyleSheet.absoluteFill, styles.fill, fillStyle]}>
-        <LinearGradient
-          colors={[color.primary.primary, color.secondary.secondary]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
+        <View
+          style={[StyleSheet.absoluteFill, { backgroundColor: palette.ink }]}
         />
       </Animated.View>
     </View>
@@ -82,12 +79,12 @@ export const StepProgress = (props: StepProgressProps) => {
 const styles = StyleSheet.create({
   track: {
     flex: 1,
-    height: 8,
-    borderRadius: 4,
+    height: 4,
+    borderRadius: 2,
     overflow: 'hidden'
   },
   fill: {
-    borderRadius: 4,
+    borderRadius: 2,
     overflow: 'hidden',
     transformOrigin: 'left'
   }

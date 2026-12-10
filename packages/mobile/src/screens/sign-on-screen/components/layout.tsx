@@ -14,6 +14,7 @@ import {
   spacing
 } from '@audius/harmony-native'
 import type { FlexProps, BoxProps, ButtonProps } from '@audius/harmony-native'
+import { getBrandPalette } from 'app/components/brand'
 import { KeyboardAvoidingView, ScrollView } from 'app/components/core'
 
 import { useFastReferral } from '../hooks/useFastReferral'
@@ -102,7 +103,7 @@ export const PageFooter = (props: PageFooterProps) => {
   } = props
   const insets = useSafeAreaInsets()
   const isDark = useIsDarkSignOn()
-  const footerTint = isDark ? '#0B0816' : '#F7F4FF'
+  const footerTint = getBrandPalette(isDark).ground
   const { handleSubmit, dirty, isValid } = useFormikContext() ?? {}
 
   const KeyboardAvoidContainer = useMemo(
