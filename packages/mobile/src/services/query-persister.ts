@@ -7,6 +7,7 @@ import type {
   PersistQueryClientOptions
 } from '@tanstack/react-query-persist-client'
 
+import { localStoragePreloadPromise } from 'app/services/local-storage'
 import { queryClient } from 'app/services/query-client'
 
 const QUERY_CACHE_BUSTER = 'v2'
@@ -130,8 +131,25 @@ export const keepFirstPageOnly = (client: PersistedClient): PersistedClient => {
   return { ...client, clientState: { ...client.clientState, queries } }
 }
 
+const earlyCacheRead = localStoragePreloadPromise
+  .catch(() => undefined)
+  .then(() => AsyncStorage.getItem(QUERY_CACHE_STORAGE_KEY))
+let isEarlyCacheReadUsed = false
+
+const persisterStorage = {
+  getItem: (key: string) => {
+    if (key === QUERY_CACHE_STORAGE_KEY && !isEarlyCacheReadUsed) {
+      isEarlyCacheReadUsed = true
+      return earlyCacheRead
+    }
+    return AsyncStorage.getItem(key)
+  },
+  setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
+  removeItem: (key: string) => AsyncStorage.removeItem(key)
+}
+
 const queryClientPersister = createAsyncStoragePersister({
-  storage: AsyncStorage,
+  storage: persisterStorage,
   key: QUERY_CACHE_STORAGE_KEY,
   throttleTime: 5000,
   serialize: (client) => JSON.stringify(keepFirstPageOnly(client))
