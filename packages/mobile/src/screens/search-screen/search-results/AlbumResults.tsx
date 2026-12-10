@@ -1,6 +1,7 @@
 import { useSearchAlbumResults } from '@audius/common/api'
 import { Kind } from '@audius/common/models'
 import { searchActions } from '@audius/common/store'
+import { keepPreviousData } from '@tanstack/react-query'
 import { useDispatch } from 'react-redux'
 
 import { Flex, useTheme } from '@audius/harmony-native'
@@ -27,10 +28,13 @@ export const AlbumResults = () => {
     isSuccess,
     isFetchingNextPage,
     loadNextPage
-  } = useSearchAlbumResults({
-    query,
-    ...filters
-  })
+  } = useSearchAlbumResults(
+    {
+      query,
+      ...filters
+    },
+    { placeholderData: keepPreviousData }
+  )
   const isEmptySearch = useIsEmptySearch()
   const hasNoResults = (!albums || albums.length === 0) && isSuccess
 

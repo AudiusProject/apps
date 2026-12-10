@@ -4,6 +4,7 @@ import { useSearchPlaylistResults } from '@audius/common/api'
 import type { ID } from '@audius/common/models'
 import { Kind } from '@audius/common/models'
 import { searchActions } from '@audius/common/store'
+import { keepPreviousData } from '@tanstack/react-query'
 import { useDispatch } from 'react-redux'
 
 import { Flex, useTheme } from '@audius/harmony-native'
@@ -30,10 +31,13 @@ export const PlaylistResults = () => {
     isSuccess,
     isFetchingNextPage,
     loadNextPage
-  } = useSearchPlaylistResults({
-    query,
-    ...filters
-  })
+  } = useSearchPlaylistResults(
+    {
+      query,
+      ...filters
+    },
+    { placeholderData: keepPreviousData }
+  )
   const isEmptySearch = useIsEmptySearch()
   const hasNoResults = (!playlists || playlists.length === 0) && isSuccess
 

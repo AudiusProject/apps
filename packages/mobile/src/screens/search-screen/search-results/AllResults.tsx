@@ -6,6 +6,7 @@ import {
   searchActions,
   type SearchItem as SearchItemType
 } from '@audius/common/store'
+import { keepPreviousData } from '@tanstack/react-query'
 import { range } from 'lodash'
 import { Keyboard } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
@@ -88,11 +89,14 @@ const skeletonSections = [
 
 export const AllResults = () => {
   const { query, filters } = useContext(SearchContext)
-  const { data, isLoading, isSuccess } = useSearchAllResults({
-    query,
-    ...filters,
-    pageSize: ALL_RESULTS_LIMIT
-  })
+  const { data, isLoading, isSuccess } = useSearchAllResults(
+    {
+      query,
+      ...filters,
+      pageSize: ALL_RESULTS_LIMIT
+    },
+    { placeholderData: keepPreviousData }
+  )
 
   const sections = useMemo(
     () =>
