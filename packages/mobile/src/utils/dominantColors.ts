@@ -2,7 +2,7 @@ import type { Color } from '@audius/common/models'
 
 import { readImage } from './image/rgbaImage'
 
-const DEFAULT_RGB = '#7e1bcc'
+const DEFAULT_RGB = '#3a3a40'
 const SAMPLE_RATE = 20
 const NUM_DOMINANT_COLORS = 3
 const LUMINANCE_THRESHOLD = 201
