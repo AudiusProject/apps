@@ -47,9 +47,9 @@ const messages = {
   unblockContent: 'You cannot send messages to users you have blocked.',
   unblockButton: 'Unblock',
   defaultUsername: 'this user',
-  senderNotEligibleTitle: "You Can't Start Chats Yet",
+  senderNotEligibleTitle: "You Can't Start Chats Right Now",
   senderNotEligibleContent:
-    'To help stop spam, new accounts need some activity before they can start a conversation. Add a profile picture, follow a few artists, and listen to music for a while, then try again.',
+    "To help stop spam, some accounts can't start new conversations. You can still reply when someone messages you. A profile picture, following a few artists, and listening to music can help. If this seems wrong, contact support.",
   gotIt: 'Got It'
 }
 
