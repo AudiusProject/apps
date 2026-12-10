@@ -637,3 +637,21 @@ describe('waitUntil', () => {
     expect(ready).toBe(true)
   })
 })
+
+describe('Hedgehog.waitUntilReady', () => {
+  it('resolves as soon as the local wallet restore finishes', async () => {
+    const identity = fakeIdentity()
+    const hedgehog = new Hedgehog(
+      identity.getFn as any,
+      identity.setAuthFn as any,
+      identity.setUserFn as any,
+      true,
+      memoryStorage(),
+      fakeCreateKey
+    )
+    const start = performance.now()
+    await hedgehog.waitUntilReady()
+    expect(hedgehog.isReady()).toBe(true)
+    expect(performance.now() - start).toBeLessThan(50)
+  })
+})
