@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   useCurrentAccountUser,
@@ -113,6 +113,14 @@ export const RootScreen = () => {
     startedWithoutAccount || (isListenBeforeSignUpEnabled && !hasAccount)
 
   const showHomeStack = isSignedIn || isListeningFirst
+  const [homeStackKey, setHomeStackKey] = useState(0)
+  const wasSignedIn = useRef(isSignedIn)
+  useEffect(() => {
+    if (wasSignedIn.current && !isSignedIn) {
+      setHomeStackKey((key) => key + 1)
+    }
+    wasSignedIn.current = isSignedIn
+  }, [isSignedIn])
   const showSignOnStack = !isSignedIn
   const startedSignUp = useSelector(getStartedSignUpProcess)
   const welcomeModalShown = useSelector(getWelcomeModalShown)
@@ -197,6 +205,7 @@ export const RootScreen = () => {
         {showHomeStack ? (
           <Stack.Screen
             name='HomeStack'
+            navigationKey={String(homeStackKey)}
             component={AppDrawerScreen}
             options={isAndroid ? { animation: 'none' } : undefined}
           />
