@@ -8,7 +8,6 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { Flex, Text } from '@audius/harmony-native'
-
 import { getBrandPalette } from 'app/components/brand'
 
 import { useIsDarkSignOn } from './useIsDarkSignOn'
