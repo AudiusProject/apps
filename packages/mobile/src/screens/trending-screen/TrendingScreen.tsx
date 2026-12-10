@@ -21,6 +21,7 @@ import { TrendingFilterChips } from './TrendingFilterChips'
 import { TrendingHeader } from './TrendingHeader'
 import { TrendingLineupSkeletons } from './TrendingLineupSkeletons'
 import { TrendingTracksLineup } from './TrendingTracksLineup'
+import { TrendingTracksPrefetch } from './TrendingTracksPrefetch'
 import { TrendingUndergroundLineup } from './TrendingUndergroundLineup'
 import { TrendingWinnersView } from './TrendingWinnersView'
 
@@ -89,6 +90,7 @@ export const TrendingScreen = () => {
             {trendingPills}
           </ScreenPrimaryContent>
         </FloatingSubHeader>
+        {category === 'tracks' ? <TrendingTracksPrefetch /> : null}
         <ScreenContent>
           {category === 'tracks' ? (
             <ScreenSecondaryContent skeleton={<TrendingLineupSkeletons />}>

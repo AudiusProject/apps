@@ -32,6 +32,19 @@ const sourceFor = (timeRange: TimeRange) => {
   return 'DISCOVER_TRENDING_ALL_TIME'
 }
 
+export const useTrendingQueryArgs = (timeRange: TimeRange) => {
+  const genre = useSelector(getTrendingGenre)
+  return useMemo(
+    () => ({
+      timeRange,
+      genre,
+      initialPageSize: TRENDING_INITIAL_PAGE_SIZE,
+      loadMorePageSize: TRENDING_LOAD_MORE_PAGE_SIZE
+    }),
+    [timeRange, genre]
+  )
+}
+
 type TrendingLineupProps = {
   timeRange: TimeRange
   header?: SectionListProps<unknown>['ListHeaderComponent']
@@ -52,7 +65,6 @@ export const TrendingLineup = ({
   )
   const navigation = useNavigation()
   const dispatch = useDispatch()
-  const genre = useSelector(getTrendingGenre)
 
   useEffect(() => {
     // @ts-ignore tabPress is a tab navigator event
@@ -62,15 +74,7 @@ export const TrendingLineup = ({
     return tabPressListener
   }, [navigation, dispatch, timeRange])
 
-  const queryArgs = useMemo(
-    () => ({
-      timeRange,
-      genre,
-      initialPageSize: TRENDING_INITIAL_PAGE_SIZE,
-      loadMorePageSize: TRENDING_LOAD_MORE_PAGE_SIZE
-    }),
-    [timeRange, genre]
-  )
+  const queryArgs = useTrendingQueryArgs(timeRange)
 
   const {
     trackIds,

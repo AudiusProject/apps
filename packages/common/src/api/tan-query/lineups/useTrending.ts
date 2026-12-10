@@ -22,7 +22,7 @@ import { useLoadNextPage } from '../utils/infiniteQueryLoadNextPage'
 import { primeTrackData } from '../utils/primeTrackData'
 
 export const TRENDING_INITIAL_PAGE_SIZE = 10
-export const TRENDING_LOAD_MORE_PAGE_SIZE = 4
+export const TRENDING_LOAD_MORE_PAGE_SIZE = 12
 
 export type GetTrendingArgs = {
   timeRange: TimeRange

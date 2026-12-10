@@ -40,7 +40,7 @@ export const getFeedQueryKey = ({ userId, filter }: FeedArgs) => {
 }
 
 export const FEED_INITIAL_PAGE_SIZE = 10
-export const FEED_LOAD_MORE_PAGE_SIZE = 4
+export const FEED_LOAD_MORE_PAGE_SIZE = 12
 
 export const useFeed = (
   {

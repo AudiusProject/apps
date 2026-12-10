@@ -51,7 +51,12 @@ import { make, track } from 'app/services/analytics'
 const { makeGetCurrent } = playbackSelectors
 const { getPlaying } = playbackSelectors
 
-const LOAD_MORE_THRESHOLD = 1
+const LOAD_MORE_THRESHOLD = 2
+
+const LOAD_MORE_SKELETON_COUNT = 3
+
+const keyExtractor = (item: any, index: number) =>
+  (item as LoadingItem)._loading ? `skeleton-${index}` : (item as Entry).key
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -301,7 +306,7 @@ export const TrackLineup = ({
         return Math.min(maxEntries, initialPageSize ?? pageSize)
       }
       if (isLoadMoreTriggered) {
-        return Math.min(maxEntries, pageSize)
+        return Math.min(maxEntries, pageSize, LOAD_MORE_SKELETON_COUNT)
       }
       return 0
     }
@@ -439,10 +444,7 @@ export const TrackLineup = ({
         windowSize={11}
         sections={isEmpty ? [] : sections}
         stickySectionHeadersEnabled={false}
-        keyExtractor={(item: any, index: number) => {
-          if ((item as LoadingItem)._loading) return `skeleton-${index}`
-          return (item as Entry).key
-        }}
+        keyExtractor={keyExtractor}
         renderItem={renderItem}
         scrollIndicatorInsets={{ right: Number.MIN_VALUE }}
       />
