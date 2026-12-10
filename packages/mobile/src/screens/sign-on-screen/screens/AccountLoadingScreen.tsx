@@ -47,7 +47,7 @@ export const AccountLoadingScreen = () => {
   useEffect(() => {
     if (isAccountReady) {
       dispatch(finishSignUp())
-      navigation.navigate('HomeStack', { screen: 'Trending' })
+      navigation.navigate('HomeStack', { screen: 'Trending' }, { pop: true })
     }
   }, [isAccountReady, dispatch, navigation])
 

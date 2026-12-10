@@ -90,7 +90,8 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
   const canClose = Boolean(
     rootNavigation?.getState()?.routeNames.includes('HomeStack')
   )
-  const handleClose = () => rootNavigation?.navigate('HomeStack')
+  const handleClose = () =>
+    rootNavigation?.navigate('HomeStack', undefined, { pop: true })
 
   useEffect(() => {
     if (guestEmail) {
