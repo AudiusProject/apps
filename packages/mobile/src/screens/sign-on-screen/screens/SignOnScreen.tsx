@@ -17,6 +17,7 @@ import {
   View
 } from 'react-native'
 import Animated, {
+  Easing,
   FadeIn,
   FadeInDown,
   FadeOut,
@@ -50,6 +51,10 @@ const messages = {
   tagline: 'Discover, stream, and share music from independent artists.',
   close: 'Close'
 }
+
+const easeOut = Easing.out(Easing.cubic)
+const cardLayoutTransition = LinearTransition.duration(250).easing(easeOut)
+const formEntering = FadeInDown.duration(300).easing(easeOut)
 
 const CreateAccountLink = (props: NonLinkProps) => {
   const { onPress } = props
@@ -150,11 +155,11 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
                   {messages.tagline}
                 </Text>
               </Animated.View>
-              <Animated.View layout={LinearTransition.springify().damping(20)}>
+              <Animated.View layout={cardLayoutTransition}>
                 <GlassCard strong contentStyle={styles.card}>
                   <Animated.View
                     key={screen}
-                    entering={FadeInDown.springify().damping(18)}
+                    entering={formEntering}
                     exiting={FadeOut.duration(120)}
                     style={styles.form}
                   >
