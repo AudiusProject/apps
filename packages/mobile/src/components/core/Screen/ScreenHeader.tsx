@@ -7,7 +7,8 @@ import type { SvgProps } from 'react-native-svg'
 import {
   GradientIcon,
   GradientText,
-  usePageHeaderColors
+  usePageHeaderColors,
+  usePageTitleFont
 } from 'app/components/core'
 import type { StylesProp } from 'app/styles'
 import { makeStyles } from 'app/styles'
@@ -56,6 +57,7 @@ export const ScreenHeader = (props: ScreenHeaderProps) => {
   const { children, text, styles: stylesProp, icon, iconProps } = props
   const styles = useStyles()
   const headerColors = usePageHeaderColors()
+  const titleFont = usePageTitleFont()
 
   return (
     <View style={[styles.root, stylesProp?.root]}>
@@ -72,7 +74,7 @@ export const ScreenHeader = (props: ScreenHeaderProps) => {
         <GradientText
           accessibilityRole='header'
           colors={headerColors}
-          style={[styles.header, stylesProp?.header]}
+          style={[styles.header, titleFont, stylesProp?.header]}
         >
           {text}
         </GradientText>
