@@ -109,14 +109,18 @@ export const applyBrandColors = <C extends BrandableColor>(
       ...(surfaces ? { default: p.ink, subdued: p.subdued } : {}),
       link: p.ink,
       accent: p.ink,
-      active: p.ink
+      active: p.ink,
+      premium: p.ink,
+      special: p.ink
     },
     icon: {
       ...color.icon,
       ...(surfaces ? { default: p.ink, subdued: p.subdued } : {}),
       link: p.ink,
       accent: p.ink,
-      active: p.ink
+      active: p.ink,
+      premium: p.ink,
+      special: p.ink
     },
     background: {
       ...color.background,
@@ -139,9 +143,15 @@ export const applyBrandColors = <C extends BrandableColor>(
       ...color.link,
       visible: p.ink
     },
+    // Default's "lightGreen" is its premium purple (Extras, Premium, the
+    // dog-ear ribbon and buy buttons), so it goes to ink with the rest.
+    // The coin gradient stays: it is the Fan Club / artist coin mark.
     special: {
       ...color.special,
-      blue: p.ink
+      blue: p.ink,
+      lightGreen: p.ink,
+      default: p.ink,
+      special: p.ink
     }
   }
 }
