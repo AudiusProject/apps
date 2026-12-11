@@ -87,7 +87,7 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
   const topInset = useHeaderTopInset()
   const styles = useStyles()
   const headerColors = usePageHeaderColors()
-  const titleFont = usePageTitleFont()
+  const titleFont = usePageTitleFont(styles.title)
   const { drawerHelpers } = useContext(AppDrawerContext)
   const { canPin, isPinned, togglePinned } = useLeftNavPin()
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')

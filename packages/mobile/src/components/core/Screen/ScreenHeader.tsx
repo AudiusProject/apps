@@ -57,7 +57,7 @@ export const ScreenHeader = (props: ScreenHeaderProps) => {
   const { children, text, styles: stylesProp, icon, iconProps } = props
   const styles = useStyles()
   const headerColors = usePageHeaderColors()
-  const titleFont = usePageTitleFont()
+  const titleFont = usePageTitleFont(styles.header)
 
   return (
     <View style={[styles.root, stylesProp?.root]}>

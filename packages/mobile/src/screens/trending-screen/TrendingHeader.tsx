@@ -97,7 +97,7 @@ export const TrendingHeader = (props: TrendingHeaderProps) => {
   } = props
   const styles = useStyles()
   const headerColors = usePageHeaderColors()
-  const titleFont = usePageTitleFont()
+  const titleFont = usePageTitleFont(styles.header)
   const dispatch = useDispatch()
   const category = useSelector(getTrendingCategory) ?? 'tracks'
   const timeRange = useSelector(trendingPageSelectors.getTrendingTimeRange)
