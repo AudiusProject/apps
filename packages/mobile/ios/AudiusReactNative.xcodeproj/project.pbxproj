@@ -31,7 +31,6 @@
 		CFE33B15004249189EB75CDC /* AvenirNextLTPro-UltLt.otf in Resources */ = {isa = PBXBuildFile; fileRef = D83DC634C3DC44B588896E10 /* AvenirNextLTPro-UltLt.otf */; };
 		D8A2EF3D01D8D06DFEF19F29 /* libPods-AudiusReactNative.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 622045C334F0F16E3CF4011F /* libPods-AudiusReactNative.a */; };
 		F50849B3CA2D48F3852465FA /* AvenirNextLTPro-Light.otf in Resources */ = {isa = PBXBuildFile; fileRef = 8FFE615B56774422849C5A08 /* AvenirNextLTPro-Light.otf */; };
-		64D9EDB0112E628DFFC27D64 /* DustBucer.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BA9D9354BF9C726559CEFD01 /* DustBucer.ttf */; };
 		E4315B309A588CCDD540FBD7 /* Urbanist-Thin.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6C6F976C1CCA42B52EA563AC /* Urbanist-Thin.ttf */; };
 		AF5C871700DC4A4F54F9CD18 /* Urbanist-ExtraLight.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A21ECE65893412326F4832F7 /* Urbanist-ExtraLight.ttf */; };
 		822F074CA1738766B35F5772 /* Urbanist-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 49BDA24252C435A18A3735C2 /* Urbanist-Light.ttf */; };
@@ -106,7 +105,6 @@
 		D40C2F0A0A4641D18D426558 /* AvenirNextLTPro-Heavy.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "AvenirNextLTPro-Heavy.otf"; path = "../src/assets/fonts/AvenirNextLTPro-Heavy.otf"; sourceTree = "<group>"; };
 		D83DC634C3DC44B588896E10 /* AvenirNextLTPro-UltLt.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "AvenirNextLTPro-UltLt.otf"; path = "../src/assets/fonts/AvenirNextLTPro-UltLt.otf"; sourceTree = "<group>"; };
 		EA6D8E31A68B4451B423AFF0 /* AvenirNextLTPro-Bold.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "AvenirNextLTPro-Bold.otf"; path = "../src/assets/fonts/AvenirNextLTPro-Bold.otf"; sourceTree = "<group>"; };
-		BA9D9354BF9C726559CEFD01 /* DustBucer.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "DustBucer.ttf"; path = "../src/assets/fonts/DustBucer.ttf"; sourceTree = "<group>"; };
 		6C6F976C1CCA42B52EA563AC /* Urbanist-Thin.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-Thin.ttf"; path = "../src/assets/fonts/Urbanist-Thin.ttf"; sourceTree = "<group>"; };
 		A21ECE65893412326F4832F7 /* Urbanist-ExtraLight.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-ExtraLight.ttf"; path = "../src/assets/fonts/Urbanist-ExtraLight.ttf"; sourceTree = "<group>"; };
 		49BDA24252C435A18A3735C2 /* Urbanist-Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-Light.ttf"; path = "../src/assets/fonts/Urbanist-Light.ttf"; sourceTree = "<group>"; };
@@ -257,7 +255,6 @@
 				D83DC634C3DC44B588896E10 /* AvenirNextLTPro-UltLt.otf */,
 				8FFE615B56774422849C5A08 /* AvenirNextLTPro-Light.otf */,
 				BAEB40775EC64F48AC1983F7 /* AvenirNextLTPro-Thin.otf */,
-				BA9D9354BF9C726559CEFD01 /* DustBucer.ttf */,
 				6C6F976C1CCA42B52EA563AC /* Urbanist-Thin.ttf */,
 				A21ECE65893412326F4832F7 /* Urbanist-ExtraLight.ttf */,
 				49BDA24252C435A18A3735C2 /* Urbanist-Light.ttf */,
@@ -378,7 +375,6 @@
 				CFE33B15004249189EB75CDC /* AvenirNextLTPro-UltLt.otf in Resources */,
 				F50849B3CA2D48F3852465FA /* AvenirNextLTPro-Light.otf in Resources */,
 				9A21B5C22EF94A738EBABFED /* AvenirNextLTPro-Thin.otf in Resources */,
-				64D9EDB0112E628DFFC27D64 /* DustBucer.ttf in Resources */,
 				E4315B309A588CCDD540FBD7 /* Urbanist-Thin.ttf in Resources */,
 				AF5C871700DC4A4F54F9CD18 /* Urbanist-ExtraLight.ttf in Resources */,
 				822F074CA1738766B35F5772 /* Urbanist-Light.ttf in Resources */,

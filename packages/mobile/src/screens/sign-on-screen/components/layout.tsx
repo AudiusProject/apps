@@ -243,7 +243,7 @@ export const FormCard = (props: FormCardProps) => {
 }
 
 const styles = StyleSheet.create({
-  brandHeading: brandDisplayStyle(32, 38),
+  brandHeading: brandDisplayStyle(28, 36),
   page: {
     flex: 1,
     zIndex: 1

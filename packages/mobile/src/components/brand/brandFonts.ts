@@ -1,21 +1,16 @@
 import type { TextStyle } from 'react-native'
 
-export const BRAND_DISPLAY_FONT = 'DustBucer'
-
-const BRAND_DISPLAY_CAP_HEIGHT_SCALE = 1.45
+export const BRAND_DISPLAY_FONT = 'Urbanist-ExtraBold'
 
 export const brandDisplayStyle = (
   fontSize: number,
   lineHeight = 0
-): TextStyle => {
-  const size = Math.round(fontSize * BRAND_DISPLAY_CAP_HEIGHT_SCALE)
-  return {
-    fontFamily: BRAND_DISPLAY_FONT,
-    fontSize: size,
-    lineHeight: Math.max(lineHeight, size),
-    includeFontPadding: false
-  }
-}
+): TextStyle => ({
+  fontFamily: BRAND_DISPLAY_FONT,
+  fontSize,
+  lineHeight: Math.max(lineHeight, fontSize),
+  includeFontPadding: false
+})
 
 export const brandFontByWeight = {
   ultraLight: 'Urbanist-ExtraLight',
