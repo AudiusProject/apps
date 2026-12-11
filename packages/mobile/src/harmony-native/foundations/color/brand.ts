@@ -143,9 +143,6 @@ export const applyBrandColors = <C extends BrandableColor>(
       ...color.link,
       visible: p.ink
     },
-    // Default's "lightGreen" is its premium purple (Extras, Premium, the
-    // dog-ear ribbon and buy buttons), so it goes to ink with the rest.
-    // The coin gradient stays: it is the Fan Club / artist coin mark.
     special: {
       ...color.special,
       blue: p.ink,
