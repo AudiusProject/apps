@@ -150,15 +150,15 @@ export const getUploadContext = () => ({
 })
 
 export const getAudioContext = () => ({
-  title: '$AUDIO & Rewards',
-  description: 'Earn $AUDIO tokens while using the app!',
+  title: '$AUDIO',
+  description: 'Artists Deserve More.',
   image: AUDIO_REWARDS_IMAGE_URL,
   thumbnail: false
 })
 
 export const getRewardsContext = () => ({
-  title: '$AUDIO & Rewards',
-  description: 'Earn $AUDIO tokens while using the app!',
+  title: '$AUDIO',
+  description: 'Artists Deserve More.',
   image: AUDIO_REWARDS_IMAGE_URL,
   thumbnail: false
 })
@@ -174,7 +174,7 @@ export const getSignupRefContext = (handle?: string) => ({
   title: handle
     ? `Invite to join Audius from @${handle}!`
     : 'Invite to join Audius',
-  description: 'Sign up for Audius to earn $AUDIO tokens while using the app!',
+  description: 'Sign up for Audius',
   image: SIGNUP_REF_IMAGE_URL,
   thumbnail: false
 })

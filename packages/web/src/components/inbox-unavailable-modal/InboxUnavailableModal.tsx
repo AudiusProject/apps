@@ -6,6 +6,7 @@ import {
   chatActions,
   chatSelectors,
   ChatPermissionAction,
+  InboxUnavailableReason,
   useInboxUnavailableModal,
   usersSocialActions
 } from '@audius/common/store'
@@ -45,7 +46,11 @@ const messages = {
   follow: 'Follow',
   unblockContent: 'You cannot send messages to users you have blocked.',
   unblockButton: 'Unblock',
-  defaultUsername: 'this user'
+  defaultUsername: 'this user',
+  senderNotEligibleTitle: "You Can't Start Chats Right Now",
+  senderNotEligibleContent:
+    "To help stop spam, some accounts can't start new conversations. You can still reply when someone messages you. A profile picture, following a few artists, and listening to music can help. If this seems wrong, contact support.",
+  gotIt: 'Got It'
 }
 
 const actionToContent = ({
@@ -90,20 +95,28 @@ const actionToContent = ({
 export const InboxUnavailableModal = NiceModal.create(() => {
   const modal = useModal()
   const { data } = useInboxUnavailableModal()
-  const { userId, presetMessage, onSuccessAction, onCancelAction } = data
+  const { userId, presetMessage, onSuccessAction, onCancelAction, reason } =
+    data
+  const isSenderNotEligible =
+    reason === InboxUnavailableReason.SENDER_NOT_ELIGIBLE
   const { data: user } = useUser(userId)
   const dispatch = useDispatch()
   const { data: currentUserId } = useCurrentUserId()
   const { callToAction } = useCanCreateChat(userId)
   const hasAction =
-    callToAction === ChatPermissionAction.FOLLOW ||
-    callToAction === ChatPermissionAction.UNBLOCK
+    !isSenderNotEligible &&
+    (callToAction === ChatPermissionAction.FOLLOW ||
+      callToAction === ChatPermissionAction.UNBLOCK)
 
   const handleClose = useCallback(() => {
     modal.hide()
   }, [modal])
 
   const handleClick = useCallback(() => {
+    if (isSenderNotEligible) {
+      modal.hide()
+      return
+    }
     if (!userId) {
       console.error(
         'Unexpected undefined user for InboxUnavailableModal click handler'
@@ -138,6 +151,8 @@ export const InboxUnavailableModal = NiceModal.create(() => {
     }
     handleClose()
   }, [
+    isSenderNotEligible,
+    modal,
     userId,
     callToAction,
     currentUserId,
@@ -154,16 +169,29 @@ export const InboxUnavailableModal = NiceModal.create(() => {
     handleClose()
   }, [dispatch, onCancelAction, handleClose])
 
-  const { content, buttonText, buttonIcon } = actionToContent({
-    action: callToAction,
-    user,
-    onClose: handleClose
-  })
+  const { content, buttonText, buttonIcon } = isSenderNotEligible
+    ? {
+        content: messages.senderNotEligibleContent,
+        buttonText: messages.gotIt,
+        buttonIcon: null
+      }
+    : actionToContent({
+        action: callToAction,
+        user,
+        onClose: handleClose
+      })
 
   return (
     <Modal isOpen={modal.visible} onClose={handleClose} size='small'>
       <ModalHeader onClose={handleCancel}>
-        <ModalTitle icon={<IconMessageLocked />} title={messages.title} />
+        <ModalTitle
+          icon={<IconMessageLocked />}
+          title={
+            isSenderNotEligible
+              ? messages.senderNotEligibleTitle
+              : messages.title
+          }
+        />
       </ModalHeader>
       <ModalContent>
         <ModalContentText>{content}</ModalContentText>
