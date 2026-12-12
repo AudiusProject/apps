@@ -1,6 +1,7 @@
 import { useNotificationUnreadCount } from '@audius/common/api'
 import { View, Text } from 'react-native'
 
+import { getOnFillColor } from 'app/harmony-native/foundations/color/onFill'
 import { makeStyles } from 'app/styles'
 
 import type { BottomTabBarButtonProps } from './BottomTabBarButton'
@@ -29,7 +30,7 @@ const useStyles = makeStyles(({ spacing, palette, typography }) => ({
     fontFamily: typography.fontByWeight.bold,
     fontSize: typography.fontSize.xs,
     textAlign: 'center',
-    color: palette.staticWhite
+    color: getOnFillColor(palette.secondary, palette.staticWhite)
   }
 }))
 

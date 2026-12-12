@@ -14,7 +14,11 @@ import type { SvgProps } from 'react-native-svg'
 import { useDispatch, useSelector } from 'react-redux'
 
 import { Flex, IconLeading, SelectablePill } from '@audius/harmony-native'
-import { GradientIcon, GradientText } from 'app/components/core'
+import {
+  GradientIcon,
+  GradientText,
+  usePageHeaderColors
+} from 'app/components/core'
 import type { StylesProp } from 'app/styles'
 import { makeStyles } from 'app/styles'
 
@@ -91,6 +95,7 @@ export const TrendingHeader = (props: TrendingHeaderProps) => {
     children
   } = props
   const styles = useStyles()
+  const headerColors = usePageHeaderColors()
   const dispatch = useDispatch()
   const category = useSelector(getTrendingCategory) ?? 'tracks'
   const timeRange = useSelector(trendingPageSelectors.getTrendingTimeRange)
@@ -122,10 +127,15 @@ export const TrendingHeader = (props: TrendingHeaderProps) => {
           <View style={styles.headerContent}>
             <GradientIcon
               icon={Icon as ComponentType<SvgProps>}
+              colors={headerColors}
               height={20}
               style={styles.headerIcon}
             />
-            <GradientText accessibilityRole='header' style={styles.header}>
+            <GradientText
+              accessibilityRole='header'
+              colors={headerColors}
+              style={styles.header}
+            >
               {title}
             </GradientText>
           </View>

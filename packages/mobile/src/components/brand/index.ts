@@ -1,2 +1,2 @@
-export * from './brandColors'
+export * from 'app/harmony-native/foundations/color/brand'
 export * from './BrandThemeProvider'
