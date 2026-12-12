@@ -17,6 +17,7 @@ import Animated, {
 import { DEFAULT_HIT_SLOP, IconCheck } from '@audius/harmony-native'
 import { isLiquidGlassAvailable } from 'app/components/core/Screen/LiquidGlass'
 
+import { getOnFillColor } from '../../../foundations/color/onFill'
 import { useTheme } from '../../../foundations/theme'
 import { Text } from '../../Text/Text'
 import { Flex } from '../../layout'
@@ -75,13 +76,17 @@ export const SelectablePill = (props: SelectablePillProps) => {
   const restEdge = glass
     ? isDarkTheme
       ? 'rgba(255,255,255,0.22)'
-      : 'rgba(127,106,214,0.32)'
+      : 'rgba(17,17,17,0.14)'
     : isDarkTheme
       ? 'rgba(255,255,255,0.14)'
-      : 'rgba(127,106,214,0.22)'
+      : 'rgba(17,17,17,0.10)'
   const selectedFill = glass
     ? new Color(color.primary.primary).alpha(0.9).rgb().string()
     : color.primary.primary
+  const onSelectedFill = getOnFillColor(
+    color.primary.primary,
+    color.text.staticWhite
+  )
   const pillRadius = PILL_HEIGHT[size] / 2
   const [isPressing, setIsPressing] = useState(false)
   const [isSelected, setIsSelected] = useControlled({
@@ -164,7 +169,7 @@ export const SelectablePill = (props: SelectablePillProps) => {
     restEdge,
     selectedFill,
     color.text.default,
-    color.text.staticWhite
+    onSelectedFill
   ])
 
   const animatedRootStyles = useAnimatedStyle(() => {
@@ -197,10 +202,10 @@ export const SelectablePill = (props: SelectablePillProps) => {
       color: interpolateColor(
         selected.value,
         [0, 1],
-        [color.text.default, color.text.staticWhite]
+        [color.text.default, onSelectedFill]
       )
     }
-  }, [color.text.default, color.text.staticWhite])
+  }, [color.text.default, onSelectedFill])
 
   return (
     <Pressable
@@ -253,11 +258,13 @@ export const SelectablePill = (props: SelectablePillProps) => {
             />
           </Animated.View>
         ) : null}
-        {showCheck ? <IconCheck size='xs' color='staticWhite' /> : null}
+        {showCheck ? <IconCheck size='xs' fill={onSelectedFill} /> : null}
         {(isIconOnly || (size !== 'small' && Icon)) && Icon ? (
           <Icon
             size='s'
-            color={isSelected || isPressing ? 'staticWhite' : 'default'}
+            fill={
+              isSelected || isPressing ? onSelectedFill : color.icon.default
+            }
           />
         ) : null}
         {displayLabel != null ? (

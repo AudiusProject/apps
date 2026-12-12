@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
-import { BlurView } from '@react-native-community/blur'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { Platform, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { brandColors, getBrandPalette } from 'app/components/brand'
 import {
   isLiquidGlassAvailable,
   LiquidGlassView
@@ -44,8 +44,8 @@ export const GlassCard = (props: GlassCardProps) => {
           tintColor={
             strong
               ? isDark
-                ? 'rgba(20,16,36,0.25)'
-                : 'rgba(255,255,255,0.22)'
+                ? brandColors.dark.glassTint
+                : brandColors.light.glassTint
               : undefined
           }
           style={[shape, styles.clip]}
@@ -56,43 +56,21 @@ export const GlassCard = (props: GlassCardProps) => {
     )
   }
 
-  const tint = isDark
-    ? `rgba(22,18,40,${strong ? 0.62 : 0.42})`
-    : `rgba(255,255,255,${strong ? 0.7 : 0.48})`
-  const edge = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.85)'
-  const androidTint = isDark
-    ? `rgba(28,22,48,${strong ? 0.92 : 0.82})`
-    : `rgba(255,255,255,${strong ? 0.94 : 0.86})`
+  const palette = getBrandPalette(isDark)
 
   return (
     <View style={[styles.shadow, shape, style]}>
-      <View style={[shape, styles.clip]}>
-        <View pointerEvents='none' style={StyleSheet.absoluteFill}>
-          {Platform.OS === 'ios' ? (
-            <BlurView
-              blurType={isDark ? 'dark' : 'light'}
-              blurAmount={24}
-              reducedTransparencyFallbackColor={isDark ? '#1A1530' : '#FFFFFF'}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : null}
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                backgroundColor: Platform.OS === 'ios' ? tint : androidTint
-              }
-            ]}
-          />
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              shape,
-              styles.edge,
-              { borderColor: edge }
-            ]}
-          />
-        </View>
+      <View
+        style={[
+          shape,
+          styles.clip,
+          styles.edge,
+          {
+            backgroundColor: strong ? palette.raised : palette.panel,
+            borderColor: palette.glassEdge
+          }
+        ]}
+      >
         <View style={contentStyle}>{children}</View>
       </View>
     </View>
@@ -104,11 +82,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden'
   },
   shadow: {
-    shadowColor: '#2A1760',
-    shadowOpacity: 0.14,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 6
+    shadowColor: '#000000',
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 2
   },
   edge: {
     borderWidth: 1

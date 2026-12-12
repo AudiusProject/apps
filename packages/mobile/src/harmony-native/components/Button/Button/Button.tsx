@@ -11,6 +11,10 @@ import {
 
 import type { IconProps } from 'app/harmony-native/icons'
 
+import {
+  getOnFillColor,
+  getPressFillColor
+} from '../../../foundations/color/onFill'
 import { useTheme } from '../../../foundations/theme'
 import { BaseButton } from '../BaseButton/BaseButton'
 
@@ -87,22 +91,29 @@ export const Button = (props: ButtonProps) => {
       : themeColors.primary.primary
   }
 
+  const primaryFill = primaryOverrideColor ?? themeColors.primary.primary
+  const primaryPressFill = getPressFillColor(primaryFill)
+  const onPrimaryFill = getOnFillColor(
+    primaryFill,
+    themeColors.text.staticWhite
+  )
+  const onPrimaryPressFill = getOnFillColor(
+    primaryPressFill,
+    themeColors.text.staticWhite
+  )
+
   const primaryDynamicStyles = {
     default: {
-      background: primaryOverrideColor ?? themeColors.primary.primary,
-      text: themeColors.text.staticWhite,
-      icon: themeColors.icon.staticWhite,
-      border: primaryOverrideColor ?? themeColors.primary.primary
+      background: primaryFill,
+      text: onPrimaryFill,
+      icon: onPrimaryFill,
+      border: primaryFill
     },
     press: {
-      background: new Color(primaryOverrideColor ?? themeColors.primary.primary)
-        .darken(0.2)
-        .hex(),
-      text: themeColors.text.staticWhite,
-      icon: themeColors.icon.staticWhite,
-      border: new Color(primaryOverrideColor ?? themeColors.primary.primary)
-        .darken(0.2)
-        .hex()
+      background: primaryPressFill,
+      text: onPrimaryPressFill,
+      icon: onPrimaryPressFill,
+      border: primaryPressFill
     }
   }
 
@@ -123,14 +134,10 @@ export const Button = (props: ButtonProps) => {
       border: themeColors.border.strong
     },
     press: {
-      background: new Color(primaryOverrideColor ?? themeColors.primary.primary)
-        .darken(0.2)
-        .hex(),
-      text: themeColors.text.staticWhite,
-      icon: themeColors.icon.staticWhite,
-      border: new Color(primaryOverrideColor ?? themeColors.primary.primary)
-        .darken(0.2)
-        .hex()
+      background: primaryPressFill,
+      text: onPrimaryPressFill,
+      icon: onPrimaryPressFill,
+      border: primaryPressFill
     }
   }
 

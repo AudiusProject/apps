@@ -16,14 +16,14 @@ import type { CollapsibleTopTabBarProps } from 'app/components/top-tab-bar/Colla
 import { useIsDarkSignOn } from '../../components/glass/useIsDarkSignOn'
 
 const SCRIM_LIGHT = [
-  'rgba(247,244,255,0.94)',
-  'rgba(247,244,255,0.86)',
-  'rgba(247,244,255,0)'
+  'rgba(255,255,255,0.94)',
+  'rgba(255,255,255,0.86)',
+  'rgba(255,255,255,0)'
 ]
 const SCRIM_DARK = [
-  'rgba(11,8,22,0.94)',
-  'rgba(11,8,22,0.82)',
-  'rgba(11,8,22,0)'
+  'rgba(17,17,17,0.94)',
+  'rgba(17,17,17,0.82)',
+  'rgba(17,17,17,0)'
 ]
 
 type SelectedGenresTabBarProps = CollapsibleTopTabBarProps

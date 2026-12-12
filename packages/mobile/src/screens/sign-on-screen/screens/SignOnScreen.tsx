@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { RouteProp } from '@react-navigation/native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -17,6 +17,7 @@ import {
   View
 } from 'react-native'
 import Animated, {
+  Easing,
   FadeIn,
   FadeInDown,
   FadeOut,
@@ -51,6 +52,13 @@ const messages = {
   close: 'Close'
 }
 
+const easeOut = Easing.out(Easing.cubic)
+const CARD_LAYOUT_DURATION_MS = 250
+const cardLayoutTransition = LinearTransition.duration(
+  CARD_LAYOUT_DURATION_MS
+).easing(easeOut)
+const formEntering = FadeInDown.duration(300).easing(easeOut)
+
 const CreateAccountLink = (props: NonLinkProps) => {
   const { onPress } = props
 
@@ -83,6 +91,7 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
     routeOnCompletion
   } = params ?? {}
   const [screen, setScreen] = useState<SignOnScreenType>(screenParam)
+  const [animateCardLayout, setAnimateCardLayout] = useState(false)
   const insets = useSafeAreaInsets()
 
   const navigation = useNavigation()
@@ -105,6 +114,24 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
 
     setScreen(screenParam)
   }, [guestEmail, routeOnCompletion, screenParam])
+
+  const changeScreen = useCallback(
+    (nextScreen: SignOnScreenType) => {
+      if (nextScreen === screen) return
+      setAnimateCardLayout(true)
+      requestAnimationFrame(() => setScreen(nextScreen))
+    },
+    [screen]
+  )
+
+  useEffect(() => {
+    if (!animateCardLayout) return
+    const timeout = setTimeout(
+      () => setAnimateCardLayout(false),
+      CARD_LAYOUT_DURATION_MS + 100
+    )
+    return () => clearTimeout(timeout)
+  }, [animateCardLayout, screen])
 
   const isDarkMode = useColorScheme() === 'dark'
   const signOnThemeName = isDarkMode ? 'default-dark' : 'default-light'
@@ -150,16 +177,18 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
                   {messages.tagline}
                 </Text>
               </Animated.View>
-              <Animated.View layout={LinearTransition.springify().damping(20)}>
+              <Animated.View
+                layout={animateCardLayout ? cardLayoutTransition : undefined}
+              >
                 <GlassCard strong contentStyle={styles.card}>
                   <Animated.View
                     key={screen}
-                    entering={FadeInDown.springify().damping(18)}
+                    entering={formEntering}
                     exiting={FadeOut.duration(120)}
                     style={styles.form}
                   >
                     {screen === 'sign-up' ? (
-                      <CreateEmailScreen onChangeScreen={setScreen} />
+                      <CreateEmailScreen onChangeScreen={changeScreen} />
                     ) : (
                       <SignInScreen />
                     )}
@@ -168,7 +197,7 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
               </Animated.View>
               {screen === 'sign-in' ? (
                 <Animated.View entering={FadeIn.delay(150)}>
-                  <CreateAccountLink onPress={() => setScreen('sign-up')} />
+                  <CreateAccountLink onPress={() => changeScreen('sign-up')} />
                 </Animated.View>
               ) : null}
             </ScrollView>
