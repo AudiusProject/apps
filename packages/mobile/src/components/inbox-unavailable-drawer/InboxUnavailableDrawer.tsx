@@ -8,6 +8,7 @@ import {
   chatActions,
   chatSelectors,
   ChatPermissionAction,
+  InboxUnavailableReason,
   usersSocialActions
 } from '@audius/common/store'
 import { CHAT_BLOG_POST_URL } from '@audius/common/utils'
@@ -42,7 +43,11 @@ const messages = {
   unblockUser: 'Unblock User',
   learnMore: 'Learn More',
   follow: 'Follow',
-  cancel: 'Cancel'
+  cancel: 'Cancel',
+  senderNotEligibleTitle: "You Can't Start Chats Right Now",
+  senderNotEligible:
+    "To help stop spam, some accounts can't start new conversations. You can still reply when someone messages you. A profile picture, following a few artists, and listening to music can help. If this seems wrong, contact support.",
+  gotIt: 'Got It'
 }
 
 const useStyles = makeStyles(({ spacing, typography, palette }) => ({
@@ -97,7 +102,7 @@ type DrawerContentProps = {
 const DrawerContent = ({ data, onClose }: DrawerContentProps) => {
   const styles = useStyles()
   const dispatch = useDispatch()
-  const { userId, presetMessage } = data
+  const { userId, presetMessage, reason } = data
   const { data: user } = useUser(userId)
   const { callToAction } = useCanCreateChat(userId)
 
@@ -137,6 +142,24 @@ const DrawerContent = ({ data, onClose }: DrawerContentProps) => {
     }
     onClose()
   }, [userId, dispatch, onClose])
+
+  if (reason === InboxUnavailableReason.SENDER_NOT_ELIGIBLE) {
+    return (
+      <>
+        <Text style={styles.callToActionText}>
+          {messages.senderNotEligible}
+        </Text>
+        <Button
+          key={messages.gotIt}
+          onPress={onClose}
+          variant='secondary'
+          fullWidth
+        >
+          {messages.gotIt}
+        </Button>
+      </>
+    )
+  }
 
   switch (callToAction) {
     case ChatPermissionAction.FOLLOW:
@@ -224,7 +247,11 @@ export const InboxUnavailableDrawer = () => {
       <View style={styles.drawer}>
         <View style={styles.titleContainer}>
           <IconMessageLocked fill={neutralLight2} />
-          <Text style={styles.title}>{messages.title}</Text>
+          <Text style={styles.title}>
+            {data.reason === InboxUnavailableReason.SENDER_NOT_ELIGIBLE
+              ? messages.senderNotEligibleTitle
+              : messages.title}
+          </Text>
         </View>
         <View style={styles.border} />
         <DrawerContent data={data} onClose={onClose} />
