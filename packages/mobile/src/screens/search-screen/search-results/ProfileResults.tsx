@@ -4,6 +4,7 @@ import { useSearchUserResults } from '@audius/common/api'
 import type { ID } from '@audius/common/models'
 import { Kind } from '@audius/common/models'
 import { searchActions } from '@audius/common/store'
+import { keepPreviousData } from '@tanstack/react-query'
 import { useDispatch } from 'react-redux'
 
 import { Flex, useTheme } from '@audius/harmony-native'
@@ -31,10 +32,13 @@ export const ProfileResults = () => {
     isLoading,
     isFetchingNextPage,
     loadNextPage
-  } = useSearchUserResults({
-    query,
-    ...filters
-  })
+  } = useSearchUserResults(
+    {
+      query,
+      ...filters
+    },
+    { placeholderData: keepPreviousData }
+  )
   const hasNoResults = (!profiles || profiles.length === 0) && isSuccess
 
   const handlePress = useCallback(

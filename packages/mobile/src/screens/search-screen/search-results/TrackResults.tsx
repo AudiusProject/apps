@@ -6,6 +6,7 @@ import type { ID } from '@audius/common/models'
 import { Kind } from '@audius/common/models'
 import { FeatureFlags } from '@audius/common/services'
 import { searchActions } from '@audius/common/store'
+import { keepPreviousData } from '@tanstack/react-query'
 import { Keyboard } from 'react-native'
 import { useDispatch } from 'react-redux'
 
@@ -36,10 +37,13 @@ export const TrackResults = () => {
     isFetching,
     queryKey,
     pageSize
-  } = useSearchTrackResults({
-    query,
-    ...filters
-  })
+  } = useSearchTrackResults(
+    {
+      query,
+      ...filters
+    },
+    { placeholderData: keepPreviousData }
+  )
   const dispatch = useDispatch()
   const isEmptySearch = useIsEmptySearch()
 
