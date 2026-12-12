@@ -60,6 +60,7 @@ import {
 import { useChromecast } from './GoogleCast'
 import { addTracksAroundCurrent } from './addTracksAroundCurrent'
 import { RESTART_THRESHOLD_SEC, SKIP_DURATION_SEC } from './constants'
+import { createReusableSignature } from './reusableSignature'
 import { createSerialQueue } from './serialQueue'
 import { isStreamSignatureFresh } from './streamSignature'
 import { useSavePodcastProgress } from './useSavePodcastProgress'
@@ -80,6 +81,11 @@ const getArtworkTargetSize = (artwork?: Track['artwork']) =>
 const RESOLVE_AHEAD = 2
 const RESOLVE_BEHIND = 1
 const NATIVE_PLAY_SYNC_DELAY_MS = 500
+
+const getGatedContentSignature = createReusableSignature(
+  (sdk: Awaited<ReturnType<typeof audiusSdk>>) =>
+    audiusBackendInstance.signGatedContentRequest({ sdk })
+)
 
 const { getPlaying, getSeek, getCounter, getPlaybackRate, getTrackId } =
   playbackSelectors
@@ -265,8 +271,10 @@ const useQueueSync = (isAudioSetup: boolean) => {
         } else {
           const sdk = await audiusSdk()
           const nftAccessSignature = nftAccessSignatureMap[trackId]?.mp3 ?? null
-          const { data, signature } =
-            await audiusBackendInstance.signGatedContentRequest({ sdk })
+          const { data, signature } = await getGatedContentSignature(
+            currentUserId,
+            sdk
+          )
           url = await sdk.tracks.getTrackStreamUrl({
             trackId: Id.parse(track.track_id),
             userId: OptionalId.parse(currentUserId),
@@ -331,6 +339,40 @@ const useQueueSync = (isAudioSetup: boolean) => {
   const latestQueueIdxRef = useRef<number>(queueIndex)
   latestQueueIdxRef.current = queueIndex
 
+  const checkFirstTrackSource = useCallback(
+    async (
+      queueable: QueueableTrack,
+      started: Awaited<ReturnType<typeof makeTrackData>>,
+      isSuperseded: () => boolean
+    ) => {
+      const checked = await makeTrackData(queueable, undefined, {
+        isUpcoming: true
+      })
+      if (isSuperseded() || checked === unlistedTrackFallbackTrackData) return
+
+      const active = await TrackPlayer.getActiveTrack()
+      if (!active || active.url !== started.url) return
+
+      if (checked.url !== started.url) {
+        const { state } = await TrackPlayer.getPlaybackState()
+        if (state === State.Playing || isSuperseded()) return
+        const shouldPlay = await TrackPlayer.getPlayWhenReady()
+        await TrackPlayer.load(checked)
+        if (shouldPlay) await TrackPlayer.play()
+        return
+      }
+
+      if (checked.artwork !== started.artwork) {
+        const activeIndex = await TrackPlayer.getActiveTrackIndex()
+        if (activeIndex === undefined || isSuperseded()) return
+        await TrackPlayer.updateMetadataForTrack(activeIndex, {
+          artwork: checked.artwork
+        })
+      }
+    },
+    [makeTrackData]
+  )
+
   const resetQueue = useCallback(
     async (
       tracks: QueueableTrack[],
@@ -345,8 +387,15 @@ const useQueueSync = (isAudioSetup: boolean) => {
       const firstTrack = tracks[startIndex]
       if (!firstTrack) return
 
-      await TrackPlayer.add(await makeTrackData(firstTrack))
+      const firstTrackData = await makeTrackData(firstTrack, undefined, {
+        resolveMirrors: false
+      })
+      await TrackPlayer.add(firstTrackData)
       await TrackPlayer.play()
+
+      checkFirstTrackSource(firstTrack, firstTrackData, isSuperseded).catch(
+        (e) => console.error('AudioPlayer: source check failed', e)
+      )
 
       if (tracks.length > 1) {
         const remaining = tracks
@@ -382,7 +431,7 @@ const useQueueSync = (isAudioSetup: boolean) => {
         await addTracksAroundCurrent(TrackPlayer, before, after)
       }
     },
-    [makeTrackData]
+    [makeTrackData, checkFirstTrackSource]
   )
 
   const appendToQueue = useCallback(
