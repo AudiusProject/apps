@@ -35,7 +35,7 @@ export const WeeklyRotation = ({
   )
   const { trackIds, isError, isSuccess } = useWeeklyRotation(
     { limit: 30 },
-    { enabled: inView && isWeeklyRotationEnabled }
+    { enabled: isWeeklyRotationEnabled }
   )
 
   const mixProperties = useMemo(

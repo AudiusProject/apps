@@ -54,7 +54,7 @@ const SearchExploreContent = () => {
     if (query.length <= 1) {
       scrollRef.current?.scrollTo?.({ y: 0, animated: false })
     }
-  })
+  }, [query])
 
   const showSearch = Boolean(query || hasAnyFilter || category !== 'all')
 

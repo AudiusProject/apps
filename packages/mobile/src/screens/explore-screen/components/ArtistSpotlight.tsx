@@ -12,12 +12,10 @@ import { ExploreSection } from './ExploreSection'
 
 export const ArtistSpotlight = () => {
   const { spacing } = useTheme()
-  const { InViewWrapper, inView } = useDeferredElement()
+  const { InViewWrapper } = useDeferredElement()
 
-  const { data: exploreContent } = useExploreContent({ enabled: inView })
-  const { data: featuredArtists } = useUsers(exploreContent?.featuredProfiles, {
-    enabled: inView
-  })
+  const { data: exploreContent } = useExploreContent()
+  const { data: featuredArtists } = useUsers(exploreContent?.featuredProfiles)
 
   return (
     <InViewWrapper>

@@ -12,13 +12,8 @@ import { ExploreSection } from './ExploreSection'
 
 export const FeedbackTracks = () => {
   const { spacing } = useTheme()
-  const { InViewWrapper, inView } = useExploreSectionTracking(
-    'Looking for Feedback'
-  )
-  const { trackIds, isSuccess } = useFeedbackTracks(
-    { pageSize: 20 },
-    { enabled: inView }
-  )
+  const { InViewWrapper } = useExploreSectionTracking('Looking for Feedback')
+  const { trackIds, isSuccess } = useFeedbackTracks({ pageSize: 20 })
 
   if (isSuccess && trackIds.length === 0) return null
 

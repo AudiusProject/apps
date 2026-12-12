@@ -12,14 +12,10 @@ import { ExploreSection } from './ExploreSection'
 
 export const FeaturedPlaylists = () => {
   const { spacing } = useTheme()
-  const { InViewWrapper, inView } =
-    useExploreSectionTracking('Featured Playlists')
+  const { InViewWrapper } = useExploreSectionTracking('Featured Playlists')
 
-  const { data: exploreContent } = useExploreContent({ enabled: inView })
-  const { data: playlists } = useCollections(
-    exploreContent?.featuredPlaylists,
-    { enabled: inView }
-  )
+  const { data: exploreContent } = useExploreContent()
+  const { data: playlists } = useCollections(exploreContent?.featuredPlaylists)
 
   return (
     <InViewWrapper>
