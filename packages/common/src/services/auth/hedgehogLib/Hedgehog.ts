@@ -9,11 +9,7 @@ import type {
   SetAuthFn,
   SetUserFn
 } from './types'
-import {
-  getPlatformCreateKey,
-  getPlatformLocalStorage,
-  waitUntil
-} from './utils'
+import { getPlatformCreateKey, getPlatformLocalStorage } from './utils'
 
 export class Hedgehog {
   getFn: GetFn
@@ -23,6 +19,7 @@ export class Hedgehog {
   localStorage: LocalStorage
   createKey: CreateKey
   ready: boolean
+  readyPromise: Promise<void>
 
   constructor(
     getFn?: GetFn,
@@ -46,11 +43,12 @@ export class Hedgehog {
     this.ready = false
 
     if (useLocalStorage) {
-      this.restoreLocalWallet().then(() => {
+      this.readyPromise = this.restoreLocalWallet().then(() => {
         this.ready = true
       })
     } else {
       this.ready = true
+      this.readyPromise = Promise.resolve()
     }
   }
 
@@ -59,7 +57,8 @@ export class Hedgehog {
   }
 
   async waitUntilReady() {
-    await waitUntil(() => this.isReady())
+    if (this.ready) return
+    await this.readyPromise
   }
 
   async signUp({ username, password, ...optionalParams }: LoginArgs) {

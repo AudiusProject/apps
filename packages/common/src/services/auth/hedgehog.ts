@@ -164,12 +164,12 @@ export const createHedgehog = ({
   const originalLogin = hedgehog.login.bind(hedgehog)
   hedgehog.login = async (...params: Parameters<typeof originalLogin>) => {
     hedgehog.ready = false
-    try {
-      const wallet = await originalLogin(...params)
-      return wallet
-    } finally {
+    const loginPromise = originalLogin(...params)
+    const markReady = () => {
       hedgehog.ready = true
     }
+    hedgehog.readyPromise = loginPromise.then(markReady, markReady)
+    return await loginPromise
   }
 
   const originalConfirmCredentials = hedgehog.confirmCredentials.bind(hedgehog)
