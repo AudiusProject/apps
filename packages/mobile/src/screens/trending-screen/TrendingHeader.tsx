@@ -17,7 +17,8 @@ import { Flex, IconLeading, SelectablePill } from '@audius/harmony-native'
 import {
   GradientIcon,
   GradientText,
-  usePageHeaderColors
+  usePageHeaderColors,
+  usePageTitleFont
 } from 'app/components/core'
 import type { StylesProp } from 'app/styles'
 import { makeStyles } from 'app/styles'
@@ -96,6 +97,7 @@ export const TrendingHeader = (props: TrendingHeaderProps) => {
   } = props
   const styles = useStyles()
   const headerColors = usePageHeaderColors()
+  const titleFont = usePageTitleFont(styles.header)
   const dispatch = useDispatch()
   const category = useSelector(getTrendingCategory) ?? 'tracks'
   const timeRange = useSelector(trendingPageSelectors.getTrendingTimeRange)
@@ -134,7 +136,7 @@ export const TrendingHeader = (props: TrendingHeaderProps) => {
             <GradientText
               accessibilityRole='header'
               colors={headerColors}
-              style={styles.header}
+              style={[styles.header, titleFont]}
             >
               {title}
             </GradientText>

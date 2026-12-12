@@ -14,7 +14,7 @@ import {
   spacing
 } from '@audius/harmony-native'
 import type { FlexProps, BoxProps, ButtonProps } from '@audius/harmony-native'
-import { getBrandPalette } from 'app/components/brand'
+import { brandDisplayStyle, getBrandPalette } from 'app/components/brand'
 import { KeyboardAvoidingView, ScrollView } from 'app/components/core'
 
 import { useFastReferral } from '../hooks/useFastReferral'
@@ -188,6 +188,8 @@ export const Heading = (props: HeadingProps) => {
         color='heading'
         size='l'
         textAlign={centered ? 'center' : 'left'}
+        style={styles.brandHeading}
+        textBreakStrategy='simple'
       >
         {heading}
       </Text>
@@ -241,6 +243,7 @@ export const FormCard = (props: FormCardProps) => {
 }
 
 const styles = StyleSheet.create({
+  brandHeading: brandDisplayStyle(28, 36),
   page: {
     flex: 1,
     zIndex: 1

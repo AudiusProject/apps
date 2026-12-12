@@ -6,6 +6,8 @@ import { ThemeProvider } from '@emotion/react'
 
 import { applyBrandColors } from 'app/harmony-native/foundations/color/brand'
 
+import { brandFontByWeight } from './brandFonts'
+
 const LIGHT_THEME_TYPES: Theme['type'][] = [
   'default-light',
   'classic-light',
@@ -17,7 +19,11 @@ const isDarkThemeType = (type: Theme['type']) =>
 
 export const applyBrandTheme = (outer: Theme): Theme => ({
   ...outer,
-  color: applyBrandColors(outer.color, isDarkThemeType(outer.type))
+  color: applyBrandColors(outer.color, isDarkThemeType(outer.type)),
+  typography: {
+    ...outer.typography,
+    fontByWeight: { ...outer.typography.fontByWeight, ...brandFontByWeight }
+  }
 })
 
 type BrandThemeProviderProps = {

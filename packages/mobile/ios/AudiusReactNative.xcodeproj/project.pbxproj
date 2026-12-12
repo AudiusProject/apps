@@ -31,6 +31,14 @@
 		CFE33B15004249189EB75CDC /* AvenirNextLTPro-UltLt.otf in Resources */ = {isa = PBXBuildFile; fileRef = D83DC634C3DC44B588896E10 /* AvenirNextLTPro-UltLt.otf */; };
 		D8A2EF3D01D8D06DFEF19F29 /* libPods-AudiusReactNative.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 622045C334F0F16E3CF4011F /* libPods-AudiusReactNative.a */; };
 		F50849B3CA2D48F3852465FA /* AvenirNextLTPro-Light.otf in Resources */ = {isa = PBXBuildFile; fileRef = 8FFE615B56774422849C5A08 /* AvenirNextLTPro-Light.otf */; };
+		E4315B309A588CCDD540FBD7 /* Urbanist-Thin.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6C6F976C1CCA42B52EA563AC /* Urbanist-Thin.ttf */; };
+		AF5C871700DC4A4F54F9CD18 /* Urbanist-ExtraLight.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A21ECE65893412326F4832F7 /* Urbanist-ExtraLight.ttf */; };
+		822F074CA1738766B35F5772 /* Urbanist-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 49BDA24252C435A18A3735C2 /* Urbanist-Light.ttf */; };
+		69560958923E9A15EA90AA6A /* Urbanist-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A039239655D871306F8E503C /* Urbanist-Regular.ttf */; };
+		C5067FDC6FC16F9ED160F115 /* Urbanist-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8C6F064BC4B31864280AA12F /* Urbanist-Medium.ttf */; };
+		F6CA4DABE9C0334F5635FD3A /* Urbanist-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6D48B700DDA41F9137932B55 /* Urbanist-SemiBold.ttf */; };
+		22B63361F4ABC046E64D093E /* Urbanist-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DAC503592E012523E7FC8E44 /* Urbanist-Bold.ttf */; };
+		EEF5FFE55B141DBF8F0E1F14 /* Urbanist-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF8949A9223E5EF8B13C39D3 /* Urbanist-ExtraBold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -97,6 +105,14 @@
 		D40C2F0A0A4641D18D426558 /* AvenirNextLTPro-Heavy.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "AvenirNextLTPro-Heavy.otf"; path = "../src/assets/fonts/AvenirNextLTPro-Heavy.otf"; sourceTree = "<group>"; };
 		D83DC634C3DC44B588896E10 /* AvenirNextLTPro-UltLt.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "AvenirNextLTPro-UltLt.otf"; path = "../src/assets/fonts/AvenirNextLTPro-UltLt.otf"; sourceTree = "<group>"; };
 		EA6D8E31A68B4451B423AFF0 /* AvenirNextLTPro-Bold.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "AvenirNextLTPro-Bold.otf"; path = "../src/assets/fonts/AvenirNextLTPro-Bold.otf"; sourceTree = "<group>"; };
+		6C6F976C1CCA42B52EA563AC /* Urbanist-Thin.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-Thin.ttf"; path = "../src/assets/fonts/Urbanist-Thin.ttf"; sourceTree = "<group>"; };
+		A21ECE65893412326F4832F7 /* Urbanist-ExtraLight.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-ExtraLight.ttf"; path = "../src/assets/fonts/Urbanist-ExtraLight.ttf"; sourceTree = "<group>"; };
+		49BDA24252C435A18A3735C2 /* Urbanist-Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-Light.ttf"; path = "../src/assets/fonts/Urbanist-Light.ttf"; sourceTree = "<group>"; };
+		A039239655D871306F8E503C /* Urbanist-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-Regular.ttf"; path = "../src/assets/fonts/Urbanist-Regular.ttf"; sourceTree = "<group>"; };
+		8C6F064BC4B31864280AA12F /* Urbanist-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-Medium.ttf"; path = "../src/assets/fonts/Urbanist-Medium.ttf"; sourceTree = "<group>"; };
+		6D48B700DDA41F9137932B55 /* Urbanist-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-SemiBold.ttf"; path = "../src/assets/fonts/Urbanist-SemiBold.ttf"; sourceTree = "<group>"; };
+		DAC503592E012523E7FC8E44 /* Urbanist-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-Bold.ttf"; path = "../src/assets/fonts/Urbanist-Bold.ttf"; sourceTree = "<group>"; };
+		BF8949A9223E5EF8B13C39D3 /* Urbanist-ExtraBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Urbanist-ExtraBold.ttf"; path = "../src/assets/fonts/Urbanist-ExtraBold.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		ED2971642150620600B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS12.0.sdk/System/Library/Frameworks/JavaScriptCore.framework; sourceTree = DEVELOPER_DIR; };
 /* End PBXFileReference section */
@@ -239,6 +255,14 @@
 				D83DC634C3DC44B588896E10 /* AvenirNextLTPro-UltLt.otf */,
 				8FFE615B56774422849C5A08 /* AvenirNextLTPro-Light.otf */,
 				BAEB40775EC64F48AC1983F7 /* AvenirNextLTPro-Thin.otf */,
+				6C6F976C1CCA42B52EA563AC /* Urbanist-Thin.ttf */,
+				A21ECE65893412326F4832F7 /* Urbanist-ExtraLight.ttf */,
+				49BDA24252C435A18A3735C2 /* Urbanist-Light.ttf */,
+				A039239655D871306F8E503C /* Urbanist-Regular.ttf */,
+				8C6F064BC4B31864280AA12F /* Urbanist-Medium.ttf */,
+				6D48B700DDA41F9137932B55 /* Urbanist-SemiBold.ttf */,
+				DAC503592E012523E7FC8E44 /* Urbanist-Bold.ttf */,
+				BF8949A9223E5EF8B13C39D3 /* Urbanist-ExtraBold.ttf */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -351,6 +375,14 @@
 				CFE33B15004249189EB75CDC /* AvenirNextLTPro-UltLt.otf in Resources */,
 				F50849B3CA2D48F3852465FA /* AvenirNextLTPro-Light.otf in Resources */,
 				9A21B5C22EF94A738EBABFED /* AvenirNextLTPro-Thin.otf in Resources */,
+				E4315B309A588CCDD540FBD7 /* Urbanist-Thin.ttf in Resources */,
+				AF5C871700DC4A4F54F9CD18 /* Urbanist-ExtraLight.ttf in Resources */,
+				822F074CA1738766B35F5772 /* Urbanist-Light.ttf in Resources */,
+				69560958923E9A15EA90AA6A /* Urbanist-Regular.ttf in Resources */,
+				C5067FDC6FC16F9ED160F115 /* Urbanist-Medium.ttf in Resources */,
+				F6CA4DABE9C0334F5635FD3A /* Urbanist-SemiBold.ttf in Resources */,
+				22B63361F4ABC046E64D093E /* Urbanist-Bold.ttf in Resources */,
+				EEF5FFE55B141DBF8F0E1F14 /* Urbanist-ExtraBold.ttf in Resources */,
 				43C373D295154DA6B89272D5 /* Colors.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

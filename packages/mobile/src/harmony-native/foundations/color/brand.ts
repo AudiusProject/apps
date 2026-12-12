@@ -109,14 +109,18 @@ export const applyBrandColors = <C extends BrandableColor>(
       ...(surfaces ? { default: p.ink, subdued: p.subdued } : {}),
       link: p.ink,
       accent: p.ink,
-      active: p.ink
+      active: p.ink,
+      premium: p.ink,
+      special: p.ink
     },
     icon: {
       ...color.icon,
       ...(surfaces ? { default: p.ink, subdued: p.subdued } : {}),
       link: p.ink,
       accent: p.ink,
-      active: p.ink
+      active: p.ink,
+      premium: p.ink,
+      special: p.ink
     },
     background: {
       ...color.background,
@@ -141,7 +145,10 @@ export const applyBrandColors = <C extends BrandableColor>(
     },
     special: {
       ...color.special,
-      blue: p.ink
+      blue: p.ink,
+      lightGreen: p.ink,
+      default: p.ink,
+      special: p.ink
     }
   }
 }
