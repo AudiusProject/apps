@@ -26,7 +26,6 @@ import { useIsMobile } from 'hooks/useIsMobile'
 
 const messages = {
   header: 'Winners',
-  subtitle: 'Artists trending Friday at 12PM PT win 1,000 $AUDIO',
   tracks: 'Tracks',
   undergroundTracks: 'Underground',
   lastFriday: 'Last Friday',
@@ -143,9 +142,6 @@ export const WinnersView = ({
               disabled={!canGoNext}
             />
           </Flex>
-          <Text variant='body' size='s' color='subdued' textAlign='center'>
-            {messages.subtitle}
-          </Text>
         </Flex>
         <Flex gap='s' justifyContent='center' role='tablist' mt='s'>
           <SelectablePill
