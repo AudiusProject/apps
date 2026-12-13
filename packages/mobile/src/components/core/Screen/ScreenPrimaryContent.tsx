@@ -19,7 +19,7 @@ export const ScreenPrimaryContent = (props: ScreenPrimaryContentProps) => {
   }, [isScreenReady, setIsPrimaryContentReady])
 
   const screenContent =
-    skeleton || Platform.OS === 'ios' ? (
+    skeleton || Platform.OS === 'android' ? (
       children
     ) : (
       <Animated.View entering={FadeIn}>{children}</Animated.View>
