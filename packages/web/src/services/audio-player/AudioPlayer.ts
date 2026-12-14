@@ -170,14 +170,24 @@ export class AudioPlayer {
       this.audio.crossOrigin = 'anonymous'
       this.audio.src = mp3Url
       const timeout = loadTimeoutMs ?? AUDIO_LOAD_TIMEOUT_MS
-      this.loadTimeout = setTimeout(() => {
-        this.loadTimeout = null
-        if (this.audio.src && this.audio.readyState < 2) {
-          this.audio.removeAttribute('src')
-          this.audio.src = ''
-          this.onError(AudioError.AUDIO, 'timeout')
-        }
-      }, timeout)
+      const audio = this.audio
+      const armLoadTimeout = () => {
+        if (this.loadTimeout) clearTimeout(this.loadTimeout)
+        this.loadTimeout = setTimeout(() => {
+          this.loadTimeout = null
+          if (audio.src && audio.readyState < 2) {
+            audio.removeAttribute('src')
+            audio.src = ''
+            this.onError(AudioError.AUDIO, 'timeout')
+          }
+        }, timeout)
+      }
+      const extendLoadTimeout = () => {
+        if (this.loadTimeout && this.audio === audio) armLoadTimeout()
+      }
+      audio.addEventListener('progress', extendLoadTimeout)
+      audio.addEventListener('loadedmetadata', extendLoadTimeout)
+      armLoadTimeout()
       this.audio.volume = prevVolume
       this.audio.onloadedmetadata = () => (this.duration = this.audio.duration)
     }

@@ -31,7 +31,6 @@ import {
   trackPageSelectors
 } from '@audius/common/store'
 import {
-  CASCADING_TIMEOUTS_MS,
   Genre,
   Nullable,
   actionChannelDispatcher,
@@ -109,11 +108,13 @@ export const getMirrorStreamUrl = (
   return streamObj?.url ?? null
 }
 
+const STREAM_LOAD_TIMEOUTS_MS = [6000, 10000, 30000] as const
+
 const getStreamUrlAndTimeout = (
   streamObj: { url?: string; mirrors?: string[] } | null | undefined,
   retries: number
 ): { url: string | null; timeoutMs: number } => {
-  const defaultTimeout = CASCADING_TIMEOUTS_MS[2]
+  const defaultTimeout = STREAM_LOAD_TIMEOUTS_MS[2]
   if (!streamObj?.url) {
     return { url: null, timeoutMs: defaultTimeout }
   }
@@ -135,7 +136,7 @@ const getStreamUrlAndTimeout = (
   }
   const phase = Math.floor(retries / urlsPerPhase)
   const urlIndex = retries % urlsPerPhase
-  return { url: urls[urlIndex], timeoutMs: CASCADING_TIMEOUTS_MS[phase] }
+  return { url: urls[urlIndex], timeoutMs: STREAM_LOAD_TIMEOUTS_MS[phase] }
 }
 
 function* watchPlay() {
@@ -163,15 +164,6 @@ function* watchPlay() {
           return
         }
 
-        yield* call(waitForWrite)
-        const currentUserId = yield* call(queryCurrentUserId)
-        const audiusSdk = yield* getContext('audiusSdk')
-        const sdk = yield* call(audiusSdk)
-
-        const nftAccessSignatureMap = yield* select(getNftAccessSignatureMap)
-        const nftAccessSignature =
-          nftAccessSignatureMap[track.track_id]?.mp3 ?? null
-
         let trackDuration = track.duration
         const { shouldSkip, shouldPreview } = calculatePlayerBehavior(
           track,
@@ -194,6 +186,14 @@ function* watchPlay() {
 
         const isLongFormContent =
           track.genre === Genre.Podcasts || track.genre === Genre.Audiobooks
+
+        const needsAccount = !contentNodeStreamUrl || isLongFormContent
+        if (needsAccount) {
+          yield* call(waitForWrite)
+        }
+        const currentUserId = needsAccount
+          ? yield* call(queryCurrentUserId)
+          : null
 
         const createEndChannel = async (url: string, timeoutMs?: number) => {
           const endChannel = eventChannel((emitter) => {
@@ -236,6 +236,11 @@ function* watchPlay() {
             loadTimeoutMs
           )
         } else {
+          const audiusSdk = yield* getContext('audiusSdk')
+          const sdk = yield* call(audiusSdk)
+          const nftAccessSignatureMap = yield* select(getNftAccessSignatureMap)
+          const nftAccessSignature =
+            nftAccessSignatureMap[track.track_id]?.mp3 ?? null
           const { data, signature } = yield* call(
             audiusBackendInstance.signGatedContentRequest,
             { sdk }
