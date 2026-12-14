@@ -3,10 +3,12 @@ import { createContext, useContext } from 'react'
 import type { ID } from '@audius/common/models'
 
 import type { useNavigation } from 'app/hooks/useNavigation'
+import type { AppTabScreenParamList } from 'app/screens/app-screen'
+
 export type RecentUserCommentsDrawerContextType = {
   onClose: () => void
   userId: ID
-  navigation: ReturnType<typeof useNavigation>
+  navigation: ReturnType<typeof useNavigation<AppTabScreenParamList>>
 }
 
 export const RecentUserCommentsDrawerContext = createContext<
