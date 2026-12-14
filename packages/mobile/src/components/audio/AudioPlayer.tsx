@@ -64,6 +64,7 @@ import { createReusableSignature } from './reusableSignature'
 import { createSerialQueue } from './serialQueue'
 import { isStreamSignatureFresh } from './streamSignature'
 import { useSavePodcastProgress } from './useSavePodcastProgress'
+import { waitForPlaybackToStart } from './waitForPlaybackToStart'
 
 export const DEFAULT_IMAGE_URL =
   'https://download.audius.co/static-resources/preview-image.jpg'
@@ -77,6 +78,23 @@ const TRACK_ARTWORK_PREFERRED_SIZES = [
 const getArtworkTargetSize = (artwork?: Track['artwork']) =>
   TRACK_ARTWORK_PREFERRED_SIZES.find((size) => artwork?.[size]) ??
   SquareSizes.SIZE_1000_BY_1000
+
+const getSmallestArtworkSize = (artwork?: Track['artwork']) =>
+  [...TRACK_ARTWORK_PREFERRED_SIZES].reverse().find((size) => artwork?.[size])
+
+const getNativePlaybackStatus = async () => {
+  const { state } = await TrackPlayer.getPlaybackState()
+  if (state === State.Playing) return 'playing' as const
+  if (
+    state === State.Error ||
+    state === State.Paused ||
+    state === State.Stopped ||
+    state === State.Ended
+  ) {
+    return 'stopped' as const
+  }
+  return 'waiting' as const
+}
 
 const RESOLVE_AHEAD = 2
 const RESOLVE_BEHIND = 1
@@ -242,10 +260,12 @@ const useQueueSync = (isAudioSetup: boolean) => {
       retries?: number,
       {
         resolveMirrors = true,
-        isUpcoming = false
+        isUpcoming = false,
+        artworkSize
       }: {
         resolveMirrors?: boolean
         isUpcoming?: boolean
+        artworkSize?: SquareSizes
       } = {}
     ) => {
       try {
@@ -292,7 +312,10 @@ const useQueueSync = (isAudioSetup: boolean) => {
             ? `file://${getLocalTrackCoverArtPath(trackId.toString())}`
             : undefined
 
-        const artworkTargetSize = getArtworkTargetSize(track.artwork)
+        const artworkTargetSize =
+          artworkSize && track.artwork?.[artworkSize]
+            ? artworkSize
+            : getArtworkTargetSize(track.artwork)
         const imageUrl =
           localTrackImageSource ??
           (resolveMirrors
@@ -339,40 +362,6 @@ const useQueueSync = (isAudioSetup: boolean) => {
   const latestQueueIdxRef = useRef<number>(queueIndex)
   latestQueueIdxRef.current = queueIndex
 
-  const checkFirstTrackSource = useCallback(
-    async (
-      queueable: QueueableTrack,
-      started: Awaited<ReturnType<typeof makeTrackData>>,
-      isSuperseded: () => boolean
-    ) => {
-      const checked = await makeTrackData(queueable, undefined, {
-        isUpcoming: true
-      })
-      if (isSuperseded() || checked === unlistedTrackFallbackTrackData) return
-
-      const active = await TrackPlayer.getActiveTrack()
-      if (!active || active.url !== started.url) return
-
-      if (checked.url !== started.url) {
-        const { state } = await TrackPlayer.getPlaybackState()
-        if (state === State.Playing || isSuperseded()) return
-        const shouldPlay = await TrackPlayer.getPlayWhenReady()
-        await TrackPlayer.load(checked)
-        if (shouldPlay) await TrackPlayer.play()
-        return
-      }
-
-      if (checked.artwork !== started.artwork) {
-        const activeIndex = await TrackPlayer.getActiveTrackIndex()
-        if (activeIndex === undefined || isSuperseded()) return
-        await TrackPlayer.updateMetadataForTrack(activeIndex, {
-          artwork: checked.artwork
-        })
-      }
-    },
-    [makeTrackData]
-  )
-
   const resetQueue = useCallback(
     async (
       tracks: QueueableTrack[],
@@ -387,15 +376,34 @@ const useQueueSync = (isAudioSetup: boolean) => {
       const firstTrack = tracks[startIndex]
       if (!firstTrack) return
 
+      const firstArtwork = firstTrack.track?.artwork
+      const smallArtworkSize = getSmallestArtworkSize(firstArtwork)
       const firstTrackData = await makeTrackData(firstTrack, undefined, {
-        resolveMirrors: false
+        resolveMirrors: false,
+        artworkSize: smallArtworkSize
       })
       await TrackPlayer.add(firstTrackData)
       await TrackPlayer.play()
 
-      checkFirstTrackSource(firstTrack, firstTrackData, isSuperseded).catch(
-        (e) => console.error('AudioPlayer: source check failed', e)
-      )
+      const started = await waitForPlaybackToStart({
+        getStatus: getNativePlaybackStatus,
+        shouldStop: () =>
+          isSuperseded() || latestQueueIdxRef.current !== startIndex
+      })
+      if (isSuperseded()) return
+
+      const smallArtwork = smallArtworkSize && firstArtwork?.[smallArtworkSize]
+      const fullArtwork = firstArtwork?.[getArtworkTargetSize(firstArtwork)]
+      if (
+        started &&
+        fullArtwork &&
+        smallArtwork === firstTrackData.artwork &&
+        fullArtwork !== firstTrackData.artwork
+      ) {
+        await TrackPlayer.updateMetadataForTrack(0, {
+          artwork: fullArtwork
+        }).catch((e) => console.error('AudioPlayer: artwork update failed', e))
+      }
 
       if (tracks.length > 1) {
         const remaining = tracks
@@ -431,7 +439,7 @@ const useQueueSync = (isAudioSetup: boolean) => {
         await addTracksAroundCurrent(TrackPlayer, before, after)
       }
     },
-    [makeTrackData, checkFirstTrackSource]
+    [makeTrackData]
   )
 
   const appendToQueue = useCallback(
