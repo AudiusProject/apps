@@ -1,6 +1,8 @@
 import type { TextStyle } from 'react-native'
 
-export const BRAND_DISPLAY_FONT = 'Urbanist-ExtraBold'
+import { fontByWeight } from 'app/styles/typography'
+
+export const BRAND_DISPLAY_FONT = fontByWeight.bold
 
 export const brandDisplayStyle = (
   fontSize: number,
@@ -11,14 +13,3 @@ export const brandDisplayStyle = (
   lineHeight: Math.max(lineHeight, fontSize),
   includeFontPadding: false
 })
-
-export const brandFontByWeight = {
-  ultraLight: 'Urbanist-ExtraLight',
-  thin: 'Urbanist-Thin',
-  light: 'Urbanist-Light',
-  regular: 'Urbanist-Regular',
-  medium: 'Urbanist-Medium',
-  demiBold: 'Urbanist-SemiBold',
-  bold: 'Urbanist-Bold',
-  heavy: 'Urbanist-ExtraBold'
-}
