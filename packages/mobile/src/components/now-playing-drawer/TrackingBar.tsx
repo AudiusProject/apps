@@ -20,8 +20,11 @@ const { getSeek, getPaused, getBuffering } = playbackSelectors
 
 const useStyles = makeStyles(({ palette }) => ({
   rail: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     height: 2,
-    width: '100%',
     backgroundColor: palette.neutralLight7,
     overflow: 'hidden'
   },
@@ -129,6 +132,7 @@ export const TrackingBar = (props: TrackingBarProps) => {
 
   return (
     <Animated.View
+      pointerEvents='none'
       style={[
         styles.rail,
         floating ? styles.floatingRail : null,

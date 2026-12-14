@@ -84,9 +84,7 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
   trackContainer: {
     paddingRight: spacing(1),
     height: '100%',
-    width: '100%',
-    flexGrow: 1,
-    flexShrink: 1,
+    flex: 1,
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'flex-start',
@@ -99,7 +97,7 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
     overflow: 'hidden'
   },
   playContainer: {
-    flexShrink: 1,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center'
   },
@@ -228,12 +226,6 @@ export const PlayBar = (props: PlayBarProps) => {
 
   const content = (
     <>
-      <TrackingBar
-        floating={floating}
-        duration={duration}
-        mediaKey={mediaKey}
-        translateYAnimation={translationAnim}
-      />
       <View
         style={[styles.container, floating ? styles.floatingContainer : null]}
       >
@@ -293,6 +285,12 @@ export const PlayBar = (props: PlayBarProps) => {
           <PlayButton wrapperStyle={styles.playIcon} />
         </View>
       </View>
+      <TrackingBar
+        floating={floating}
+        duration={duration}
+        mediaKey={mediaKey}
+        translateYAnimation={translationAnim}
+      />
     </>
   )
 
