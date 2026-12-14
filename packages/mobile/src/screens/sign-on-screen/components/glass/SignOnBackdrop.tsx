@@ -101,10 +101,7 @@ const PhotoBackdrop = ({ photo }: { photo: SignOnBackdropPhoto }) => {
   const { width, height } = useWindowDimensions()
 
   return (
-    <View
-      pointerEvents='none'
-      style={[StyleSheet.absoluteFill, styles.ground]}
-    >
+    <View pointerEvents='none' style={[StyleSheet.absoluteFill, styles.ground]}>
       <PhotoLayer photo='crowd' isActive={photo === 'crowd'} />
       <PhotoLayer photo='booth' isActive={photo === 'booth'} />
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
