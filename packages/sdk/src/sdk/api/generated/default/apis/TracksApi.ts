@@ -196,6 +196,14 @@ export interface GetRecommendedTracksWithVersionRequest {
     userId?: string;
 }
 
+export interface GetRelatedTracksRequest {
+    trackId: string;
+    offset?: number;
+    limit?: number;
+    exclusionList?: Array<string>;
+    userId?: string;
+}
+
 export interface GetRemixableTracksRequest {
     limit?: number;
     userId?: string;
@@ -1183,6 +1191,60 @@ export class TracksApi extends runtime.BaseAPI {
      */
     async getRecommendedTracksWithVersion(params: GetRecommendedTracksWithVersionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TracksResponse> {
         const response = await this.getRecommendedTracksWithVersionRaw(params, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * @hidden
+     * Get tracks to play after the given track, ranked by how often the people who saved or reposted it also saved or reposted them, then the same artist\'s popular tracks, then trending in the track\'s genre
+     */
+    async getRelatedTracksRaw(params: GetRelatedTracksRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TracksResponse>> {
+        if (params.trackId === null || params.trackId === undefined) {
+            throw new runtime.RequiredError('trackId','Required parameter params.trackId was null or undefined when calling getRelatedTracks.');
+        }
+
+        const queryParameters: any = {};
+
+        if (params.offset !== undefined) {
+            queryParameters['offset'] = params.offset;
+        }
+
+        if (params.limit !== undefined) {
+            queryParameters['limit'] = params.limit;
+        }
+
+        if (params.exclusionList) {
+            queryParameters['exclusion_list'] = params.exclusionList;
+        }
+
+        if (params.userId !== undefined) {
+            queryParameters['user_id'] = params.userId;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
+            const token = await this.configuration.accessToken("OAuth2", ["read"]);
+            if (token) {
+                headerParameters["Authorization"] = token;
+            }
+        }
+
+        const response = await this.request({
+            path: `/tracks/{track_id}/related`.replace(`{${"track_id"}}`, encodeURIComponent(String(params.trackId))),
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TracksResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Get tracks to play after the given track, ranked by how often the people who saved or reposted it also saved or reposted them, then the same artist\'s popular tracks, then trending in the track\'s genre
+     */
+    async getRelatedTracks(params: GetRelatedTracksRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TracksResponse> {
+        const response = await this.getRelatedTracksRaw(params, initOverrides);
         return await response.value();
     }
 

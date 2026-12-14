@@ -615,6 +615,9 @@ function* watchTogglePlay() {
   })
 }
 
+// The API takes up to 200; 100 keeps the request URL short.
+const AUTOPLAY_MAX_EXCLUSIONS = 100
+
 function* handleQueueAutoplay({
   skip,
   ignoreSkip,
@@ -647,15 +650,25 @@ function* handleQueueAutoplay({
       source === QueueSource.TRACK_TRACKS && trackPageTrackId
         ? [trackPageTrackId]
         : []
+    // Leave out everything already queued, newest first, so each fetch
+    // brings tracks that are new to this session.
+    const queue = yield* select(getPlaybackQueue)
+    const queuedTrackIds = queue
+      .map((entry) => entry.trackId)
+      .filter((id): id is number => typeof id === 'number')
+      .reverse()
     const exclusionList = Array.from(
-      new Set(
-        track ? [...trackPageExclusions, track.track_id] : trackPageExclusions
-      )
-    )
+      new Set([
+        ...(track ? [track.track_id] : []),
+        ...trackPageExclusions,
+        ...queuedTrackIds
+      ])
+    ).slice(0, AUTOPLAY_MAX_EXCLUSIONS)
     yield* waitForAccount()
     const userId = yield* call(queryCurrentUserId)
     yield* put(
       playbackActions.queueAutoplay({
+        seedTrackId: track?.track_id ?? null,
         genre: track?.genre ?? '',
         exclusionList,
         currentUserId: userId
@@ -665,18 +678,41 @@ function* handleQueueAutoplay({
 }
 
 function* fetchRecommendedAutoplayTracks(
+  seedTrackId: Nullable<number> | undefined,
   genre: string,
   exclusionList: number[],
   currentUserId: Nullable<number> | undefined
 ) {
   const remoteConfigInstance = yield* getContext('remoteConfigInstance')
   const sdk = yield* getSDK()
-  const { data } = yield* call([sdk.tracks, sdk.tracks.getRecommendedTracks], {
-    genre,
-    exclusionList,
-    limit: remoteConfigInstance.getRemoteVar(IntKeys.AUTOPLAY_LIMIT) || 10,
-    userId: OptionalId.parse(currentUserId)
-  })
+  const limit = remoteConfigInstance.getRemoteVar(IntKeys.AUTOPLAY_LIMIT) || 10
+  const userId = OptionalId.parse(currentUserId)
+
+  // Tracks liked by the people who liked the seed, like SoundCloud's
+  // autoplay. Genre trending is the fallback for when there's no seed, the
+  // seed has nothing related, or the API doesn't have the endpoint yet.
+  let data: Awaited<ReturnType<typeof sdk.tracks.getRelatedTracks>>['data'] =
+    undefined
+  if (seedTrackId) {
+    try {
+      ;({ data } = yield* call([sdk.tracks, sdk.tracks.getRelatedTracks], {
+        trackId: Id.parse(seedTrackId),
+        exclusionList: exclusionList.map((id) => Id.parse(id)),
+        limit,
+        userId
+      }))
+    } catch (e) {
+      console.error('Failed to fetch related tracks for autoplay', e)
+    }
+  }
+  if (!data?.length) {
+    ;({ data } = yield* call([sdk.tracks, sdk.tracks.getRecommendedTracks], {
+      genre,
+      exclusionList,
+      limit,
+      userId
+    }))
+  }
   const tracks = transformAndCleanList(data, userTrackMetadataFromSDK)
   yield* call(primeTrackDataSaga, tracks)
   return tracks
@@ -686,11 +722,13 @@ function* watchQueueAutoplay() {
   yield* takeEvery(
     playbackActions.queueAutoplay.type,
     function* (action: ReturnType<typeof playbackActions.queueAutoplay>) {
-      const { genre, exclusionList, currentUserId } = action.payload
+      const { seedTrackId, genre, exclusionList, currentUserId } =
+        action.payload
       const isReachable = yield* select(getIsReachable)
       if (!isReachable) return
       const tracks: UserTrackMetadata[] = yield* call(
         fetchRecommendedAutoplayTracks,
+        seedTrackId,
         genre,
         exclusionList,
         currentUserId
