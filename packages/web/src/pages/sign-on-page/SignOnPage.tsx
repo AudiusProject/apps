@@ -49,6 +49,8 @@ import SignUpPage from 'pages/sign-up-page'
 import { NavHeader } from 'pages/sign-up-page/components/NavHeader'
 import landingImg from 'public-site/pages/landing-2026/assets/landing.png'
 
+import { useSignOnRemoteBackdrops } from './useSignOnRemoteBackdrops'
+
 const {
   SIGN_IN_CONFIRM_EMAIL_PAGE,
   SIGN_IN_PAGE,
@@ -203,40 +205,61 @@ type SignOnPhotoBackdropProps = {
   photo: SignOnPhoto
 }
 
-const SignOnPhotoBackdrop = ({ photo }: SignOnPhotoBackdropProps) => (
-  <Box
-    aria-hidden
-    css={{
-      position: 'absolute',
-      inset: 0,
-      backgroundColor: '#000',
-      pointerEvents: 'none'
-    }}
-  >
-    {(Object.keys(signOnPhotos) as SignOnPhoto[]).map((key) => (
-      <Box
-        key={key}
-        css={{
-          position: 'absolute',
-          inset: 0,
-          backgroundImage: `url(${signOnPhotos[key]})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          opacity: key === photo ? 1 : 0,
-          transition: 'opacity 300ms ease-in-out'
-        }}
-      />
-    ))}
+const photoLayerCss = {
+  position: 'absolute',
+  inset: 0,
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+  transition: 'opacity 300ms ease-in-out'
+} as const
+
+const SignOnPhotoBackdrop = ({ photo }: SignOnPhotoBackdropProps) => {
+  const remoteBackdrops = useSignOnRemoteBackdrops()
+
+  return (
     <Box
+      aria-hidden
       css={{
         position: 'absolute',
         inset: 0,
-        background:
-          'linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.5) 35%, rgba(0, 0, 0, 0.55) 70%, rgba(0, 0, 0, 0.85) 100%)'
+        backgroundColor: '#000',
+        pointerEvents: 'none'
       }}
-    />
-  </Box>
-)
+    >
+      {(Object.keys(signOnPhotos) as SignOnPhoto[]).map((key) => (
+        <Box
+          key={key}
+          css={{
+            ...photoLayerCss,
+            backgroundImage: `url(${signOnPhotos[key]})`,
+            opacity: key === photo ? 1 : 0
+          }}
+        />
+      ))}
+      {(Object.keys(signOnPhotos) as SignOnPhoto[]).map((key) => {
+        const remoteUrl = remoteBackdrops[key]
+        return (
+          <Box
+            key={`remote-${key}`}
+            css={{
+              ...photoLayerCss,
+              backgroundImage: remoteUrl ? `url(${remoteUrl})` : 'none',
+              opacity: remoteUrl && key === photo ? 1 : 0
+            }}
+          />
+        )
+      })}
+      <Box
+        css={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.5) 35%, rgba(0, 0, 0, 0.55) 70%, rgba(0, 0, 0, 0.85) 100%)'
+        }}
+      />
+    </Box>
+  )
+}
 
 type MobileSignOnRootProps = RootProps & {
   photo: SignOnPhoto | null

@@ -1,4 +1,4 @@
-import { memo, useEffect } from 'react'
+import { memo, useEffect, useState } from 'react'
 
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, {
@@ -20,6 +20,7 @@ import imageSignOnBackdropCrowd from 'app/assets/images/imageSignOnBackdropCrowd
 import { getBrandPalette } from 'app/components/brand'
 
 import { useIsDarkSignOn } from './useIsDarkSignOn'
+import { useSignOnRemoteBackdrops } from './useSignOnRemoteBackdrops'
 
 export type SignOnBackdropPhoto = 'crowd' | 'booth'
 
@@ -66,12 +67,42 @@ const MonoBackdrop = () => {
   )
 }
 
+const RemotePhoto = ({ uri }: { uri: string }) => {
+  const [loadedUri, setLoadedUri] = useState<string | null>(null)
+  const isLoaded = loadedUri === uri
+  const opacity = useSharedValue(0)
+
+  useEffect(() => {
+    opacity.value = withTiming(isLoaded ? 1 : 0, {
+      duration: CROSSFADE_DURATION_MS,
+      easing: crossfadeEasing
+    })
+  }, [isLoaded, opacity])
+
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }))
+
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, animatedStyle]}>
+      <Image
+        source={{ uri, cache: 'force-cache' }}
+        style={styles.photo}
+        resizeMode='cover'
+        fadeDuration={0}
+        onLoad={() => setLoadedUri(uri)}
+        accessibilityIgnoresInvertColors
+      />
+    </Animated.View>
+  )
+}
+
 const PhotoLayer = ({
   photo,
-  isActive
+  isActive,
+  remoteUri
 }: {
   photo: SignOnBackdropPhoto
   isActive: boolean
+  remoteUri?: string
 }) => {
   const opacity = useSharedValue(isActive ? 1 : 0)
 
@@ -93,17 +124,27 @@ const PhotoLayer = ({
         fadeDuration={0}
         accessibilityIgnoresInvertColors
       />
+      {remoteUri ? <RemotePhoto key={remoteUri} uri={remoteUri} /> : null}
     </Animated.View>
   )
 }
 
 const PhotoBackdrop = ({ photo }: { photo: SignOnBackdropPhoto }) => {
   const { width, height } = useWindowDimensions()
+  const remoteBackdrops = useSignOnRemoteBackdrops()
 
   return (
     <View pointerEvents='none' style={[StyleSheet.absoluteFill, styles.ground]}>
-      <PhotoLayer photo='crowd' isActive={photo === 'crowd'} />
-      <PhotoLayer photo='booth' isActive={photo === 'booth'} />
+      <PhotoLayer
+        photo='crowd'
+        isActive={photo === 'crowd'}
+        remoteUri={remoteBackdrops.crowd}
+      />
+      <PhotoLayer
+        photo='booth'
+        isActive={photo === 'booth'}
+        remoteUri={remoteBackdrops.booth}
+      />
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id='signOnScrim' x1='0' y1='0' x2='0' y2='1'>
