@@ -118,8 +118,6 @@ export const useTrackPageLineup = (
         limit: pageSize,
         offset: 0
       })
-      // Tracks liked by the people who liked this one. Genre trending is the
-      // fallback when it has none or the API doesn't have the endpoint yet.
       const getGenreTrending = () =>
         sdk.tracks.getTrendingTracks({
           genre: heroTrack.genre,
@@ -129,8 +127,6 @@ export const useTrackPageLineup = (
         .getRelatedTracks({
           trackId: Id.parse(trackId),
           userId: OptionalId.parse(currentUserId),
-          // A couple extra, since the same artist's tracks may already be in
-          // the "more by" section.
           limit: pageSize + 2
         })
         .then((res) => (res.data?.length ? res : getGenreTrending()))

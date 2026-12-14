@@ -615,7 +615,6 @@ function* watchTogglePlay() {
   })
 }
 
-// The API takes up to 200; 100 keeps the request URL short.
 const AUTOPLAY_MAX_EXCLUSIONS = 100
 
 function* handleQueueAutoplay({
@@ -650,8 +649,6 @@ function* handleQueueAutoplay({
       source === QueueSource.TRACK_TRACKS && trackPageTrackId
         ? [trackPageTrackId]
         : []
-    // Leave out everything already queued, newest first, so each fetch
-    // brings tracks that are new to this session.
     const queue = yield* select(getPlaybackQueue)
     const queuedTrackIds = queue
       .map((entry) => entry.trackId)
@@ -688,9 +685,6 @@ function* fetchRecommendedAutoplayTracks(
   const limit = remoteConfigInstance.getRemoteVar(IntKeys.AUTOPLAY_LIMIT) || 10
   const userId = OptionalId.parse(currentUserId)
 
-  // Tracks liked by the people who liked the seed, like SoundCloud's
-  // autoplay. Genre trending is the fallback for when there's no seed, the
-  // seed has nothing related, or the API doesn't have the endpoint yet.
   let data: Awaited<ReturnType<typeof sdk.tracks.getRelatedTracks>>['data'] =
     undefined
   if (seedTrackId) {

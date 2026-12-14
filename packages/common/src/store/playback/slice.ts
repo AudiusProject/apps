@@ -145,8 +145,6 @@ type ErrorPayload = {
 type SetRetriesPayload = { retries: number }
 
 type QueueAutoplayPayload = {
-  // The track autoplay picks up from. Related tracks come from it; genre is
-  // the fallback when it has none.
   seedTrackId?: Nullable<ID>
   genre: string
   exclusionList: number[]
