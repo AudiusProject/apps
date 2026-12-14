@@ -6,6 +6,7 @@ import IconFavoriteOffLight from 'app/assets/animations/iconFavoriteTrackTileOff
 import IconFavoriteOnLight from 'app/assets/animations/iconFavoriteTrackTileOnLight.json'
 import type { AnimatedButtonProps } from 'app/components/core'
 import { AnimatedButton } from 'app/components/core'
+import { useIsGuest } from 'app/hooks/useRequiresAccount'
 import { makeAnimations } from 'app/styles'
 import { colorize } from 'app/utils/colorizeLottie'
 
@@ -43,11 +44,13 @@ export const FavoriteButton = (props: FavoriteButtonProps) => {
   )
 
   const animations = useAnimations()
+  const isGuest = useIsGuest()
 
   return (
     <AnimatedButton
       {...other}
       haptics={!isActive}
+      skipAnimation={isGuest}
       iconIndex={isActive ? 1 : 0}
       iconJSON={animations}
       wrapperStyle={wrapperStyle}

@@ -6,6 +6,7 @@ import IconRepostOffLight from 'app/assets/animations/iconRepostTrackTileOffLigh
 import IconRepostOnLight from 'app/assets/animations/iconRepostTrackTileOnLight.json'
 import type { AnimatedButtonProps } from 'app/components/core'
 import { AnimatedButton } from 'app/components/core'
+import { useIsGuest } from 'app/hooks/useRequiresAccount'
 import { makeAnimations } from 'app/styles'
 import { colorize } from 'app/utils/colorizeLottie'
 
@@ -42,11 +43,13 @@ export const RepostButton = (props: RepostButtonProps) => {
   )
 
   const animations = useAnimations()
+  const isGuest = useIsGuest()
 
   return (
     <AnimatedButton
       {...other}
       haptics={!isActive}
+      skipAnimation={isGuest}
       iconIndex={isActive ? 1 : 0}
       iconJSON={animations}
       wrapperStyle={wrapperStyle}

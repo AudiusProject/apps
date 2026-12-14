@@ -4,6 +4,7 @@ import IconFavoriteOffLight from 'app/assets/animations/iconFavoriteOffLight.jso
 import IconFavoriteOnLight from 'app/assets/animations/iconFavoriteOnLight.json'
 import type { AnimatedButtonProps } from 'app/components/core'
 import { AnimatedButton } from 'app/components/core'
+import { useIsGuest } from 'app/hooks/useRequiresAccount'
 import { colorize } from 'app/utils/colorizeLottie'
 import { useThemeColors } from 'app/utils/theme'
 
@@ -14,6 +15,7 @@ type FavoriteButtonProps = Omit<AnimatedButtonProps, 'iconJSON'> & {
 export const FavoriteButton = (props: FavoriteButtonProps) => {
   const { iconIndex, isOwner = false } = props
   const { neutralLight6, neutral, primary } = useThemeColors()
+  const isGuest = useIsGuest()
 
   const iconJSON = useMemo(() => {
     const ColorizedFavoriteOnIcon = colorize(IconFavoriteOnLight, {
@@ -29,6 +31,11 @@ export const FavoriteButton = (props: FavoriteButtonProps) => {
   }, [isOwner, neutral, neutralLight6, primary])
 
   return (
-    <AnimatedButton {...props} haptics={iconIndex === 0} iconJSON={iconJSON} />
+    <AnimatedButton
+      {...props}
+      haptics={iconIndex === 0}
+      skipAnimation={isGuest}
+      iconJSON={iconJSON}
+    />
   )
 }
