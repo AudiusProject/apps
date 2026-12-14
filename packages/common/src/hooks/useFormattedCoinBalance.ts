@@ -12,6 +12,14 @@ import {
   formatNumberCommas
 } from '../utils'
 
+type UseFormattedCoinBalanceOptions = {
+  locale?: string
+  isPolling?: boolean
+  pollingInterval?: number
+  includeExternalWallets?: boolean
+  includeStaked?: boolean
+}
+
 type UseFormattedCoinBalanceReturn = {
   coinBalance: FixedDecimal | null
   coinBalanceFormatted: string | null
@@ -25,11 +33,13 @@ type UseFormattedCoinBalanceReturn = {
 
 export const useFormattedCoinBalance = (
   mint: string,
-  locale: string = 'en-US',
-  isPolling?: boolean,
-  pollingInterval?: number,
-  includeExternalWallets: boolean = true,
-  includeStaked: boolean = true
+  {
+    locale = 'en-US',
+    isPolling,
+    pollingInterval,
+    includeExternalWallets = true,
+    includeStaked = true
+  }: UseFormattedCoinBalanceOptions = {}
 ): UseFormattedCoinBalanceReturn => {
   const { data: coinBalance, isPending: isCoinBalanceLoading } = useCoinBalance(
     {
