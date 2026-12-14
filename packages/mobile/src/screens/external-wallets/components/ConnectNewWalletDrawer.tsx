@@ -1,8 +1,8 @@
 import { View } from 'react-native'
 
+import { LoadingSpinner } from '@audius/harmony-native'
 import { Text } from 'app/components/core'
 import { NativeDrawer } from 'app/components/drawer'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { makeStyles } from 'app/styles'
 import { isSolanaPhone } from 'app/utils/os'
 

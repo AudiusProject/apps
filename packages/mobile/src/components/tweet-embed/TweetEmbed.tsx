@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Linking, StyleSheet, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 
-import LoadingSpinner from 'app/components/loading-spinner'
+import { LoadingSpinner } from '@audius/harmony-native'
 import { useThemeColors } from 'app/utils/theme'
 
 const styles = StyleSheet.create({
@@ -51,7 +51,7 @@ const TweetEmbed = ({ options, tweetId }: Props) => {
     <>
       {isLoading && (
         <View style={styles.spinnerContainer}>
-          <LoadingSpinner color={neutralLight4} />
+          <LoadingSpinner fill={neutralLight4} />
         </View>
       )}
       <View style={{ width: '100%', height }}>

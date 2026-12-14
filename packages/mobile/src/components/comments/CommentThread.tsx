@@ -16,10 +16,9 @@ import {
   IconCaretDown,
   IconCaretUp,
   PlainButton,
+  LoadingSpinner,
   useTheme
 } from '@audius/harmony-native'
-
-import LoadingSpinner from '../loading-spinner/LoadingSpinner'
 
 import { CommentBlock } from './CommentBlock'
 

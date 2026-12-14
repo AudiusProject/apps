@@ -12,7 +12,14 @@ import { Pressable, View } from 'react-native'
 import { KeyboardAwareFlatList } from 'react-native-keyboard-aware-scroll-view'
 import { useDebounce } from 'react-use'
 
-import { IconSearch, Avatar, Flex, Text, Divider } from '@audius/harmony-native'
+import {
+  IconSearch,
+  Avatar,
+  Flex,
+  Text,
+  Divider,
+  LoadingSpinner
+} from '@audius/harmony-native'
 import {
   Screen,
   ScreenContent,
@@ -20,7 +27,6 @@ import {
   HeaderShadow
 } from 'app/components/core'
 import { useProfilePicture } from 'app/components/image/UserImage'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { userSelectionCallbacks } from 'app/components/send-tokens-drawer/components/UserSearchAutocomplete'
 import { UserLink } from 'app/components/user-link/UserLink'
 import { useNavigation } from 'app/hooks/useNavigation'

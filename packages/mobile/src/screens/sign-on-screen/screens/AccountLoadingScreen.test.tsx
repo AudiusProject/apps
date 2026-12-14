@@ -31,13 +31,6 @@ jest.mock('../hooks/useFastReferral', () => ({
   useFastReferral: () => mockIsFastReferral
 }))
 
-jest.mock('app/components/loading-spinner', () => {
-  const React = require('react')
-  const { View } = require('react-native')
-  return (props: Record<string, unknown>) =>
-    React.createElement(View, { ...props, testID: 'loading-spinner' })
-})
-
 jest.mock('../components/layout', () => {
   const React = require('react')
   const { Text, View } = require('react-native')
@@ -80,6 +73,8 @@ jest.mock(
           { accessibilityRole: 'button', onPress },
           React.createElement(Text, null, children)
         ),
+      LoadingSpinner: (props: Record<string, unknown>) =>
+        React.createElement(View, { ...props, testID: 'loading-spinner' }),
       Flex: ({ children }: { children: React.ReactNode }) =>
         React.createElement(View, null, children)
     }

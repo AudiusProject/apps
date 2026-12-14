@@ -4,8 +4,7 @@ import { tokenDashboardPageSelectors } from '@audius/common/store'
 import { FlatList, View } from 'react-native'
 import { useSelector } from 'react-redux'
 
-import { Divider, Flex, Text } from '@audius/harmony-native'
-import LoadingSpinner from 'app/components/loading-spinner'
+import { Divider, Flex, Text, LoadingSpinner } from '@audius/harmony-native'
 import { makeStyles } from 'app/styles'
 
 import { LinkedWallet } from './LinkedWallet'
