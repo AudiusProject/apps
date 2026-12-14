@@ -335,6 +335,9 @@ export class FixedDecimal<BigIntBrand extends bigint = bigint> {
     if (digitsToRemove < 0) {
       throw new RangeError('Digits must be non-negative')
     }
+    if (digitsToRemove === 0) {
+      return this
+    }
     const signMultiplier = this.value > 0 ? BigInt(1) : BigInt(-1)
     const divisor = BigInt(10 ** (digitsToRemove - 1))
     let quotient = this.value / divisor
@@ -447,22 +450,28 @@ export class FixedDecimal<BigIntBrand extends bigint = bigint> {
       ...this._defaultFormatOptions,
       ...options
     }
+    // maximumFractionDigits is an upper bound, so there's nothing to round off
+    // past the decimal places the value has.
+    const fractionDigits = Math.min(
+      mergedOptions.maximumFractionDigits ?? this.decimalPlaces,
+      this.decimalPlaces
+    )
     let str = ''
     switch (mergedOptions.roundingMode) {
       case 'ceil':
-        str = this.ceil(mergedOptions.maximumFractionDigits).toString()
+        str = this.ceil(fractionDigits).toString()
         break
       case 'floor':
-        str = this.floor(mergedOptions.maximumFractionDigits).toString()
+        str = this.floor(fractionDigits).toString()
         break
       case 'trunc':
-        str = this.trunc(mergedOptions.maximumFractionDigits).toString()
+        str = this.trunc(fractionDigits).toString()
         break
       case 'halfExpand':
-        str = this.round(mergedOptions.maximumFractionDigits).toString()
+        str = this.round(fractionDigits).toString()
         break
       case 'expand':
-        str = this.expand(mergedOptions.maximumFractionDigits).toString()
+        str = this.expand(fractionDigits).toString()
         break
     }
 
