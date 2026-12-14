@@ -143,7 +143,6 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
   const isDarkMode = useColorScheme() === 'dark'
   const signOnThemeName = isDarkMode ? 'default-dark' : 'default-light'
 
-  // The event photo sits behind the status bar in both themes.
   useStatusBarStyle('light-content')
 
   if (!isSplashScreenDismissed) return null
@@ -258,9 +257,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: spacing.l
   },
-  // Secondary copy over the photo: white at reduced strength rather than the
-  // theme's subdued gray, which loses contrast against the darkened image.
-  // Set as a color (not opacity) so nested links stay full white.
   subduedOnPhoto: {
     color: 'rgba(255, 255, 255, 0.8)'
   }

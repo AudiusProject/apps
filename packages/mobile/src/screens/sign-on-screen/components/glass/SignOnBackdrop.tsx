@@ -21,11 +21,6 @@ import { getBrandPalette } from 'app/components/brand'
 
 import { useIsDarkSignOn } from './useIsDarkSignOn'
 
-/**
- * Black and white photos from Audius events, shown behind the sign-on entry
- * screen. Both are grayscale portrait crops so they hold the mono look in
- * either theme.
- */
 export type SignOnBackdropPhoto = 'crowd' | 'booth'
 
 const photoSources = {
@@ -37,10 +32,6 @@ const CROSSFADE_DURATION_MS = 300
 const crossfadeEasing = Easing.inOut(Easing.quad)
 
 type SignOnBackdropProps = {
-  /**
-   * When set, renders a darkened event photo instead of the flat mono
-   * backdrop. Content above it should use static white text and icons.
-   */
   photo?: SignOnBackdropPhoto
 }
 
@@ -116,8 +107,6 @@ const PhotoBackdrop = ({ photo }: { photo: SignOnBackdropPhoto }) => {
     >
       <PhotoLayer photo='crowd' isActive={photo === 'crowd'} />
       <PhotoLayer photo='booth' isActive={photo === 'booth'} />
-      {/* Scrim: darker at the top (status bar, logo) and bottom (links),
-          lighter through the middle so the photo reads behind the card. */}
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id='signOnScrim' x1='0' y1='0' x2='0' y2='1'>

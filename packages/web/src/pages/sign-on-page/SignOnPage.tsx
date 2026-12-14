@@ -176,10 +176,6 @@ const DesktopSignOnRoot = (props: RootProps) => {
   )
 }
 
-/**
- * Black and white Audius event photos shown behind the mobile web entry
- * screens (sign up and sign in). Later steps keep the plain surface.
- */
 type SignOnPhoto = 'crowd' | 'booth'
 
 const signOnPhotos: Record<SignOnPhoto, string> = {
@@ -231,7 +227,6 @@ const SignOnPhotoBackdrop = ({ photo }: SignOnPhotoBackdropProps) => (
         }}
       />
     ))}
-    {/* Scrim: darker at the top and bottom, lighter through the middle */}
     <Box
       css={{
         position: 'absolute',
@@ -295,8 +290,6 @@ export const SignOnPage = () => {
   const systemAppearance = useSelector(getSystemAppearance)
   const location = useLocation()
   const mobilePhoto = isMobile ? getSignOnPhoto(location.pathname) : null
-  // Entry screens on mobile sit on a darkened photo, so they always use the
-  // dark theme to keep text and fields readable.
   const signOnTheme: Theme =
     mobilePhoto || systemAppearance === SystemAppearance.DARK
       ? 'default-dark'
