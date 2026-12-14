@@ -33,6 +33,7 @@ export type AnimatedButtonProps = {
   haptics?: Haptics
   hapticsConfig?: Haptics[]
   waitForAnimationFinish?: boolean
+  skipAnimation?: boolean
   children?: ReactNode
   lottieProps?: Partial<LottieViewProps>
 } & PressableProps
@@ -51,6 +52,7 @@ export const AnimatedButton = ({
   haptics,
   hapticsConfig,
   waitForAnimationFinish = true,
+  skipAnimation = false,
   children,
   lottieProps,
   ...pressableProps
@@ -116,6 +118,11 @@ export const AnimatedButton = ({
   const handlePress = useCallback(() => {
     handleHaptics()
 
+    if (skipAnimation) {
+      onPress?.()
+      return
+    }
+
     if (hasMultipleStates || !isActive) {
       isAnimatingRef.current = true
       animationRef.current?.play()
@@ -131,6 +138,7 @@ export const AnimatedButton = ({
     hasMultipleStates,
     animationRef,
     waitForAnimationFinish,
+    skipAnimation,
     onPress
   ])
 
