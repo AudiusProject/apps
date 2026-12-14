@@ -685,8 +685,7 @@ function* fetchRecommendedAutoplayTracks(
   const limit = remoteConfigInstance.getRemoteVar(IntKeys.AUTOPLAY_LIMIT) || 10
   const userId = OptionalId.parse(currentUserId)
 
-  let data: Awaited<ReturnType<typeof sdk.tracks.getRelatedTracks>>['data'] =
-    undefined
+  let data: Awaited<ReturnType<typeof sdk.tracks.getRelatedTracks>>['data']
   if (seedTrackId) {
     try {
       ;({ data } = yield* call([sdk.tracks, sdk.tracks.getRelatedTracks], {
