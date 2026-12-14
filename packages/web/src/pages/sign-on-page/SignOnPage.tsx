@@ -25,6 +25,8 @@ import {
 } from 'react-router'
 import { useEffectOnce, useLocalStorage } from 'react-use'
 
+import signOnBackdropBooth from 'assets/img/signOnBackdropBooth.webp'
+import signOnBackdropCrowd from 'assets/img/signOnBackdropCrowd.webp'
 import { useModalState } from 'common/hooks/useModalState'
 import {
   fetchReferrer,
@@ -174,10 +176,79 @@ const DesktopSignOnRoot = (props: RootProps) => {
   )
 }
 
-type MobileSignOnRootProps = RootProps
+/**
+ * Black and white Audius event photos shown behind the mobile web entry
+ * screens (sign up and sign in). Later steps keep the plain surface.
+ */
+type SignOnPhoto = 'crowd' | 'booth'
+
+const signOnPhotos: Record<SignOnPhoto, string> = {
+  crowd: signOnBackdropCrowd,
+  booth: signOnBackdropBooth
+}
+
+const isExactRoute = (paths: string[], pathname: string) =>
+  paths.some((path) => {
+    const match = matchPath(path, pathname)
+    return match && match.pathname === pathname
+  })
+
+const getSignOnPhoto = (pathname: string): SignOnPhoto | null => {
+  if (isExactRoute([SIGN_UP_PAGE, SIGN_UP_EMAIL_PAGE], pathname)) {
+    return 'crowd'
+  }
+  if (isExactRoute([SIGN_IN_PAGE], pathname)) {
+    return 'booth'
+  }
+  return null
+}
+
+type SignOnPhotoBackdropProps = {
+  photo: SignOnPhoto
+}
+
+const SignOnPhotoBackdrop = ({ photo }: SignOnPhotoBackdropProps) => (
+  <Box
+    aria-hidden
+    css={{
+      position: 'absolute',
+      inset: 0,
+      backgroundColor: '#000',
+      pointerEvents: 'none'
+    }}
+  >
+    {(Object.keys(signOnPhotos) as SignOnPhoto[]).map((key) => (
+      <Box
+        key={key}
+        css={{
+          position: 'absolute',
+          inset: 0,
+          backgroundImage: `url(${signOnPhotos[key]})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          opacity: key === photo ? 1 : 0,
+          transition: 'opacity 300ms ease-in-out'
+        }}
+      />
+    ))}
+    {/* Scrim: darker at the top and bottom, lighter through the middle */}
+    <Box
+      css={{
+        position: 'absolute',
+        inset: 0,
+        background:
+          'linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.5) 35%, rgba(0, 0, 0, 0.55) 70%, rgba(0, 0, 0, 0.85) 100%)'
+      }}
+    />
+  </Box>
+)
+
+type MobileSignOnRootProps = RootProps & {
+  photo: SignOnPhoto | null
+}
 
 const MobileSignOnRoot = (props: MobileSignOnRootProps) => {
-  const { children } = props
+  const { children, photo } = props
 
   return (
     <Flex
@@ -186,10 +257,11 @@ const MobileSignOnRoot = (props: MobileSignOnRootProps) => {
       css={{
         position: 'relative',
         minHeight: '100dvh',
-        backgroundColor: 'var(--harmony-bg-surface-1)',
+        backgroundColor: photo ? '#000' : 'var(--harmony-bg-surface-1)',
         paddingTop: 'env(safe-area-inset-top, 0px)'
       }}
     >
+      {photo ? <SignOnPhotoBackdrop photo={photo} /> : null}
       <Flex
         direction='column'
         w='100%'
@@ -197,6 +269,7 @@ const MobileSignOnRoot = (props: MobileSignOnRootProps) => {
         justifyContent='flex-start'
         alignItems='stretch'
         css={{
+          position: 'relative',
           overflow: 'auto',
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
@@ -220,8 +293,12 @@ export const SignOnPage = () => {
   const signOnStatus = useSelector(getStatus)
   const routeOnExit = useSelector(getRouteOnExit)
   const systemAppearance = useSelector(getSystemAppearance)
+  const location = useLocation()
+  const mobilePhoto = isMobile ? getSignOnPhoto(location.pathname) : null
+  // Entry screens on mobile sit on a darkened photo, so they always use the
+  // dark theme to keep text and fields readable.
   const signOnTheme: Theme =
-    systemAppearance === SystemAppearance.DARK
+    mobilePhoto || systemAppearance === SystemAppearance.DARK
       ? 'default-dark'
       : 'default-light'
   const dispatch = useDispatch()
@@ -308,8 +385,6 @@ export const SignOnPage = () => {
     }
   })
 
-  const SignOnRoot = isMobile ? MobileSignOnRoot : DesktopSignOnRoot
-  const location = useLocation()
   const isSignUp = location.pathname.startsWith(SIGN_UP_PAGE)
 
   const hasSucceededRef = useRef(false)
@@ -321,12 +396,20 @@ export const SignOnPage = () => {
     return <Navigate to={completionRoute || FEED_PAGE} />
   }
 
+  const content = (
+    <>
+      <NavHeader />
+      {isSignUp ? <SignUpPage /> : <SignInPage />}
+    </>
+  )
+
   return (
     <HarmonyThemeProvider theme={signOnTheme}>
-      <SignOnRoot>
-        <NavHeader />
-        {isSignUp ? <SignUpPage /> : <SignInPage />}
-      </SignOnRoot>
+      {isMobile ? (
+        <MobileSignOnRoot photo={mobilePhoto}>{content}</MobileSignOnRoot>
+      ) : (
+        <DesktopSignOnRoot>{content}</DesktopSignOnRoot>
+      )}
     </HarmonyThemeProvider>
   )
 }

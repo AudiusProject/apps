@@ -34,6 +34,7 @@ import {
   ThemeProvider as HarmonyThemeProvider
 } from '@audius/harmony-native'
 import type { NonLinkProps } from 'app/harmony-native/components/TextLink/types'
+import { useStatusBarStyle } from 'app/hooks/useStatusBarStyle'
 import { dispatch } from 'app/store'
 
 import { GlassCard } from '../components/glass/GlassCard'
@@ -63,9 +64,15 @@ const CreateAccountLink = (props: NonLinkProps) => {
   const { onPress } = props
 
   return (
-    <Text variant='body' size='l' textAlign='center' color='subdued'>
+    <Text
+      variant='body'
+      size='l'
+      textAlign='center'
+      color='staticWhite'
+      style={styles.subduedOnPhoto}
+    >
       {messages.newToAudius}{' '}
-      <TextLink variant='visible' onPress={onPress}>
+      <TextLink variant='inverted' showUnderline onPress={onPress}>
         {messages.createAccount}
       </TextLink>
     </Text>
@@ -136,13 +143,16 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
   const isDarkMode = useColorScheme() === 'dark'
   const signOnThemeName = isDarkMode ? 'default-dark' : 'default-light'
 
+  // The event photo sits behind the status bar in both themes.
+  useStatusBarStyle('light-content')
+
   if (!isSplashScreenDismissed) return null
 
   return (
     <HarmonyThemeProvider themeName={signOnThemeName}>
       <SignOnThemeProvider>
         <View style={styles.root}>
-          <SignOnBackdrop />
+          <SignOnBackdrop photo={screen === 'sign-up' ? 'crowd' : 'booth'} />
           <KeyboardAvoidingView
             style={styles.root}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -166,13 +176,14 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
                 <IconAudiusLogoHorizontalNew
                   height={44}
                   width={216}
-                  color='default'
+                  color='staticWhite'
                 />
                 <Text
                   variant='body'
                   size='l'
-                  color='subdued'
+                  color='staticWhite'
                   textAlign='center'
+                  style={styles.subduedOnPhoto}
                 >
                   {messages.tagline}
                 </Text>
@@ -213,7 +224,7 @@ export const SignOnScreen = (props: SignOnScreenProps) => {
                 { top: insets.top + spacing.m, opacity: pressed ? 0.5 : 1 }
               ]}
             >
-              <IconClose size='l' color='default' />
+              <IconClose size='l' color='staticWhite' />
             </Pressable>
           ) : null}
         </View>
@@ -246,5 +257,11 @@ const styles = StyleSheet.create({
   close: {
     position: 'absolute',
     right: spacing.l
+  },
+  // Secondary copy over the photo: white at reduced strength rather than the
+  // theme's subdued gray, which loses contrast against the darkened image.
+  // Set as a color (not opacity) so nested links stay full white.
+  subduedOnPhoto: {
+    color: 'rgba(255, 255, 255, 0.8)'
   }
 })
