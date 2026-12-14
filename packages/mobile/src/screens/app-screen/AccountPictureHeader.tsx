@@ -9,10 +9,14 @@ import Animated, {
 } from 'react-native-reanimated'
 import type { SharedValue } from 'react-native-reanimated'
 
-import { useTheme } from '@audius/harmony-native'
+import { Flex, IconUser, useTheme } from '@audius/harmony-native'
 import { ProfilePicture } from 'app/components/core'
 import { useRequiresAccountHandler } from 'app/hooks/useRequiresAccount'
 import { makeStyles } from 'app/styles'
+
+const messages = {
+  guestAccount: 'Sign in or create an account'
+}
 
 const useStyles = makeStyles(({ spacing }) => ({
   root: {
@@ -48,17 +52,32 @@ export const AccountPictureHeader = (props: AccountPictureHeaderProps) => {
     <Animated.View style={[animatedStyle, style]}>
       <TouchableOpacity
         onPress={onPress}
+        accessibilityRole='button'
+        accessibilityLabel={accountId ? undefined : messages.guestAccount}
         style={
           isManagedAccount
             ? [styles.managedRing, { borderColor: color.background.accent }]
             : undefined
         }
       >
-        <ProfilePicture
-          userId={accountId}
-          style={styles.root}
-          borderWidth='thin'
-        />
+        {accountId ? (
+          <ProfilePicture
+            userId={accountId}
+            style={styles.root}
+            borderWidth='thin'
+          />
+        ) : (
+          <Flex
+            style={styles.root}
+            alignItems='center'
+            justifyContent='center'
+            borderRadius='circle'
+            border='default'
+            backgroundColor='surface2'
+          >
+            <IconUser size='s' color='subdued' />
+          </Flex>
+        )}
       </TouchableOpacity>
     </Animated.View>
   )
