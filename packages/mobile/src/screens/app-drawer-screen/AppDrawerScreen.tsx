@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { useHasAccount } from '@audius/common/api'
 import type { DrawerContentComponentProps } from '@react-navigation/drawer'
 import {
   createDrawerNavigator,
@@ -87,6 +88,7 @@ const AppStack = memo(function AppStack(props: AppTabScreenProps) {
 })
 
 export const AppDrawerScreen = memo(() => {
+  const hasAccount = useHasAccount()
   const [gesturesDisabled, setGesturesDisabled] = useState(false)
   const [isAtStackRoot, setIsAtStackRootState] = useState(true)
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
@@ -115,12 +117,14 @@ export const AppDrawerScreen = memo(() => {
       drawerType: isPinned ? ('permanent' as const) : ('slide' as const),
       drawerStyle: { width: isPinned ? LEFT_NAV_PINNED_WIDTH : drawerWidth },
       swipeEnabled:
+        hasAccount &&
         !isPinned &&
         isAtStackRoot &&
         !gesturesDisabled &&
         !isNowPlayingDrawerOpen
     }),
     [
+      hasAccount,
       isPinned,
       isAtStackRoot,
       gesturesDisabled,
@@ -130,10 +134,10 @@ export const AppDrawerScreen = memo(() => {
   )
 
   useEffect(() => {
-    if (isNowPlayingDrawerOpen && drawerHelpersRef.current) {
-      drawerHelpersRef.current.closeDrawer()
+    if (!hasAccount || isNowPlayingDrawerOpen) {
+      drawerHelpersRef.current?.closeDrawer()
     }
-  }, [isNowPlayingDrawerOpen])
+  }, [hasAccount, isNowPlayingDrawerOpen])
 
   const gestureProps = {
     gesturesDisabled,

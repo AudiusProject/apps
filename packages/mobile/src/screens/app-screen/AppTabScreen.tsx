@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 
+import { useHasAccount } from '@audius/common/api'
 import type {
   FavoriteType,
   ID,
@@ -189,6 +190,7 @@ type AppTabScreenProps = {
 }
 
 export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
+  const hasAccount = useHasAccount()
   const screenOptions = useAppScreenOptions()
   const { drawerNavigation, setIsAtStackRoot, gesturesDisabled } =
     useContext(AppDrawerContext)
@@ -202,10 +204,10 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
     (isAtRoot: boolean) => {
       setIsAtStackRoot?.(isAtRoot)
       drawerNavigation?.setOptions({
-        swipeEnabled: isAtRoot && !isNowPlayingDrawerOpen
+        swipeEnabled: hasAccount && isAtRoot && !isNowPlayingDrawerOpen
       })
     },
-    [drawerNavigation, isNowPlayingDrawerOpen, setIsAtStackRoot]
+    [drawerNavigation, hasAccount, isNowPlayingDrawerOpen, setIsAtStackRoot]
   )
 
   const handleChangeState = useCallback(
