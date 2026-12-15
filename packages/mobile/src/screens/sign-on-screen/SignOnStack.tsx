@@ -24,7 +24,10 @@ import type { RootScreenParamList } from '../root-screen'
 
 import { SignOnBackButton } from './components/SignOnBackButton'
 import { SignOnHeaderLogo } from './components/SignOnHeaderLogo'
-import { SignOnThemeProvider } from './components/glass/SignOnThemeProvider'
+import {
+  SignOnPhotoThemeProvider,
+  SignOnThemeProvider
+} from './components/glass/SignOnThemeProvider'
 import { AccountLoadingScreen } from './screens/AccountLoadingScreen'
 import { ConfirmEmailScreen } from './screens/ConfirmEmailScreen'
 import { CreatePasswordScreen } from './screens/CreatePasswordScreen'
@@ -111,58 +114,63 @@ export const SignOnStack = (props: SignOnStackProps) => {
       value={{ options: screenOptions, updateOptions }}
     >
       <SignOnThemeProvider>
-        <Stack.Navigator
-          initialRouteName='SignOn'
-          screenOptions={screenOptions}
-        >
-          {!pastPhase1 ? (
-            <Stack.Group>
-              <Stack.Screen name='SignOn' options={{ headerShown: false }}>
-                {() => (
-                  <SignOnScreen
-                    isSplashScreenDismissed={isSplashScreenDismissed}
-                  />
-                )}
-              </Stack.Screen>
-              <Stack.Screen
-                name='ConfirmEmail'
-                component={ConfirmEmailScreen}
-              />
-              <Stack.Screen
-                name='CreatePassword'
-                component={CreatePasswordScreen}
-              />
-              <Stack.Screen name='PickHandle' component={PickHandleScreen} />
-              <Stack.Screen
-                name='ReviewHandle'
-                component={ReviewHandleScreen}
-              />
-              <Stack.Screen
-                name='FinishProfile'
-                component={FinishProfileScreen}
-              />
-            </Stack.Group>
-          ) : undefined}
-          <Stack.Screen
-            name='SelectGenre'
-            component={SelectGenresScreen}
-            options={{
-              headerLeft: () => null,
-              unstable_headerLeftItems: () => [],
-              gestureEnabled: false,
-              ...(isAndroid ? { animation: 'none' } : undefined)
-            }}
-          />
-          <Stack.Screen name='SelectArtists' component={SelectArtistsScreen} />
-          <Stack.Screen
-            name='AccountLoading'
-            component={AccountLoadingScreen}
-            options={{
-              headerShown: false,
-              ...(isAndroid ? { animation: 'none' } : undefined)
-            }}
-          />
-        </Stack.Navigator>
+        <SignOnPhotoThemeProvider>
+          <Stack.Navigator
+            initialRouteName='SignOn'
+            screenOptions={screenOptions}
+          >
+            {!pastPhase1 ? (
+              <Stack.Group>
+                <Stack.Screen name='SignOn' options={{ headerShown: false }}>
+                  {() => (
+                    <SignOnScreen
+                      isSplashScreenDismissed={isSplashScreenDismissed}
+                    />
+                  )}
+                </Stack.Screen>
+                <Stack.Screen
+                  name='ConfirmEmail'
+                  component={ConfirmEmailScreen}
+                />
+                <Stack.Screen
+                  name='CreatePassword'
+                  component={CreatePasswordScreen}
+                />
+                <Stack.Screen name='PickHandle' component={PickHandleScreen} />
+                <Stack.Screen
+                  name='ReviewHandle'
+                  component={ReviewHandleScreen}
+                />
+                <Stack.Screen
+                  name='FinishProfile'
+                  component={FinishProfileScreen}
+                />
+              </Stack.Group>
+            ) : undefined}
+            <Stack.Screen
+              name='SelectGenre'
+              component={SelectGenresScreen}
+              options={{
+                headerLeft: () => null,
+                unstable_headerLeftItems: () => [],
+                gestureEnabled: false,
+                ...(isAndroid ? { animation: 'none' } : undefined)
+              }}
+            />
+            <Stack.Screen
+              name='SelectArtists'
+              component={SelectArtistsScreen}
+            />
+            <Stack.Screen
+              name='AccountLoading'
+              component={AccountLoadingScreen}
+              options={{
+                headerShown: false,
+                ...(isAndroid ? { animation: 'none' } : undefined)
+              }}
+            />
+          </Stack.Navigator>
+        </SignOnPhotoThemeProvider>
       </SignOnThemeProvider>
     </ScreenOptionsContext.Provider>
   )

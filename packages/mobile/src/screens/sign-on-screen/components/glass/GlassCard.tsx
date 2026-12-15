@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
+import { TextInputGlassContext } from '@audius/harmony-native'
 import { brandColors, getBrandPalette } from 'app/components/brand'
 import {
   isLiquidGlassAvailable,
@@ -50,7 +51,11 @@ export const GlassCard = (props: GlassCardProps) => {
           }
           style={[shape, styles.clip]}
         >
-          <View style={contentStyle}>{children}</View>
+          <View style={contentStyle}>
+            <TextInputGlassContext.Provider value>
+              {children}
+            </TextInputGlassContext.Provider>
+          </View>
         </LiquidGlassView>
       </View>
     )
@@ -71,7 +76,11 @@ export const GlassCard = (props: GlassCardProps) => {
           }
         ]}
       >
-        <View style={contentStyle}>{children}</View>
+        <View style={contentStyle}>
+          <TextInputGlassContext.Provider value>
+            {children}
+          </TextInputGlassContext.Provider>
+        </View>
       </View>
     </View>
   )
