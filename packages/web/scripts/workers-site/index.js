@@ -559,7 +559,8 @@ function isAssetUrl(url) {
     pathname.startsWith('/robots.txt') ||
     pathname.startsWith('/llms.txt') ||
     pathname.startsWith('/agents.md') ||
-    pathname.startsWith('/skill.md')
+    pathname.startsWith('/skill.md') ||
+    pathname.startsWith('/signup-backdrops/')
   )
 }
 
