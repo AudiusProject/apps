@@ -5,7 +5,7 @@ import { playbackSelectors } from '@audius/common/store'
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import type { NavigatorScreenParams } from '@react-navigation/native'
-import { Modal, StyleSheet, View } from 'react-native'
+import { Animated, Modal, StyleSheet, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useSelector } from 'react-redux'
 
@@ -14,6 +14,7 @@ import { FoldLayoutProvider, useFoldLayout } from 'app/components/fold'
 import { Gatefold } from 'app/components/now-playing-panel/Gatefold'
 import { NowPlayingChip } from 'app/components/now-playing-panel/NowPlayingChip'
 import { NowPlayingPanel } from 'app/components/now-playing-panel/NowPlayingPanel'
+import { useNowPlayingPanelSlide } from 'app/components/now-playing-panel/useNowPlayingPanelSlide'
 import { ContentWidthContext } from 'app/hooks/useContentWidth'
 
 import {
@@ -103,7 +104,12 @@ const SplitLayout = () => {
       : Math.min(PANEL_MAX_WIDTH, Math.round(windowWidth * PANEL_WIDTH_RATIO))
   const showGatefold = posture === 'book' && hasTrack && !isGatefoldDismissed
   const showChip = isWide && hasTrack && isNowPlayingCollapsed && !showGatefold
-  const sideWidth = showPanel
+  const panelSlide = useNowPlayingPanelSlide({
+    isOpen: showPanel && !showGatefold,
+    width: panelWidth,
+    layoutKey: `${isWide}:${posture}`
+  })
+  const sideWidth = panelSlide.isSettled
     ? panelWidth
     : isLeftNavPinned
       ? LEFT_NAV_PINNED_WIDTH
@@ -130,11 +136,22 @@ const SplitLayout = () => {
           </Tab.Navigator>
         </View>
       </ContentWidthContext.Provider>
-      {showPanel && !showGatefold ? (
-        <NowPlayingPanel
-          width={panelWidth}
-          onCollapse={handleCollapseNowPlaying}
-        />
+      {panelSlide.isSettled ? <View style={{ width: panelWidth }} /> : null}
+      {panelSlide.isMounted ? (
+        <Animated.View
+          style={[
+            styles.panel,
+            {
+              width: panelWidth,
+              transform: [{ translateX: panelSlide.translateX }]
+            }
+          ]}
+        >
+          <NowPlayingPanel
+            width={panelWidth}
+            onCollapse={handleCollapseNowPlaying}
+          />
+        </Animated.View>
       ) : null}
       {showChip ? <NowPlayingChip onPress={handleExpandNowPlaying} /> : null}
       <Modal
@@ -159,5 +176,12 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     overflow: 'hidden'
+  },
+  panel: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row'
   }
 })
