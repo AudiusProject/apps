@@ -18,9 +18,13 @@ import Svg, {
 import imageSignOnBackdropBooth from 'app/assets/images/imageSignOnBackdropBooth.webp'
 import imageSignOnBackdropCrowd from 'app/assets/images/imageSignOnBackdropCrowd.webp'
 import { getBrandPalette } from 'app/components/brand'
+import { useStatusBarStyle } from 'app/hooks/useStatusBarStyle'
 
 import { useIsDarkSignOn } from './useIsDarkSignOn'
-import { useSignOnRemoteBackdrops } from './useSignOnRemoteBackdrops'
+import {
+  useSignOnRemoteBackdrop,
+  useSignOnRemoteBackdrops
+} from './useSignOnRemoteBackdrops'
 
 export type SignOnBackdropPhoto = 'crowd' | 'booth'
 
@@ -34,12 +38,14 @@ const crossfadeEasing = Easing.inOut(Easing.quad)
 
 type SignOnBackdropProps = {
   photo?: SignOnBackdropPhoto
+  slot?: string
 }
 
 export const SignOnBackdrop = memo(function SignOnBackdrop(
   props: SignOnBackdropProps
 ) {
-  const { photo } = props
+  const { photo, slot } = props
+  if (slot) return <StepPhotoBackdrop slot={slot} photo={photo ?? 'booth'} />
   return photo ? <PhotoBackdrop photo={photo} /> : <MonoBackdrop />
 })
 
@@ -129,8 +135,42 @@ const PhotoLayer = ({
   )
 }
 
-const PhotoBackdrop = ({ photo }: { photo: SignOnBackdropPhoto }) => {
+const PhotoScrim = () => {
   const { width, height } = useWindowDimensions()
+  return (
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <LinearGradient id='signOnScrim' x1='0' y1='0' x2='0' y2='1'>
+          <Stop offset='0' stopColor='#000' stopOpacity={0.7} />
+          <Stop offset='0.35' stopColor='#000' stopOpacity={0.5} />
+          <Stop offset='0.7' stopColor='#000' stopOpacity={0.55} />
+          <Stop offset='1' stopColor='#000' stopOpacity={0.85} />
+        </LinearGradient>
+      </Defs>
+      <Rect width={width} height={height} fill='url(#signOnScrim)' />
+    </Svg>
+  )
+}
+
+const StepPhotoBackdrop = ({
+  slot,
+  photo
+}: {
+  slot: string
+  photo: SignOnBackdropPhoto
+}) => {
+  const remoteUri = useSignOnRemoteBackdrop(slot)
+  useStatusBarStyle('light-content')
+
+  return (
+    <View pointerEvents='none' style={[StyleSheet.absoluteFill, styles.ground]}>
+      <PhotoLayer photo={photo} isActive remoteUri={remoteUri} />
+      <PhotoScrim />
+    </View>
+  )
+}
+
+const PhotoBackdrop = ({ photo }: { photo: SignOnBackdropPhoto }) => {
   const remoteBackdrops = useSignOnRemoteBackdrops()
 
   return (
@@ -145,17 +185,7 @@ const PhotoBackdrop = ({ photo }: { photo: SignOnBackdropPhoto }) => {
         isActive={photo === 'booth'}
         remoteUri={remoteBackdrops.booth}
       />
-      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id='signOnScrim' x1='0' y1='0' x2='0' y2='1'>
-            <Stop offset='0' stopColor='#000' stopOpacity={0.7} />
-            <Stop offset='0.35' stopColor='#000' stopOpacity={0.5} />
-            <Stop offset='0.7' stopColor='#000' stopOpacity={0.55} />
-            <Stop offset='1' stopColor='#000' stopOpacity={0.85} />
-          </LinearGradient>
-        </Defs>
-        <Rect width={width} height={height} fill='url(#signOnScrim)' />
-      </Svg>
+      <PhotoScrim />
     </View>
   )
 }

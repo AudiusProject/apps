@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import React, { useMemo } from 'react'
 
+import { useRoute } from '@react-navigation/native'
 import { useFormikContext } from 'formik'
 import type { ScrollViewProps } from 'react-native'
 import { StyleSheet, View } from 'react-native'
@@ -22,6 +23,7 @@ import { useSignOnHeaderHeight } from '../hooks/useSignOnHeaderHeight'
 
 import { GlassCard } from './glass/GlassCard'
 import { SignOnBackdrop } from './glass/SignOnBackdrop'
+import { SignOnCardThemeProvider } from './glass/SignOnThemeProvider'
 import { StepProgress } from './glass/StepProgress'
 import { useIsDarkSignOn } from './glass/useIsDarkSignOn'
 
@@ -44,10 +46,11 @@ type PageProps = FlexProps & {
 export const Page = (props: PageProps) => {
   const { children, style, noGutter, ...other } = props
   const headerHeight = useSignOnHeaderHeight()
+  const { key: routeKey } = useRoute()
 
   return (
     <View style={styles.page}>
-      <SignOnBackdrop />
+      <SignOnBackdrop slot={routeKey} />
       <Flex
         direction='column'
         flex={1}
@@ -236,9 +239,11 @@ type FormCardProps = {
 export const FormCard = (props: FormCardProps) => {
   const { children, flush } = props
   return (
-    <GlassCard strong contentStyle={flush ? undefined : styles.formCard}>
-      {children}
-    </GlassCard>
+    <SignOnCardThemeProvider>
+      <GlassCard strong contentStyle={flush ? undefined : styles.formCard}>
+        {children}
+      </GlassCard>
+    </SignOnCardThemeProvider>
   )
 }
 

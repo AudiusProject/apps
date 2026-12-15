@@ -38,29 +38,60 @@ const fetchBackdropUris = () => {
   return backdropUrisRequest
 }
 
-const pickTwo = (uris: string[]) => {
-  const first = Math.floor(Math.random() * uris.length)
-  if (uris.length < 2) return [uris[first], uris[first]]
-  const offset = 1 + Math.floor(Math.random() * (uris.length - 1))
-  return [uris[first], uris[(first + offset) % uris.length]]
+const shuffle = (uris: string[]) => {
+  const shuffled = [...uris]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const swap = shuffled[i]
+    shuffled[i] = shuffled[j]
+    shuffled[j] = swap
+  }
+  return shuffled
 }
 
-export const useSignOnRemoteBackdrops = () => {
-  const [backdrops, setBackdrops] = useState<SignOnRemoteBackdrops>({})
+let backdropOrder: string[] = []
+let nextBackdropIndex = 0
+const claimedBackdrops = new Map<string, string>()
+
+const prefetch = (uri: string) => {
+  Image.prefetch(uri).catch(() => {})
+}
+
+const claimBackdrop = (slot: string, uris: string[]) => {
+  const claimed = claimedBackdrops.get(slot)
+  if (claimed) return claimed
+  if (backdropOrder.length === 0) {
+    backdropOrder = shuffle(uris)
+  }
+  const uri = backdropOrder[nextBackdropIndex % backdropOrder.length]
+  nextBackdropIndex += 1
+  claimedBackdrops.set(slot, uri)
+  prefetch(uri)
+  prefetch(backdropOrder[nextBackdropIndex % backdropOrder.length])
+  return uri
+}
+
+const useClaimedBackdrops = (slotKey: string) => {
+  const [uris, setUris] = useState<string[]>([])
 
   useEffect(() => {
     let isCancelled = false
-    fetchBackdropUris().then((uris) => {
-      if (isCancelled || uris.length === 0) return
-      const [crowd, booth] = pickTwo(uris)
-      Image.prefetch(crowd).catch(() => {})
-      Image.prefetch(booth).catch(() => {})
-      setBackdrops({ crowd, booth })
+    fetchBackdropUris().then((available) => {
+      if (isCancelled || available.length === 0) return
+      setUris(slotKey.split('|').map((slot) => claimBackdrop(slot, available)))
     })
     return () => {
       isCancelled = true
     }
-  }, [])
+  }, [slotKey])
 
-  return backdrops
+  return uris
 }
+
+export const useSignOnRemoteBackdrops = (): SignOnRemoteBackdrops => {
+  const [crowd, booth] = useClaimedBackdrops('landing-crowd|landing-booth')
+  return { crowd, booth }
+}
+
+export const useSignOnRemoteBackdrop = (slot: string): string | undefined =>
+  useClaimedBackdrops(slot)[0]
