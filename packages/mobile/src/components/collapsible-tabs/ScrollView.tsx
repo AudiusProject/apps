@@ -86,7 +86,7 @@ export const ScrollView = React.forwardRef<
     )
 
     const memoContentContainerStyle = React.useMemo(
-      () => [_contentContainerStyle, contentContainerStyle as any],
+      () => [_contentContainerStyle, contentContainerStyle],
       [_contentContainerStyle, contentContainerStyle]
     )
     const memoStyle = React.useMemo(() => [_style, style], [_style, style])
