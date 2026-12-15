@@ -145,6 +145,7 @@ type ErrorPayload = {
 type SetRetriesPayload = { retries: number }
 
 type QueueAutoplayPayload = {
+  seedTrackId?: Nullable<ID>
   genre: string
   exclusionList: number[]
   currentUserId: Nullable<ID> | undefined
