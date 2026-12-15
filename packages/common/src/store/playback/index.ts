@@ -6,3 +6,4 @@ export {
 export * as playbackSelectors from './selectors'
 export * from './types'
 export { calculatePlayerBehavior } from './utils'
+export { AUTOPLAY_LOOKAHEAD, shouldQueueAutoplay } from './autoplay'
