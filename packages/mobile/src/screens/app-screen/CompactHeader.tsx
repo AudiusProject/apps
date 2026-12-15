@@ -11,6 +11,7 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 
+import { FloatingGlassContext } from 'app/components/core/Screen/FloatingGlass'
 import { GlassCapsule } from 'app/components/core/Screen/GlassCapsule'
 import { isLiquidGlassAvailable } from 'app/components/core/Screen/LiquidGlass'
 import { useContentWidth } from 'app/hooks/useContentWidth'
@@ -70,10 +71,6 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
     fontFamily: typography.fontByWeight.bold,
     color: palette.neutral
   },
-  controlsContent: {
-    flex: 1,
-    flexDirection: 'row'
-  },
   controlsScroll: {
     alignItems: 'center',
     paddingHorizontal: spacing(1.5)
@@ -127,8 +124,6 @@ export const CompactControls = (props: CompactControlsProps) => {
   const { children, progress } = props
   const styles = useStyles()
   const topInset = useHeaderTopInset()
-  const floating = useSharedValue(1)
-  const tint = useCompactTint()
   const top = topInset + COMPACT_TOP_GAP
   const width = useContentWidth()
   const { isShown, frameStyle, contentStyle } = useCompactFade(progress)
@@ -138,15 +133,14 @@ export const CompactControls = (props: CompactControlsProps) => {
       pointerEvents={isShown ? 'box-none' : 'none'}
       style={[layout.root, { top }, frameStyle]}
     >
-      <GlassCapsule
-        height={COMPACT_CONTROLS_HEIGHT}
-        floatProgress={floating}
-        tintColor={tint}
-        effect={isShown ? 'regular' : 'none'}
-        style={[layout.capsule, { maxWidth: width - COMPACT_SIDE_GAP * 2 }]}
-      >
-        <Animated.View style={[styles.controlsContent, contentStyle]}>
-          {/* Scrolls sideways when the pills are wider than the screen. */}
+      <FloatingGlassContext.Provider value={isShown ? 'regular' : 'none'}>
+        <Animated.View
+          style={[
+            layout.controls,
+            { maxWidth: width - COMPACT_SIDE_GAP * 2 },
+            contentStyle
+          ]}
+        >
           <ScrollView
             horizontal
             bounces={false}
@@ -156,7 +150,7 @@ export const CompactControls = (props: CompactControlsProps) => {
             {children}
           </ScrollView>
         </Animated.View>
-      </GlassCapsule>
+      </FloatingGlassContext.Provider>
     </Animated.View>
   )
 }
@@ -172,5 +166,10 @@ const layout = StyleSheet.create({
   capsule: {
     alignSelf: 'center',
     marginHorizontal: 0
+  },
+  controls: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    height: COMPACT_CONTROLS_HEIGHT
   }
 })
