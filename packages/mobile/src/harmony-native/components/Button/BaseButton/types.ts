@@ -9,9 +9,9 @@ import type {
 } from 'react-native'
 import type { AnimatedStyle, SharedValue } from 'react-native-reanimated'
 
-import type { LoadingSpinnerProps } from 'app/components/loading-spinner/LoadingSpinner'
 import type { IconComponent, IconProps } from 'app/harmony-native/icons'
 
+import type { LoadingSpinnerProps } from '../../LoadingSpinner/LoadingSpinner'
 import type { TextProps } from '../../Text/Text'
 
 type BaseButtonStyles = {

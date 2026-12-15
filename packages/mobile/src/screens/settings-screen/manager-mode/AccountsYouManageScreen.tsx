@@ -20,13 +20,13 @@ import {
   IconTrash,
   IconUser,
   IconUserArrowRotate,
-  Text
+  Text,
+  LoadingSpinner
 } from '@audius/harmony-native'
 import type { ActionDrawerRow } from 'app/components/action-drawer'
 import { ActionDrawerWithoutRedux } from 'app/components/action-drawer'
 import { Screen, ScreenContent, ScrollView } from 'app/components/core'
 import { ConfirmationDrawerWithoutRedux } from 'app/components/drawers'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { AccountRow } from 'app/components/manager-mode/AccountRow'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { useToast } from 'app/hooks/useToast'

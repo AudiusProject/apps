@@ -6,8 +6,7 @@ import { FlashList } from '@shopify/flash-list'
 import { range } from 'lodash'
 import { StyleSheet, View } from 'react-native'
 
-import { Flex, useTheme } from '@audius/harmony-native'
-import LoadingSpinner from 'app/components/loading-spinner'
+import { Flex, LoadingSpinner, useTheme } from '@audius/harmony-native'
 import { makeStyles } from 'app/styles'
 
 import { UserListItem } from './UserListItem'

@@ -11,8 +11,7 @@ import {
 import { EditingStatus } from '@audius/web/src/common/store/pages/signon/types'
 import { useDispatch, useSelector } from 'react-redux'
 
-import { Button, Flex } from '@audius/harmony-native'
-import LoadingSpinner from 'app/components/loading-spinner'
+import { Button, Flex, LoadingSpinner } from '@audius/harmony-native'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { GlassCard, Heading, Page } from '../components/layout'

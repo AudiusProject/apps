@@ -4,9 +4,8 @@ import { useField } from 'formik'
 import { useAsync } from 'react-use'
 import { formatOtp } from '~/schemas/sign-on/confirmEmailSchema'
 
-import { Box, Text } from '@audius/harmony-native'
+import { Box, Text, LoadingSpinner } from '@audius/harmony-native'
 import { HarmonyTextField, PasswordField } from 'app/components/fields'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { identityService } from 'app/services/sdk/identity'
 
 import { ResendCodeLink } from '../change-password-screen/ResendCodeLink'

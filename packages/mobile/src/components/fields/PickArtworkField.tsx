@@ -8,10 +8,10 @@ import {
   IconPencil,
   Button,
   Flex,
-  Image as HarmonyImage
+  Image as HarmonyImage,
+  LoadingSpinner
 } from '@audius/harmony-native'
 import { InputErrorMessage } from 'app/components/core/InputErrorMessage'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { makeStyles } from 'app/styles'
 import type { Image } from 'app/types/image'
 import { launchSelectImageActionSheet } from 'app/utils/launchSelectImageActionSheet'

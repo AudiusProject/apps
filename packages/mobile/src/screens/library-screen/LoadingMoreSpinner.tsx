@@ -1,4 +1,4 @@
-import LoadingSpinner from 'app/components/loading-spinner/LoadingSpinner'
+import { LoadingSpinner } from '@audius/harmony-native'
 import { makeStyles } from 'app/styles'
 
 const useStyles = makeStyles(({ spacing }) => ({

@@ -48,7 +48,8 @@ import {
   IconCart,
   IconCloseAlt,
   IconError,
-  Button
+  Button,
+  LoadingSpinner
 } from '@audius/harmony-native'
 import { Text } from 'app/components/core'
 import Drawer from 'app/components/drawer'
@@ -62,7 +63,6 @@ import { flexRowCentered, makeStyles } from 'app/styles'
 import { spacing } from 'app/styles/spacing'
 import { useThemeColors } from 'app/utils/theme'
 
-import LoadingSpinner from '../loading-spinner/LoadingSpinner'
 import { PaymentMethod } from '../payment-method/PaymentMethod'
 import { TrackDetailsTile } from '../track-details-tile'
 import { USDCManualTransfer } from '../usdc-manual-transfer'

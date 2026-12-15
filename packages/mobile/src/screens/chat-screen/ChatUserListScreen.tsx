@@ -22,7 +22,13 @@ import { KeyboardAwareFlatList } from 'react-native-keyboard-aware-scroll-view'
 import { useDispatch, useSelector } from 'react-redux'
 import { useDebounce } from 'react-use'
 
-import { Box, Button, IconCompose, IconSearch } from '@audius/harmony-native'
+import {
+  Box,
+  Button,
+  IconCompose,
+  IconSearch,
+  LoadingSpinner
+} from '@audius/harmony-native'
 import MagnifyingGlass from 'app/assets/images/leftPointingMagnifyingGlass.png'
 import {
   Screen,
@@ -32,7 +38,6 @@ import {
   HeaderShadow,
   KeyboardAvoidingView
 } from 'app/components/core'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { withManagedAccountRestriction } from 'app/components/manager-mode/ManagedAccountUnavailableScreen'
 import { PLAY_BAR_HEIGHT } from 'app/components/now-playing-drawer/constants'
 import { useRoute } from 'app/hooks/useRoute'

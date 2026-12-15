@@ -23,10 +23,10 @@ import {
   Flex,
   IconLock,
   IconLockUnlocked,
+  LoadingSpinner,
   useTheme,
   Text
 } from '@audius/harmony-native'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { useIsUSDCEnabled } from 'app/hooks/useIsUSDCEnabled'
 import { make, track } from 'app/services/analytics'
 import { setVisibility } from 'app/store/drawers/slice'

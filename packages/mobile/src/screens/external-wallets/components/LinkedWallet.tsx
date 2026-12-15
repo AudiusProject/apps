@@ -8,9 +8,13 @@ import { View } from 'react-native'
 import { TouchableOpacity } from 'react-native-gesture-handler'
 import { useDispatch } from 'react-redux'
 
-import { IconButton, IconCopy, IconRemove } from '@audius/harmony-native'
+import {
+  IconButton,
+  IconCopy,
+  IconRemove,
+  LoadingSpinner
+} from '@audius/harmony-native'
 import { ChainLogo, Text } from 'app/components/core'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { useToast } from 'app/hooks/useToast'
 import { makeStyles } from 'app/styles'

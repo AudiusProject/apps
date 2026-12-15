@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import LoadingSpinner from '../loading-spinner'
+import { LoadingSpinner } from '@audius/harmony-native'
 
 type WithLoaderProps = {
   children: ReactElement
