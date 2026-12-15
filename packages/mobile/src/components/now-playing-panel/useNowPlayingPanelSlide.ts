@@ -13,23 +13,9 @@ import { getFullDrawerHeight } from 'app/components/drawer/constants'
 type UseNowPlayingPanelSlideArgs = {
   isOpen: boolean
   width: number
-  /**
-   * Identifies the window layout (e.g. wide + posture). When it changes the
-   * panel snaps to its new state instead of animating, so rotating or folding
-   * the device doesn't play a slide.
-   */
   layoutKey: string
 }
 
-/**
- * Slides the wide-layout Now Playing panel in from the right edge and back
- * out, using the same spring as the full-height phone Now Playing drawer.
- *
- * The panel slides over the content. The content only gives up the panel's
- * width once the panel has settled, and takes it back as soon as the panel
- * starts to close, so the content reflows underneath the panel instead of
- * leaving an empty gap beside it.
- */
 export const useNowPlayingPanelSlide = ({
   isOpen,
   width,
@@ -61,7 +47,6 @@ export const useNowPlayingPanelSlide = ({
       value: isOpen ? 1 : 0,
       animationStyle: DrawerAnimationStyle.SPRINGY,
       drawerHeight: getFullDrawerHeight(),
-      // An overshoot would pull the panel off the screen edge
       overshootClamping: true,
       finished: ({ finished }) => {
         if (!finished) return
@@ -80,9 +65,7 @@ export const useNowPlayingPanelSlide = ({
   })
 
   return {
-    /** Whether the panel should be rendered (including while sliding out) */
     isMounted: isOpen || isMounted,
-    /** Whether the content should reserve the panel's width */
     isSettled: isOpen && isSettled,
     translateX
   }

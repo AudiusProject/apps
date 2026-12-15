@@ -15,7 +15,6 @@ const CHIP_WIDTH = 300
 const ARTWORK_SIZE = 40
 const PLAY_BUTTON_SIZE = 36
 
-// Wait for the Now Playing panel to slide away before the chip comes in
 const entering = FadeInRight.duration(200).delay(200)
 const exiting = FadeOutRight.duration(150)
 
