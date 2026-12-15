@@ -80,7 +80,7 @@ export const SelectablePill = (props: SelectablePillProps) => {
     ? 'rgba(255,255,255,0.06)'
     : 'rgba(255,255,255,0.72)'
   const floatingRestFill = isIos
-    ? new Color(color.background.white).alpha(0.8).rgb().string()
+    ? new Color(color.background.white).alpha(0.94).rgb().string()
     : color.background.surface1
   const restFill = isFloating
     ? floatingRestFill
@@ -95,9 +95,10 @@ export const SelectablePill = (props: SelectablePillProps) => {
       : isDarkTheme
         ? 'rgba(255,255,255,0.14)'
         : 'rgba(17,17,17,0.10)'
-  const selectedFill = glass
-    ? new Color(color.primary.primary).alpha(0.9).rgb().string()
-    : color.primary.primary
+  const selectedFill =
+    glass && !isFloating
+      ? new Color(color.primary.primary).alpha(0.9).rgb().string()
+      : color.primary.primary
   const onSelectedFill = getOnFillColor(
     color.primary.primary,
     color.text.staticWhite
