@@ -72,7 +72,9 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
     color: palette.neutral
   },
   controlsScroll: {
+    flexGrow: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: spacing(1.5)
   }
 }))

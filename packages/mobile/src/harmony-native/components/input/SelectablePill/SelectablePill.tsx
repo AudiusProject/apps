@@ -79,19 +79,22 @@ export const SelectablePill = (props: SelectablePillProps) => {
   const plainRestFill = isDarkTheme
     ? 'rgba(255,255,255,0.06)'
     : 'rgba(255,255,255,0.72)'
-  const restFill =
-    isFloating && !isIos
-      ? color.background.surface1
-      : glass
-        ? glassRestFill
-        : plainRestFill
-  const restEdge = glass
-    ? isDarkTheme
-      ? 'rgba(255,255,255,0.22)'
-      : 'rgba(17,17,17,0.14)'
-    : isDarkTheme
-      ? 'rgba(255,255,255,0.14)'
-      : 'rgba(17,17,17,0.10)'
+  const floatingRestFill = isIos
+    ? new Color(color.background.white).alpha(0.8).rgb().string()
+    : color.background.surface1
+  const restFill = isFloating
+    ? floatingRestFill
+    : glass
+      ? glassRestFill
+      : plainRestFill
+  const restEdge =
+    glass || isFloating
+      ? isDarkTheme
+        ? 'rgba(255,255,255,0.22)'
+        : 'rgba(17,17,17,0.14)'
+      : isDarkTheme
+        ? 'rgba(255,255,255,0.14)'
+        : 'rgba(17,17,17,0.10)'
   const selectedFill = glass
     ? new Color(color.primary.primary).alpha(0.9).rgb().string()
     : color.primary.primary
@@ -295,7 +298,7 @@ export const SelectablePill = (props: SelectablePillProps) => {
         <LiquidGlassView
           effect={floatingGlassEffect ?? 'none'}
           colorScheme={isDarkTheme ? 'dark' : 'light'}
-          style={{ borderRadius: pillRadius }}
+          style={[styles.clip, { borderRadius: pillRadius }]}
         >
           {pill}
         </LiquidGlassView>
