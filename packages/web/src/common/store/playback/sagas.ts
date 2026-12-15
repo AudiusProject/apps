@@ -27,6 +27,7 @@ import {
   QueueSource,
   reachabilitySelectors,
   RepeatMode,
+  shouldQueueAutoplay,
   tracksSocialActions,
   trackPageSelectors
 } from '@audius/common/store'
@@ -627,22 +628,21 @@ function* handleQueueAutoplay({
   track: Track | null | undefined
 }) {
   const index = yield* select(getPlaybackIndex)
-  if (index < 0) return
   const length = yield* select(getLength)
   const shuffle = yield* select(getShuffle)
   const repeatMode = yield* select(getRepeat)
   const source = yield* select(getCurrentSource)
-  const trackPageException = source === QueueSource.TRACK_TRACKS && length === 1
-  const isCloseToEndOfQueue = index + 2 >= length
-  const isNotRepeating =
-    repeatMode === RepeatMode.OFF ||
-    (repeatMode === RepeatMode.SINGLE && (skip || ignoreSkip))
 
   if (
-    !shuffle &&
-    isNotRepeating &&
-    isCloseToEndOfQueue &&
-    !trackPageException
+    shouldQueueAutoplay({
+      index,
+      length,
+      shuffle,
+      repeatMode,
+      source,
+      skip,
+      ignoreSkip
+    })
   ) {
     const trackPageTrackId = yield* select(getTrackPageTrackId)
     const trackPageExclusions =
@@ -711,8 +711,30 @@ function* fetchRecommendedAutoplayTracks(
   return tracks
 }
 
+function* queueAutoplayForCurrentTrack() {
+  const trackId = yield* select(getCurrentTrackId)
+  if (!trackId) return
+  const track = yield* queryTrack(trackId)
+  yield* call(handleQueueAutoplay, {
+    skip: false,
+    ignoreSkip: false,
+    track
+  })
+}
+
+function* watchQueuePositionChange() {
+  yield* takeLatest(
+    [
+      playbackActions.playFrom.type,
+      playbackActions.playTrackAt.type,
+      playbackActions.setIndex.type
+    ],
+    queueAutoplayForCurrentTrack
+  )
+}
+
 function* watchQueueAutoplay() {
-  yield* takeEvery(
+  yield* takeLatest(
     playbackActions.queueAutoplay.type,
     function* (action: ReturnType<typeof playbackActions.queueAutoplay>) {
       const { seedTrackId, genre, exclusionList, currentUserId } =
@@ -871,6 +893,7 @@ const sagas = () => [
   watchNext,
   watchPrevious,
   watchQueueAutoplay,
+  watchQueuePositionChange,
   errorSagas
 ]
 
