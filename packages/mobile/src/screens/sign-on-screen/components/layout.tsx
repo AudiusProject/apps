@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import React, { useMemo } from 'react'
 
+import { useRoute } from '@react-navigation/native'
 import { useFormikContext } from 'formik'
 import type { ScrollViewProps } from 'react-native'
 import { StyleSheet, View } from 'react-native'
@@ -14,6 +15,7 @@ import {
   spacing
 } from '@audius/harmony-native'
 import type { FlexProps, BoxProps, ButtonProps } from '@audius/harmony-native'
+import { brandDisplayStyle, getBrandPalette } from 'app/components/brand'
 import { KeyboardAvoidingView, ScrollView } from 'app/components/core'
 
 import { useFastReferral } from '../hooks/useFastReferral'
@@ -21,6 +23,7 @@ import { useSignOnHeaderHeight } from '../hooks/useSignOnHeaderHeight'
 
 import { GlassCard } from './glass/GlassCard'
 import { SignOnBackdrop } from './glass/SignOnBackdrop'
+import { SignOnCardThemeProvider } from './glass/SignOnThemeProvider'
 import { StepProgress } from './glass/StepProgress'
 import { useIsDarkSignOn } from './glass/useIsDarkSignOn'
 
@@ -43,10 +46,11 @@ type PageProps = FlexProps & {
 export const Page = (props: PageProps) => {
   const { children, style, noGutter, ...other } = props
   const headerHeight = useSignOnHeaderHeight()
+  const { key: routeKey } = useRoute()
 
   return (
     <View style={styles.page}>
-      <SignOnBackdrop />
+      <SignOnBackdrop slot={routeKey} />
       <Flex
         direction='column'
         flex={1}
@@ -102,7 +106,7 @@ export const PageFooter = (props: PageFooterProps) => {
   } = props
   const insets = useSafeAreaInsets()
   const isDark = useIsDarkSignOn()
-  const footerTint = isDark ? '#0B0816' : '#F7F4FF'
+  const footerTint = getBrandPalette(isDark).ground
   const { handleSubmit, dirty, isValid } = useFormikContext() ?? {}
 
   const KeyboardAvoidContainer = useMemo(
@@ -187,6 +191,8 @@ export const Heading = (props: HeadingProps) => {
         color='heading'
         size='l'
         textAlign={centered ? 'center' : 'left'}
+        style={styles.brandHeading}
+        textBreakStrategy='simple'
       >
         {heading}
       </Text>
@@ -233,13 +239,16 @@ type FormCardProps = {
 export const FormCard = (props: FormCardProps) => {
   const { children, flush } = props
   return (
-    <GlassCard strong contentStyle={flush ? undefined : styles.formCard}>
-      {children}
-    </GlassCard>
+    <SignOnCardThemeProvider>
+      <GlassCard strong contentStyle={flush ? undefined : styles.formCard}>
+        {children}
+      </GlassCard>
+    </SignOnCardThemeProvider>
   )
 }
 
 const styles = StyleSheet.create({
+  brandHeading: brandDisplayStyle(28, 36),
   page: {
     flex: 1,
     zIndex: 1

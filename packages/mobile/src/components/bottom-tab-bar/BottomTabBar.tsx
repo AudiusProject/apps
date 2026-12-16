@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { useHasAccount } from '@audius/common/api'
 import type {
@@ -99,12 +99,17 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
   const floating = useFloatingTabBar()
   const hasAccount = useHasAccount()
   const openSignOn = useOpenSignOn('restricted page')
+  const [pendingRouteKey, setPendingRouteKey] = useState<string | null>(null)
+
+  useEffect(() => {
+    setPendingRouteKey(null)
+  }, [activeIndex])
 
   const handlePress = useCallback(
     (isFocused: boolean, routeName: string, routeKey: string) => {
       if (!hasAccount && TABS_NEEDING_ACCOUNT.includes(routeName)) {
         openSignOn()
-        return
+        return false
       }
 
       const event = navigation.emit({
@@ -114,12 +119,16 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
       })
 
       if (!isFocused && !event.defaultPrevented) {
+        setPendingRouteKey(routeKey)
         navigation.navigate(routeName)
-      } else if (isFocused) {
+        return true
+      }
+      if (isFocused) {
         navigation.emit({
           type: 'scrollToTop'
         })
       }
+      return false
     },
     [navigation, hasAccount, openSignOn]
   )
@@ -145,6 +154,7 @@ export const BottomTabBar = (props: BottomTabBarProps) => {
         key={key}
         routeKey={key}
         isActive={index === activeIndex}
+        isPending={key === pendingRouteKey}
         onPress={handlePress}
         onLongPress={handleLongPress}
         floating={!!floating}

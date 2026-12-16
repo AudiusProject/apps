@@ -15,8 +15,13 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { DEFAULT_HIT_SLOP, IconCheck } from '@audius/harmony-native'
-import { isLiquidGlassAvailable } from 'app/components/core/Screen/LiquidGlass'
+import { useFloatingGlassEffect } from 'app/components/core/Screen/FloatingGlass'
+import {
+  isLiquidGlassAvailable,
+  LiquidGlassView
+} from 'app/components/core/Screen/LiquidGlass'
 
+import { getOnFillColor } from '../../../foundations/color/onFill'
 import { useTheme } from '../../../foundations/theme'
 import { Text } from '../../Text/Text'
 import { Flex } from '../../layout'
@@ -63,25 +68,41 @@ export const SelectablePill = (props: SelectablePillProps) => {
   const isDarkTheme =
     themeType !== 'default-light' && themeType !== 'classic-light'
   const isIos = Platform.OS === 'ios'
-  const hasBlur = glass && isIos && !isLiquidGlassAvailable
+  const floatingGlassEffect = useFloatingGlassEffect()
+  const isFloating = floatingGlassEffect != null
+  const hasOwnGlass = isFloating && isLiquidGlassAvailable
+  const hasBlur = (glass || isFloating) && isIos && !isLiquidGlassAvailable
   const restFillAlpha = !isIos ? 0.6 : hasBlur ? 0.18 : 0.1
-  const restFill = glass
-    ? isDarkTheme
-      ? `rgba(255,255,255,${isIos ? 0.06 : 0.12})`
-      : `rgba(255,255,255,${restFillAlpha})`
-    : isDarkTheme
-      ? 'rgba(255,255,255,0.06)'
-      : 'rgba(255,255,255,0.72)'
-  const restEdge = glass
-    ? isDarkTheme
-      ? 'rgba(255,255,255,0.22)'
-      : 'rgba(127,106,214,0.32)'
-    : isDarkTheme
-      ? 'rgba(255,255,255,0.14)'
-      : 'rgba(127,106,214,0.22)'
-  const selectedFill = glass
-    ? new Color(color.primary.primary).alpha(0.9).rgb().string()
-    : color.primary.primary
+  const glassRestFill = isDarkTheme
+    ? `rgba(255,255,255,${isIos ? 0.06 : 0.12})`
+    : `rgba(255,255,255,${restFillAlpha})`
+  const plainRestFill = isDarkTheme
+    ? 'rgba(255,255,255,0.06)'
+    : 'rgba(255,255,255,0.72)'
+  const floatingRestFill = isIos
+    ? new Color(color.background.white).alpha(0.94).rgb().string()
+    : color.background.surface1
+  const restFill = isFloating
+    ? floatingRestFill
+    : glass
+      ? glassRestFill
+      : plainRestFill
+  const restEdge =
+    glass || isFloating
+      ? isDarkTheme
+        ? 'rgba(255,255,255,0.22)'
+        : 'rgba(17,17,17,0.14)'
+      : isDarkTheme
+        ? 'rgba(255,255,255,0.14)'
+        : 'rgba(17,17,17,0.10)'
+  const selectedFill =
+    glass && !isFloating
+      ? new Color(color.primary.primary).alpha(0.9).rgb().string()
+      : color.primary.primary
+  const onSelectedFill = getOnFillColor(
+    color.primary.primary,
+    color.text.staticWhite
+  )
   const pillRadius = PILL_HEIGHT[size] / 2
   const [isPressing, setIsPressing] = useState(false)
   const [isSelected, setIsSelected] = useControlled({
@@ -164,7 +185,7 @@ export const SelectablePill = (props: SelectablePillProps) => {
     restEdge,
     selectedFill,
     color.text.default,
-    color.text.staticWhite
+    onSelectedFill
   ])
 
   const animatedRootStyles = useAnimatedStyle(() => {
@@ -197,10 +218,69 @@ export const SelectablePill = (props: SelectablePillProps) => {
       color: interpolateColor(
         selected.value,
         [0, 1],
-        [color.text.default, color.text.staticWhite]
+        [color.text.default, onSelectedFill]
       )
     }
-  }, [color.text.default, color.text.staticWhite])
+  }, [color.text.default, onSelectedFill])
+
+  const pill = (
+    <AnimatedFlex
+      accessibilityRole={type}
+      accessibilityState={{
+        checked: type === 'checkbox' ? isSelected : undefined,
+        selected: type === 'radio' ? isSelected : undefined,
+        disabled: !!disabled
+      }}
+      direction='row'
+      alignItems='center'
+      justifyContent='center'
+      alignSelf='flex-start'
+      h={PILL_HEIGHT[size]}
+      ph={size === 'small' ? 'l' : 'xl'}
+      gap='xs'
+      style={[
+        styles.root,
+        { borderRadius: pillRadius },
+        hasBlur ? styles.clip : undefined,
+        animatedRootStyles,
+        fullWidth ? { width: '100%' } : undefined
+      ]}
+      {...other}
+    >
+      {hasBlur ? (
+        <Animated.View
+          pointerEvents='none'
+          style={[StyleSheet.absoluteFill, animatedBlurStyles]}
+        >
+          <BlurView
+            blurType={
+              isDarkTheme ? 'ultraThinMaterialDark' : 'ultraThinMaterialLight'
+            }
+            blurAmount={8}
+            reducedTransparencyFallbackColor={color.background.surface2}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
+      ) : null}
+      {showCheck ? <IconCheck size='xs' fill={onSelectedFill} /> : null}
+      {(isIconOnly || (size !== 'small' && Icon)) && Icon ? (
+        <Icon
+          size='s'
+          fill={isSelected || isPressing ? onSelectedFill : color.icon.default}
+        />
+      ) : null}
+      {displayLabel != null ? (
+        <AnimatedText
+          numberOfLines={1}
+          variant='body'
+          style={[animatedTextStyles, { lineHeight: typography.lineHeight.m }]}
+        >
+          {displayLabel}
+        </AnimatedText>
+      ) : null}
+      {endAdornment}
+    </AnimatedFlex>
+  )
 
   return (
     <Pressable
@@ -215,65 +295,17 @@ export const SelectablePill = (props: SelectablePillProps) => {
         styleProp
       ]}
     >
-      <AnimatedFlex
-        accessibilityRole={type}
-        accessibilityState={{
-          checked: type === 'checkbox' ? isSelected : undefined,
-          selected: type === 'radio' ? isSelected : undefined,
-          disabled: !!disabled
-        }}
-        direction='row'
-        alignItems='center'
-        justifyContent='center'
-        alignSelf='flex-start'
-        h={PILL_HEIGHT[size]}
-        ph={size === 'small' ? 'l' : 'xl'}
-        gap='xs'
-        style={[
-          styles.root,
-          { borderRadius: pillRadius },
-          hasBlur ? styles.clip : undefined,
-          animatedRootStyles,
-          fullWidth ? { width: '100%' } : undefined
-        ]}
-        {...other}
-      >
-        {hasBlur ? (
-          <Animated.View
-            pointerEvents='none'
-            style={[StyleSheet.absoluteFill, animatedBlurStyles]}
-          >
-            <BlurView
-              blurType={
-                isDarkTheme ? 'ultraThinMaterialDark' : 'ultraThinMaterialLight'
-              }
-              blurAmount={8}
-              reducedTransparencyFallbackColor={color.background.surface2}
-              style={StyleSheet.absoluteFill}
-            />
-          </Animated.View>
-        ) : null}
-        {showCheck ? <IconCheck size='xs' color='staticWhite' /> : null}
-        {(isIconOnly || (size !== 'small' && Icon)) && Icon ? (
-          <Icon
-            size='s'
-            color={isSelected || isPressing ? 'staticWhite' : 'default'}
-          />
-        ) : null}
-        {displayLabel != null ? (
-          <AnimatedText
-            numberOfLines={1}
-            variant='body'
-            style={[
-              animatedTextStyles,
-              { lineHeight: typography.lineHeight.m }
-            ]}
-          >
-            {displayLabel}
-          </AnimatedText>
-        ) : null}
-        {endAdornment}
-      </AnimatedFlex>
+      {hasOwnGlass ? (
+        <LiquidGlassView
+          effect={floatingGlassEffect ?? 'none'}
+          colorScheme={isDarkTheme ? 'dark' : 'light'}
+          style={[styles.clip, { borderRadius: pillRadius }]}
+        >
+          {pill}
+        </LiquidGlassView>
+      ) : (
+        pill
+      )}
     </Pressable>
   )
 }

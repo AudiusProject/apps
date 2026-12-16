@@ -241,6 +241,7 @@ models/PlaylistWithoutTracks.ts
 models/PlaylistsResponse.ts
 models/PopularGenre.ts
 models/PopularGenresResponse.ts
+models/PostFeedItem.ts
 models/PrizeClaimRequestBody.ts
 models/PrizeClaimResponse.ts
 models/PrizePublic.ts

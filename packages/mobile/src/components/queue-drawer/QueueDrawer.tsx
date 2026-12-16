@@ -29,6 +29,7 @@ import { NativeDrawer } from 'app/components/drawer'
 import { TrackImage } from 'app/components/image/TrackImage'
 import UserBadges from 'app/components/user-badges'
 import * as haptics from 'app/haptics'
+import { getOnFillColor } from 'app/harmony-native/foundations/color/onFill'
 import { useDrawer } from 'app/hooks/useDrawer'
 
 const { getPlaybackQueue, getPlaybackIndex, getIsPlaying, getQuerySource } =
@@ -99,6 +100,10 @@ export const MiniTrackRow = ({
   onDragHandleLongPress
 }: RowProps) => {
   const { color, spacing } = useTheme()
+  const onNowPlayingFill = getOnFillColor(
+    color.secondary.s400,
+    color.icon.staticWhite
+  )
   const { data: track } = useTrack(trackId, {
     select: (t) => ({
       title: t?.title,
@@ -181,9 +186,9 @@ export const MiniTrackRow = ({
             }}
           >
             {isPlaying ? (
-              <IconPause size='2xs' color='staticWhite' />
+              <IconPause size='2xs' fill={onNowPlayingFill} />
             ) : (
-              <IconPlay size='2xs' color='staticWhite' />
+              <IconPlay size='2xs' fill={onNowPlayingFill} />
             )}
           </Pressable>
         ) : (

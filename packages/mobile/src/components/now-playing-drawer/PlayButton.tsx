@@ -9,6 +9,7 @@ import IconPlay from 'app/assets/animations/iconPlay.json'
 import IconLoadingSpinner from 'app/assets/animations/iconPlayLoadingSpinner.json'
 import type { AnimatedButtonProps } from 'app/components/core'
 import { AnimatedButton } from 'app/components/core'
+import { getOnFillColor } from 'app/harmony-native/foundations/color/onFill'
 import { makeAnimations } from 'app/styles'
 import { colorize } from 'app/utils/colorizeLottie'
 import { Theme } from 'app/utils/theme'
@@ -18,7 +19,9 @@ const { getPlaying, getBuffering } = playbackSelectors
 
 const useAnimatedIcons = makeAnimations(({ palette, type }) => {
   const iconColor =
-    type === Theme.MATRIX ? palette.background : palette.staticWhite
+    type === Theme.MATRIX
+      ? palette.background
+      : getOnFillColor(palette.primary, palette.staticWhite)
 
   const primaryBG = palette.primary
 

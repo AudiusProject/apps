@@ -28,8 +28,8 @@ import {
 
 import { useIsDarkSignOn } from './glass/useIsDarkSignOn'
 
-const PLACEHOLDER_LIGHT = '#EDE8FF'
-const PLACEHOLDER_DARK = '#5B4BA6'
+const PLACEHOLDER_LIGHT = '#EDEDF0'
+const PLACEHOLDER_DARK = '#2A2A2E'
 
 const messages = {
   selectCoverPhoto: 'Select Cover Photo',
@@ -129,7 +129,7 @@ const CoverPhoto = (props: CoverPhotoProps) => {
     >
       {isEmpty(coverPhoto) && isEmpty(profilePicture) ? (
         <LinearGradient
-          colors={['#7F6AD6', '#A74CFF', '#E35BB5']}
+          colors={['#3A3A40', '#1B1B1B', '#000000']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
@@ -209,10 +209,7 @@ export const ProfilePicture = (props: ProfilePictureProps) => {
               }
             ]}
           >
-            <IconCamera
-              size='2xl'
-              fill={isDark ? color.icon.staticWhite : color.primary.primary}
-            />
+            <IconCamera size='2xl' fill={color.icon.default} />
           </View>
         ) : null}
       </Avatar>

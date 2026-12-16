@@ -20,6 +20,12 @@ export const useOpenSignOn = (source: Source = 'social action') => {
   )
 }
 
+export const useIsGuest = () => {
+  const hasAccount = useHasAccount()
+  const isAccountLoaded = useIsAccountLoaded()
+  return isAccountLoaded && !hasAccount
+}
+
 export const useRequiresAccountHandler = <
   T extends (...args: any[]) => unknown
 >(

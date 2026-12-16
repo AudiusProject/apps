@@ -694,6 +694,7 @@ export interface GetUserFeedRequest {
     filter?: GetUserFeedFilterEnum;
     tracksOnly?: boolean;
     withUsers?: boolean;
+    includePosts?: boolean;
     followeeUserId?: Array<number>;
     encodedDataMessage?: string;
     encodedDataSignature?: string;
@@ -4210,6 +4211,10 @@ export class UsersApi extends runtime.BaseAPI {
 
         if (params.withUsers !== undefined) {
             queryParameters['with_users'] = params.withUsers;
+        }
+
+        if (params.includePosts !== undefined) {
+            queryParameters['include_posts'] = params.includePosts;
         }
 
         if (params.followeeUserId) {

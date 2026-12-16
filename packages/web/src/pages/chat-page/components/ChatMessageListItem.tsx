@@ -258,8 +258,6 @@ export const ChatMessageListItem = memo(function ChatMessageListItem(
                 <ChatMessageTrack
                   className={cn(styles.unfurl, styles.trackUnfurl)}
                   link={link.value}
-                  chatId={chatId}
-                  messageId={message.message_id}
                   onEmpty={onUnfurlEmpty}
                   onSuccess={onUnfurlSuccess}
                 />

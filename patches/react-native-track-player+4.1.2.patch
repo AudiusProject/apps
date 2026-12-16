@@ -413,7 +413,7 @@ index b2409a0..5d3d74b 100644
 +    } }
  }
 diff --git a/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt b/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
-index afa6b0f..24c890b 100644
+index afa6b0f..ccd8628 100644
 --- a/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
 +++ b/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
 @@ -31,6 +31,7 @@ import com.doublesymmetry.trackplayer.utils.BundleUtils
@@ -437,7 +437,34 @@ index afa6b0f..24c890b 100644
          startAndStopEmptyNotificationToAvoidANR()
          return START_STICKY
      }
-@@ -739,21 +744,41 @@ class MusicService : HeadlessJsTaskService() {
+@@ -120,9 +125,23 @@ class MusicService : HeadlessJsTaskService() {
+             notificationBuilder.foregroundServiceBehavior = NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
+         }
+         val notification = notificationBuilder.build()
+-        startForeground(EMPTY_NOTIFICATION_ID, notification)
+-        @Suppress("DEPRECATION")
+-        stopForeground(true)
++        // A sticky restart, or a start while the app is backgrounded (for
++        // example after a configuration change), is not allowed to go
++        // foreground on Android 12+. Skip the workaround instead of crashing:
++        // there is no startForegroundService() deadline to meet in that case.
++        try {
++            startForeground(EMPTY_NOTIFICATION_ID, notification)
++            @Suppress("DEPRECATION")
++            stopForeground(true)
++        } catch (error: Exception) {
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
++                error is ForegroundServiceStartNotAllowedException
++            ) {
++                Timber.e(error, "Skipped empty foreground notification: not allowed from the background")
++            } else {
++                throw error
++            }
++        }
+     }
+ 
+     @MainThread
+@@ -739,21 +758,41 @@ class MusicService : HeadlessJsTaskService() {
          return bundle
      }
  
@@ -487,7 +514,7 @@ index afa6b0f..24c890b 100644
      }
  
      override fun getTaskConfig(intent: Intent?): HeadlessJsTaskConfig {
-@@ -798,7 +823,11 @@ class MusicService : HeadlessJsTaskService() {
+@@ -798,7 +837,11 @@ class MusicService : HeadlessJsTaskService() {
  
      @MainThread
      override fun onDestroy() {

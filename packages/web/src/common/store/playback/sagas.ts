@@ -27,11 +27,11 @@ import {
   QueueSource,
   reachabilitySelectors,
   RepeatMode,
+  shouldQueueAutoplay,
   tracksSocialActions,
   trackPageSelectors
 } from '@audius/common/store'
 import {
-  CASCADING_TIMEOUTS_MS,
   Genre,
   Nullable,
   actionChannelDispatcher,
@@ -109,11 +109,13 @@ export const getMirrorStreamUrl = (
   return streamObj?.url ?? null
 }
 
+const STREAM_LOAD_TIMEOUTS_MS = [6000, 10000, 30000] as const
+
 const getStreamUrlAndTimeout = (
   streamObj: { url?: string; mirrors?: string[] } | null | undefined,
   retries: number
 ): { url: string | null; timeoutMs: number } => {
-  const defaultTimeout = CASCADING_TIMEOUTS_MS[2]
+  const defaultTimeout = STREAM_LOAD_TIMEOUTS_MS[2]
   if (!streamObj?.url) {
     return { url: null, timeoutMs: defaultTimeout }
   }
@@ -135,7 +137,7 @@ const getStreamUrlAndTimeout = (
   }
   const phase = Math.floor(retries / urlsPerPhase)
   const urlIndex = retries % urlsPerPhase
-  return { url: urls[urlIndex], timeoutMs: CASCADING_TIMEOUTS_MS[phase] }
+  return { url: urls[urlIndex], timeoutMs: STREAM_LOAD_TIMEOUTS_MS[phase] }
 }
 
 function* watchPlay() {
@@ -163,15 +165,6 @@ function* watchPlay() {
           return
         }
 
-        yield* call(waitForWrite)
-        const currentUserId = yield* call(queryCurrentUserId)
-        const audiusSdk = yield* getContext('audiusSdk')
-        const sdk = yield* call(audiusSdk)
-
-        const nftAccessSignatureMap = yield* select(getNftAccessSignatureMap)
-        const nftAccessSignature =
-          nftAccessSignatureMap[track.track_id]?.mp3 ?? null
-
         let trackDuration = track.duration
         const { shouldSkip, shouldPreview } = calculatePlayerBehavior(
           track,
@@ -194,6 +187,14 @@ function* watchPlay() {
 
         const isLongFormContent =
           track.genre === Genre.Podcasts || track.genre === Genre.Audiobooks
+
+        const needsAccount = !contentNodeStreamUrl || isLongFormContent
+        if (needsAccount) {
+          yield* call(waitForWrite)
+        }
+        const currentUserId = needsAccount
+          ? yield* call(queryCurrentUserId)
+          : null
 
         const createEndChannel = async (url: string, timeoutMs?: number) => {
           const endChannel = eventChannel((emitter) => {
@@ -236,6 +237,11 @@ function* watchPlay() {
             loadTimeoutMs
           )
         } else {
+          const audiusSdk = yield* getContext('audiusSdk')
+          const sdk = yield* call(audiusSdk)
+          const nftAccessSignatureMap = yield* select(getNftAccessSignatureMap)
+          const nftAccessSignature =
+            nftAccessSignatureMap[track.track_id]?.mp3 ?? null
           const { data, signature } = yield* call(
             audiusBackendInstance.signGatedContentRequest,
             { sdk }
@@ -615,6 +621,8 @@ function* watchTogglePlay() {
   })
 }
 
+const AUTOPLAY_MAX_EXCLUSIONS = 100
+
 function* handleQueueAutoplay({
   skip,
   ignoreSkip,
@@ -625,37 +633,44 @@ function* handleQueueAutoplay({
   track: Track | null | undefined
 }) {
   const index = yield* select(getPlaybackIndex)
-  if (index < 0) return
   const length = yield* select(getLength)
   const shuffle = yield* select(getShuffle)
   const repeatMode = yield* select(getRepeat)
   const source = yield* select(getCurrentSource)
-  const trackPageException = source === QueueSource.TRACK_TRACKS && length === 1
-  const isCloseToEndOfQueue = index + 2 >= length
-  const isNotRepeating =
-    repeatMode === RepeatMode.OFF ||
-    (repeatMode === RepeatMode.SINGLE && (skip || ignoreSkip))
 
   if (
-    !shuffle &&
-    isNotRepeating &&
-    isCloseToEndOfQueue &&
-    !trackPageException
+    shouldQueueAutoplay({
+      index,
+      length,
+      shuffle,
+      repeatMode,
+      source,
+      skip,
+      ignoreSkip
+    })
   ) {
     const trackPageTrackId = yield* select(getTrackPageTrackId)
     const trackPageExclusions =
       source === QueueSource.TRACK_TRACKS && trackPageTrackId
         ? [trackPageTrackId]
         : []
+    const queue = yield* select(getPlaybackQueue)
+    const queuedTrackIds = queue
+      .map((entry) => entry.trackId)
+      .filter((id): id is number => typeof id === 'number')
+      .reverse()
     const exclusionList = Array.from(
-      new Set(
-        track ? [...trackPageExclusions, track.track_id] : trackPageExclusions
-      )
-    )
+      new Set([
+        ...(track ? [track.track_id] : []),
+        ...trackPageExclusions,
+        ...queuedTrackIds
+      ])
+    ).slice(0, AUTOPLAY_MAX_EXCLUSIONS)
     yield* waitForAccount()
     const userId = yield* call(queryCurrentUserId)
     yield* put(
       playbackActions.queueAutoplay({
+        seedTrackId: track?.track_id ?? null,
         genre: track?.genre ?? '',
         exclusionList,
         currentUserId: userId
@@ -665,32 +680,75 @@ function* handleQueueAutoplay({
 }
 
 function* fetchRecommendedAutoplayTracks(
+  seedTrackId: Nullable<number> | undefined,
   genre: string,
   exclusionList: number[],
   currentUserId: Nullable<number> | undefined
 ) {
   const remoteConfigInstance = yield* getContext('remoteConfigInstance')
   const sdk = yield* getSDK()
-  const { data } = yield* call([sdk.tracks, sdk.tracks.getRecommendedTracks], {
-    genre,
-    exclusionList,
-    limit: remoteConfigInstance.getRemoteVar(IntKeys.AUTOPLAY_LIMIT) || 10,
-    userId: OptionalId.parse(currentUserId)
-  })
+  const limit = remoteConfigInstance.getRemoteVar(IntKeys.AUTOPLAY_LIMIT) || 10
+  const userId = OptionalId.parse(currentUserId)
+
+  let data: Awaited<ReturnType<typeof sdk.tracks.getRelatedTracks>>['data']
+  if (seedTrackId) {
+    try {
+      ;({ data } = yield* call([sdk.tracks, sdk.tracks.getRelatedTracks], {
+        trackId: Id.parse(seedTrackId),
+        exclusionList: exclusionList.map((id) => Id.parse(id)),
+        limit,
+        userId
+      }))
+    } catch (e) {
+      console.error('Failed to fetch related tracks for autoplay', e)
+    }
+  }
+  if (!data?.length) {
+    ;({ data } = yield* call([sdk.tracks, sdk.tracks.getRecommendedTracks], {
+      genre,
+      exclusionList,
+      limit,
+      userId
+    }))
+  }
   const tracks = transformAndCleanList(data, userTrackMetadataFromSDK)
   yield* call(primeTrackDataSaga, tracks)
   return tracks
 }
 
+function* queueAutoplayForCurrentTrack() {
+  const trackId = yield* select(getCurrentTrackId)
+  if (!trackId) return
+  const track = yield* queryTrack(trackId)
+  yield* call(handleQueueAutoplay, {
+    skip: false,
+    ignoreSkip: false,
+    track
+  })
+}
+
+function* watchQueuePositionChange() {
+  yield* takeLatest(
+    [
+      playbackActions.playFrom.type,
+      playbackActions.playTrackAt.type,
+      playbackActions.setIndex.type
+    ],
+    queueAutoplayForCurrentTrack
+  )
+}
+
 function* watchQueueAutoplay() {
-  yield* takeEvery(
+  yield* takeLatest(
     playbackActions.queueAutoplay.type,
     function* (action: ReturnType<typeof playbackActions.queueAutoplay>) {
-      const { genre, exclusionList, currentUserId } = action.payload
+      const { seedTrackId, genre, exclusionList, currentUserId } =
+        action.payload
       const isReachable = yield* select(getIsReachable)
       if (!isReachable) return
       const tracks: UserTrackMetadata[] = yield* call(
         fetchRecommendedAutoplayTracks,
+        seedTrackId,
         genre,
         exclusionList,
         currentUserId
@@ -840,6 +898,7 @@ const sagas = () => [
   watchNext,
   watchPrevious,
   watchQueueAutoplay,
+  watchQueuePositionChange,
   errorSagas
 ]
 

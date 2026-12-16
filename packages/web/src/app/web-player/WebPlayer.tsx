@@ -63,7 +63,6 @@ import Navigator from 'components/nav/Navigator'
 import TopLevelPage from 'components/nav/mobile/TopLevelPage'
 import Notice from 'components/notice/Notice'
 import PlayBarProvider from 'components/play-bar/PlayBarProvider'
-import { RewardClaimedToast } from 'components/reward-claimed-toast/RewardClaimedToast'
 import { useActivityPing } from 'hooks/useActivityPing'
 import { useEnvironment } from 'hooks/useEnvironment'
 import { MAIN_CONTENT_ID, MainContentContext } from 'pages/MainContentContext'
@@ -204,11 +203,6 @@ const RequiresUpdate = lazy(() =>
     default: m.RequiresUpdate
   }))
 )
-const RewardsPage = lazy(() =>
-  import('pages/rewards-page/RewardsPage').then((m) => ({
-    default: m.RewardsPage
-  }))
-)
 const ExplorePage = lazy(() =>
   import('pages/search-explore-page/ExplorePage').then((m) => ({
     default: m.ExplorePage
@@ -294,6 +288,7 @@ const {
   PROFILE_PAGE_PLAYLISTS,
   PROFILE_PAGE_REPOSTS,
   PROFILE_PAGE_CONTESTS,
+  PROFILE_PAGE_POSTS,
   TRENDING_UNDERGROUND_PAGE,
   COIN_EXCLUSIVE_TRACKS_PAGE,
   COIN_EXCLUSIVE_TRACKS_MOBILE_ROUTE,
@@ -1034,8 +1029,14 @@ const WebPlayer = (props: WebPlayerProps) => {
                 <Route path={PAYMENTS_PAGE} element={<WalletPage />} />
                 <Route path={WALLET_PAGE} element={<WalletPage />} />
                 <Route path={CASH_PAGE} element={<CashPage />} />
-                <Route path={REWARDS_PAGE} element={<RewardsPage />} />
-                <Route path={AIRDROP_PAGE} element={<RewardsPage />} />
+                <Route
+                  path={REWARDS_PAGE}
+                  element={<Navigate to={WALLET_PAGE} replace />}
+                />
+                <Route
+                  path={AIRDROP_PAGE}
+                  element={<Navigate to={WALLET_PAGE} replace />}
+                />
 
                 <Route path={CHAT_PAGE} element={<ChatPage />} />
                 <Route
@@ -1198,6 +1199,10 @@ const WebPlayer = (props: WebPlayerProps) => {
                 />
                 <Route
                   path={PROFILE_PAGE_CONTESTS}
+                  element={<ProfilePageRoute mainContentRef={mainContentRef} />}
+                />
+                <Route
+                  path={PROFILE_PAGE_POSTS}
                   element={<ProfilePageRoute mainContentRef={mainContentRef} />}
                 />
                 <Route
@@ -1504,8 +1509,14 @@ const WebPlayer = (props: WebPlayerProps) => {
                 <Route path={PAYMENTS_PAGE} element={<WalletPage />} />
                 <Route path={WALLET_PAGE} element={<WalletPage />} />
                 <Route path={CASH_PAGE} element={<CashPage />} />
-                <Route path={REWARDS_PAGE} element={<RewardsPage />} />
-                <Route path={AIRDROP_PAGE} element={<RewardsPage />} />
+                <Route
+                  path={REWARDS_PAGE}
+                  element={<Navigate to={WALLET_PAGE} replace />}
+                />
+                <Route
+                  path={AIRDROP_PAGE}
+                  element={<Navigate to={WALLET_PAGE} replace />}
+                />
                 <Route path={CHAT_PAGE} element={<ChatPage />} />
                 <Route
                   path={DEACTIVATE_PAGE}
@@ -1618,6 +1629,10 @@ const WebPlayer = (props: WebPlayerProps) => {
                   element={<ProfilePageRoute mainContentRef={mainContentRef} />}
                 />
                 <Route
+                  path={PROFILE_PAGE_POSTS}
+                  element={<ProfilePageRoute mainContentRef={mainContentRef} />}
+                />
+                <Route
                   path={PROFILE_PAGE_COMMENTS}
                   element={<CommentHistoryPage />}
                 />
@@ -1699,7 +1714,6 @@ const WebPlayer = (props: WebPlayerProps) => {
         </Suspense>
         <ConnectedMusicConfetti />
 
-        <RewardClaimedToast />
         {!isMobile ? <Visualizer /> : null}
         {!isMobile ? <DevModeMananger /> : null}
       </div>

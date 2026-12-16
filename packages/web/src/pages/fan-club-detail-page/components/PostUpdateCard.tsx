@@ -5,6 +5,7 @@ import {
   useCurrentUserId,
   usePostTextUpdate
 } from '@audius/common/api'
+import { ID } from '@audius/common/models'
 import { parseVideoUrl, getVideoThumbnailUrl } from '@audius/common/utils'
 import {
   Checkbox,
@@ -28,30 +29,39 @@ const messages = {
 }
 
 type PostUpdateCardProps = {
-  mint: string
+  mint?: string
+  artistId?: ID
+  defaultMembersOnly?: boolean
 }
 
-export const PostUpdateCard = ({ mint }: PostUpdateCardProps) => {
+export const PostUpdateCard = ({
+  mint,
+  artistId,
+  defaultMembersOnly = true
+}: PostUpdateCardProps) => {
   const [messageId, setMessageId] = useState(0)
-  const [isMembersOnly, setIsMembersOnly] = useState(true)
+  const [isMembersOnly, setIsMembersOnly] = useState(
+    !!mint && defaultMembersOnly
+  )
   const [videoUrl, setVideoUrl] = useState<string | undefined>()
   const [showAttachVideoModal, setShowAttachVideoModal] = useState(false)
   const { data: currentUserId } = useCurrentUserId()
   const { data: coin } = useFanClub(mint)
   const { mutate: postTextUpdate, isPending } = usePostTextUpdate()
 
-  const isOwner = currentUserId != null && coin?.ownerId === currentUserId
+  const ownerId = artistId ?? coin?.ownerId
+  const isOwner = currentUserId != null && ownerId === currentUserId
 
   const parsedVideo = videoUrl ? parseVideoUrl(videoUrl) : null
   const thumbnailUrl = parsedVideo ? getVideoThumbnailUrl(parsedVideo) : null
 
   const handleSubmit = useCallback(
     (value: string) => {
-      if (!value.trim() || !currentUserId || !coin?.ownerId) return
+      if (!value.trim() || !currentUserId || !ownerId) return
 
       postTextUpdate({
         userId: currentUserId,
-        entityId: coin.ownerId,
+        entityId: ownerId,
         body: value.trim(),
         mint,
         isMembersOnly,
@@ -60,14 +70,7 @@ export const PostUpdateCard = ({ mint }: PostUpdateCardProps) => {
       setMessageId((prev) => prev + 1)
       setVideoUrl(undefined)
     },
-    [
-      currentUserId,
-      coin?.ownerId,
-      mint,
-      postTextUpdate,
-      isMembersOnly,
-      videoUrl
-    ]
+    [currentUserId, ownerId, mint, postTextUpdate, isMembersOnly, videoUrl]
   )
 
   if (!isOwner) return null
@@ -161,15 +164,17 @@ export const PostUpdateCard = ({ mint }: PostUpdateCardProps) => {
               </PlainButton>
             )}
           </Flex>
-          <Flex row alignItems='center' gap='s'>
-            <Text variant='label' size='s'>
-              {messages.membersOnly}
-            </Text>
-            <Checkbox
-              checked={isMembersOnly}
-              onChange={() => setIsMembersOnly((prev) => !prev)}
-            />
-          </Flex>
+          {mint ? (
+            <Flex row alignItems='center' gap='s'>
+              <Text variant='label' size='s'>
+                {messages.membersOnly}
+              </Text>
+              <Checkbox
+                checked={isMembersOnly}
+                onChange={() => setIsMembersOnly((prev) => !prev)}
+              />
+            </Flex>
+          ) : null}
         </Flex>
       </Flex>
 

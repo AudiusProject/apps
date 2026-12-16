@@ -9,6 +9,10 @@ import * as matchers from 'redux-saga-test-plan/matchers'
 import { describe, expect, it, vitest } from 'vitest'
 
 import { queryCurrentUserId, queryUsers } from '~/api'
+import {
+  InboxUnavailableReason,
+  inboxUnavailableModalActions
+} from '~/store/ui/modals'
 
 import {
   doCreateChat,
@@ -265,6 +269,31 @@ describe('chat sagas', () => {
 
       expect(create.mock.calls[0][0].chatId).toBeUndefined()
       expect(get).toHaveBeenCalledWith({ chatId: makeChatId([1, 2]) })
+    })
+
+    it('tells the sender their account cannot start chats on a 403', async () => {
+      const forbidden = Object.assign(new Error('Forbidden'), {
+        name: 'ResponseError',
+        response: { status: 403 }
+      })
+      const create = vitest.fn().mockRejectedValue(forbidden)
+      const sdk = { chats: { create } }
+
+      await expectSaga(doCreateChat, actions.createChat({ userIds: [2] }))
+        .withState(stateWithChats([]))
+        .provide([
+          [matchers.getContext('audiusSdk'), vitest.fn().mockResolvedValue(sdk)],
+          [matchers.call.fn(queryCurrentUserId), 1],
+          [matchers.call.fn(doFetchChatIfNecessary), undefined]
+        ])
+        .put(
+          inboxUnavailableModalActions.open({
+            userId: 2,
+            presetMessage: undefined,
+            reason: InboxUnavailableReason.SENDER_NOT_ELIGIBLE
+          })
+        )
+        .silentRun()
     })
 
     it('leaves a group and removes it locally', async () => {

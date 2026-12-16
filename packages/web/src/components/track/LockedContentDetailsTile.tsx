@@ -29,8 +29,7 @@ const messages = {
   by: 'By',
   followersOnly: 'FOLLOWERS ONLY',
   premiumTrack: (contentType: 'track' | 'album') =>
-    `PREMIUM ${contentType.toUpperCase()}`,
-  earn: (amount: string) => `Earn ${amount} $AUDIO for this purchase!`
+    `PREMIUM ${contentType.toUpperCase()}`
 }
 
 type LockedContentDetailsTileProps = {
@@ -38,15 +37,13 @@ type LockedContentDetailsTileProps = {
   owner: UserMetadata
   showLabel?: boolean
   disabled?: boolean
-  earnAmount?: string
 }
 
 export const LockedContentDetailsTile = ({
   metadata,
   owner,
   showLabel = true,
-  disabled = false,
-  earnAmount
+  disabled = false
 }: LockedContentDetailsTileProps) => {
   const { stream_conditions: streamConditions } = metadata
   const isAlbum = 'playlist_id' in metadata
@@ -129,14 +126,6 @@ export const LockedContentDetailsTile = ({
             userId={owner.user_id}
             disabled={disabled}
           />
-          {earnAmount ? (
-            <Flex alignItems='center' gap='xs' pt='xs'>
-              <IconCart size='l' color='premium' />
-              <Text variant='body' size='xs' strength='strong' color='premium'>
-                {messages.earn(earnAmount)}
-              </Text>
-            </Flex>
-          ) : null}
         </Flex>
       </Flex>
     </Flex>

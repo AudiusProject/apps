@@ -118,11 +118,20 @@ export const useTrackPageLineup = (
         limit: pageSize,
         offset: 0
       })
-      const trendingPromise = sdk.tracks.getTrendingTracks({
-        genre: heroTrack.genre,
-        limit: pageSize
-      })
-      trendingPromise.catch(() => {})
+      const getGenreTrending = () =>
+        sdk.tracks.getTrendingTracks({
+          genre: heroTrack.genre,
+          limit: pageSize
+        })
+      const recommendedPromise = sdk.tracks
+        .getRelatedTracks({
+          trackId: Id.parse(trackId),
+          userId: OptionalId.parse(currentUserId),
+          limit: pageSize + 2
+        })
+        .then((res) => (res.data?.length ? res : getGenreTrending()))
+        .catch(getGenreTrending)
+      recommendedPromise.catch(() => {})
 
       const [remixParentTrack, remixesData, { data = [] }] = await Promise.all([
         remixParentPromise,
@@ -172,18 +181,20 @@ export const useTrackPageLineup = (
       }
 
       if (indices.remixesSection.index === undefined) {
-        const { data: trendingData } = await trendingPromise
+        const { data: recommendedData } = await recommendedPromise
 
-        if (trendingData) {
+        if (recommendedData) {
           const processedTracks = transformAndCleanList(
-            trendingData,
+            recommendedData,
             userTrackMetadataFromSDK
-          ).filter(
-            (track) =>
-              !tracks.some(
-                (existingTrack) => existingTrack.track_id === track.track_id
-              ) && track.track_id !== trackId
           )
+            .filter(
+              (track) =>
+                !tracks.some(
+                  (existingTrack) => existingTrack.track_id === track.track_id
+                ) && track.track_id !== trackId
+            )
+            .slice(0, pageSize)
 
           if (processedTracks.length > 0) {
             indices.recommendedSection.index = tracks.length

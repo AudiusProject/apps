@@ -6,6 +6,7 @@ import {
   signUp,
   completeFollowArtists
 } from '@audius/web/src/common/store/pages/signon/actions'
+import { useRoute } from '@react-navigation/native'
 import { getFollowIds, getGenres } from 'common/store/pages/signon/selectors'
 import { StyleSheet, View } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
@@ -40,6 +41,7 @@ export const SelectArtistsScreen = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const navHeaderHeight = useSignOnHeaderHeight()
+  const { key: routeKey } = useRoute()
 
   const renderHeader = useCallback(
     () => (
@@ -69,7 +71,7 @@ export const SelectArtistsScreen = () => {
   return (
     <SelectArtistsPreviewContextProvider>
       <Flex flex={1} style={{ paddingTop: navHeaderHeight }}>
-        <SignOnBackdrop />
+        <SignOnBackdrop slot={routeKey} />
         <View style={styles.clip}>
           <Tab.Navigator
             renderTabBar={(props) => <SelectedGenresTabBar {...props} />}

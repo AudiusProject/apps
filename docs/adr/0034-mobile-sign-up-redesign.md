@@ -1,6 +1,6 @@
 # 0034. Sign-up redesign and Harmony inputs on mobile
 
-- Status: Accepted
+- Status: Accepted; backdrop and sign-up color records superseded by [0035](0035-mobile-mono-brand-layer.md)
 - Date: 2026-12-05
 
 ## Context

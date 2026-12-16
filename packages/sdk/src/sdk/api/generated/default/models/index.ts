@@ -218,6 +218,7 @@ export * from './PlaylistWithoutTracks';
 export * from './PlaylistsResponse';
 export * from './PopularGenre';
 export * from './PopularGenresResponse';
+export * from './PostFeedItem';
 export * from './PrizeClaimRequestBody';
 export * from './PrizeClaimResponse';
 export * from './PrizePublic';

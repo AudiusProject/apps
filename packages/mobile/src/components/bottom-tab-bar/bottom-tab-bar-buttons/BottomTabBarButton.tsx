@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useCallback, useMemo, useState } from 'react'
+import { useEffect, useRef, useCallback, useMemo } from 'react'
 
 import { useTheme } from '@emotion/react'
 import type { LottieViewProps } from 'lottie-react-native'
@@ -15,7 +15,8 @@ export type BaseBottomTabBarButtonProps = {
   name: string
   children?: ReactNode
   isActive: boolean
-  onPress: (isActive: boolean, routeName: string, routeKey: string) => void
+  isPending?: boolean
+  onPress: (isActive: boolean, routeName: string, routeKey: string) => boolean
   onLongPress: () => void
   routeKey: string
   floating?: boolean
@@ -53,6 +54,7 @@ export const BottomTabBarButton = (props: BottomTabBarButtonProps) => {
     name,
     routeKey,
     isActive,
+    isPending = false,
     onPress,
     onLongPress,
     floating,
@@ -66,22 +68,21 @@ export const BottomTabBarButton = (props: BottomTabBarButtonProps) => {
   const initialIsActive = Boolean(
     (isActive && previousActive === undefined) || (previousActive && isActive)
   )
-  const [isPressing, setIsPressing] = useState(false)
+  const isColorActive = isActive || isPending
+  const previousColorActive = usePrevious(isColorActive)
 
   const handlePress = useCallback(() => {
-    if (!isActive) {
+    const willActivate = onPress(isActive, name, routeKey)
+    if (willActivate) {
       animationRef.current?.play()
-      setIsPressing(true)
     }
-    onPress(isActive, name, routeKey)
-  }, [onPress, routeKey, isActive, name, setIsPressing])
+  }, [onPress, routeKey, isActive, name])
 
   useEffect(() => {
-    if (previousActive && !isActive) {
+    if (previousColorActive && !isColorActive) {
       animationRef.current?.reset()
-      setIsPressing(false)
     }
-  }, [isActive, previousActive])
+  }, [isColorActive, previousColorActive])
 
   const handleLongPress = useCallback(() => {
     if (isActive) {
@@ -93,8 +94,6 @@ export const BottomTabBarButton = (props: BottomTabBarButtonProps) => {
 
   const { primary } = color.primary
   const { neutral } = color.neutral
-
-  const isColorActive = isPressing || isActive
 
   const colorFilters = useMemo(() => {
     return keypaths?.map((keypath) => ({

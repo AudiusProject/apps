@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 
+import { useHasAccount } from '@audius/common/api'
 import type {
   FavoriteType,
   ID,
@@ -44,7 +45,6 @@ import { CoinRedeemScreen } from 'app/screens/coin-redeem-screen'
 import { CollectionScreen } from 'app/screens/collection-screen/CollectionScreen'
 import { EditProfileScreen } from 'app/screens/edit-profile-screen'
 import { ProfileScreen } from 'app/screens/profile-screen'
-import { RewardsScreen } from 'app/screens/rewards-screen'
 import { SendTokensUserSelectionScreen } from 'app/screens/send-tokens-user-selection-screen/SendTokensUserSelectionScreen'
 import {
   AboutScreen,
@@ -131,7 +131,6 @@ export type AppTabScreenParamList = {
   FindAccountManagerScreen: undefined
 
   AudioScreen: undefined
-  RewardsScreen: undefined
   Contests: undefined
   FanClubsExplore: undefined
   FanClubSort: {
@@ -191,6 +190,7 @@ type AppTabScreenProps = {
 }
 
 export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
+  const hasAccount = useHasAccount()
   const screenOptions = useAppScreenOptions()
   const { drawerNavigation, setIsAtStackRoot, gesturesDisabled } =
     useContext(AppDrawerContext)
@@ -204,10 +204,10 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
     (isAtRoot: boolean) => {
       setIsAtStackRoot?.(isAtRoot)
       drawerNavigation?.setOptions({
-        swipeEnabled: isAtRoot && !isNowPlayingDrawerOpen
+        swipeEnabled: hasAccount && isAtRoot && !isNowPlayingDrawerOpen
       })
     },
-    [drawerNavigation, isNowPlayingDrawerOpen, setIsAtStackRoot]
+    [drawerNavigation, hasAccount, isNowPlayingDrawerOpen, setIsAtStackRoot]
   )
 
   const handleChangeState = useCallback(
@@ -297,10 +297,6 @@ export const AppTabScreen = ({ baseScreen, Stack }: AppTabScreenProps) => {
             />
 
             <Stack.Screen name='AudioScreen' getComponent={() => AudioScreen} />
-            <Stack.Screen
-              name='RewardsScreen'
-              getComponent={() => RewardsScreen}
-            />
             <Stack.Screen name='Contests' getComponent={() => ContestsScreen} />
             <Stack.Screen name='Contest' getComponent={() => ContestScreen} />
             <Stack.Screen

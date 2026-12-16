@@ -9,7 +9,11 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { IconIndent } from '@audius/harmony-native'
-import { GradientText } from 'app/components/core'
+import {
+  GradientText,
+  usePageHeaderColors,
+  usePageTitleFont
+} from 'app/components/core'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { makeStyles } from 'app/styles'
 
@@ -82,6 +86,8 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
   const { title, children, showDivider = true, hasSubHeader = false } = props
   const topInset = useHeaderTopInset()
   const styles = useStyles()
+  const headerColors = usePageHeaderColors()
+  const titleFont = usePageTitleFont(styles.title)
   const { drawerHelpers } = useContext(AppDrawerContext)
   const { canPin, isPinned, togglePinned } = useLeftNavPin()
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
@@ -134,8 +140,9 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
           <View style={styles.titleContainer}>
             <GradientText
               accessibilityRole='header'
+              colors={headerColors}
               numberOfLines={1}
-              style={styles.title}
+              style={[styles.title, titleFont]}
             >
               {title}
             </GradientText>

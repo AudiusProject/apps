@@ -152,6 +152,7 @@ export const PROFILE_PAGE_ALBUMS = '/:handle/albums'
 export const PROFILE_PAGE_PLAYLISTS = '/:handle/playlists'
 export const PROFILE_PAGE_REPOSTS = '/:handle/reposts'
 export const PROFILE_PAGE_CONTESTS = '/:handle/contests'
+export const PROFILE_PAGE_POSTS = '/:handle/posts'
 export const PROFILE_PAGE_COMMENTS = '/:handle/comments'
 
 export const TRACK_ID_PAGE = '/tracks/:id'

@@ -40,7 +40,8 @@ export enum ProfilePageTabs {
   ALBUMS = 'Albums',
   PLAYLISTS = 'Playlists',
   REPOSTS = 'Reposts',
-  CONTESTS = 'Contests'
+  CONTESTS = 'Contests',
+  POSTS = 'Posts'
 }
 
 export enum ProfilePageTabRoute {
@@ -48,7 +49,8 @@ export enum ProfilePageTabRoute {
   ALBUMS = 'albums',
   PLAYLISTS = 'playlists',
   REPOSTS = 'reposts',
-  CONTESTS = 'contests'
+  CONTESTS = 'contests',
+  POSTS = 'posts'
 }
 
 export const getTabForRoute = (tabRoute: ProfilePageTabRoute) => {
@@ -63,5 +65,7 @@ export const getTabForRoute = (tabRoute: ProfilePageTabRoute) => {
       return ProfilePageTabs.REPOSTS
     case ProfilePageTabRoute.CONTESTS:
       return ProfilePageTabs.CONTESTS
+    case ProfilePageTabRoute.POSTS:
+      return ProfilePageTabs.POSTS
   }
 }

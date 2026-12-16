@@ -514,6 +514,49 @@ export class CommentsApi extends GeneratedCommentsApi {
       queryParameters.sort_method = params.sortMethod
     }
 
+    return await this.requestFanClubFeed(
+      '/fan_club/feed',
+      queryParameters,
+      initOverrides
+    )
+  }
+
+  async getUserPosts(
+    params: {
+      id: string
+      userId?: string
+      limit?: number
+      offset?: number
+      sortMethod?: 'top' | 'newest' | 'timestamp'
+    },
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<FanClubFeedResponse> {
+    const queryParameters: Record<string, string | number> = {}
+    if (params.offset !== undefined) {
+      queryParameters.offset = params.offset
+    }
+    if (params.limit !== undefined) {
+      queryParameters.limit = params.limit
+    }
+    if (params.userId !== undefined) {
+      queryParameters.user_id = params.userId
+    }
+    if (params.sortMethod !== undefined) {
+      queryParameters.sort_method = params.sortMethod
+    }
+
+    return await this.requestFanClubFeed(
+      `/users/${encodeURIComponent(params.id)}/posts`,
+      queryParameters,
+      initOverrides
+    )
+  }
+
+  private async requestFanClubFeed(
+    path: string,
+    queryParameters: Record<string, string | number>,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<FanClubFeedResponse> {
     const headerParameters: runtime.HTTPHeaders = {}
     if (
       !headerParameters.Authorization &&
@@ -528,7 +571,7 @@ export class CommentsApi extends GeneratedCommentsApi {
 
     const response = await this.request(
       {
-        path: '/fan_club/feed',
+        path,
         method: 'GET',
         headers: headerParameters,
         query: queryParameters

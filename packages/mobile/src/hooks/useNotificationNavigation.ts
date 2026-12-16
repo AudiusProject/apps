@@ -31,7 +31,6 @@ import type {
   TrendingUndergroundNotification,
   TrendingPushFields,
   ShareMilestoneStat,
-  ChallengeRewardNotification,
   TierChangeNotification,
   AddTrackToPlaylistNotification,
   AddTrackToPlaylistPushFields,
@@ -331,11 +330,6 @@ export const useNotificationNavigation = () => {
         }
       },
       [NotificationType.Announcement]: announcementHandler,
-      [NotificationType.ChallengeReward]: (
-        notification: ChallengeRewardNotification
-      ) => {
-        navigation.navigate('RewardsScreen')
-      },
       [NotificationType.WeeklyRotation]: () => {
         navigation.navigate('WeeklyRotationScreen')
       },

@@ -30,7 +30,10 @@ import {
 import { Name } from '~/models/Analytics'
 import { ID } from '~/models/Identifiers'
 import { Status } from '~/models/Status'
-import { inboxUnavailableModalActions } from '~/store/ui/modals'
+import {
+  InboxUnavailableReason,
+  inboxUnavailableModalActions
+} from '~/store/ui/modals'
 import * as toastActions from '~/store/ui/toast/slice'
 import dayjs from '~/utils/dayjs'
 
@@ -421,14 +424,20 @@ export function* doCreateChat(action: ReturnType<typeof createChat>) {
     }
   } catch (e) {
     const isForbiddenError = isResponseError(e) && e.response?.status === 403
-    if (isForbiddenError && userIds.length === 1) {
-      yield* put(fetchBlockees())
-      yield* put(fetchBlockers())
-      yield* put(fetchPermissions({ userIds }))
+    if (isForbiddenError) {
+      if (userIds.length > 1 && !skipNavigation) {
+        yield* put(goToChat({}))
+      }
+      if (userIds.length === 1) {
+        yield* put(fetchBlockees())
+        yield* put(fetchBlockers())
+        yield* put(fetchPermissions({ userIds }))
+      }
       yield* put(
         openInboxUnavailableModal({
-          userId: userIds[0],
-          presetMessage
+          userId: userIds.length === 1 ? userIds[0] : undefined,
+          presetMessage,
+          reason: InboxUnavailableReason.SENDER_NOT_ELIGIBLE
         })
       )
     } else if (userIds.length > 1) {

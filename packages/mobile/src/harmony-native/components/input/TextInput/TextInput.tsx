@@ -1,5 +1,12 @@
 import type { ReactNode, Ref } from 'react'
-import { forwardRef, useCallback, useId, useRef } from 'react'
+import {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useId,
+  useRef
+} from 'react'
 
 import { css } from '@emotion/native'
 import type {
@@ -27,6 +34,10 @@ import Animated, {
 
 import { useTheme } from '@audius/harmony-native'
 import type { TextColors } from '@audius/harmony-native'
+import {
+  isLiquidGlassAvailable,
+  LiquidGlassView
+} from 'app/components/core/Screen/LiquidGlass'
 
 import { useControlled } from '../../../hooks/useControlled'
 import { useFocusState } from '../../../hooks/useFocusState'
@@ -56,6 +67,8 @@ export type TextInputChangeEvent =
 
 const FIELD_RADIUS = 16
 
+export const TextInputGlassContext = createContext(false)
+
 type FieldShellProps = {
   glowColor: string
   glowStyle: ReturnType<typeof useAnimatedStyle>
@@ -81,6 +94,35 @@ const FieldShell = (props: FieldShellProps) => {
     </Animated.View>
   )
 }
+
+type FieldSurfaceProps = {
+  glass: boolean
+  isDark: boolean
+  children: ReactNode
+}
+
+const FieldSurface = (props: FieldSurfaceProps) => {
+  const { glass, isDark, children } = props
+  if (!glass) return <>{children}</>
+  return (
+    <LiquidGlassView
+      effect='clear'
+      interactive
+      colorScheme={isDark ? 'dark' : 'light'}
+      style={styles.glassSurface}
+    >
+      {children}
+    </LiquidGlassView>
+  )
+}
+
+const styles = StyleSheet.create({
+  glassSurface: {
+    width: '100%',
+    height: '100%',
+    borderRadius: FIELD_RADIUS
+  }
+})
 
 export const TextInput = forwardRef(
   (props: TextInputProps, ref: Ref<TextInputRef>) => {
@@ -134,12 +176,17 @@ export const TextInput = forwardRef(
 
     const { typography, color, motion, type, spacing } = useTheme()
     const isDarkTheme = type !== 'default-light' && type !== 'classic-light'
+    const isGlass = useContext(TextInputGlassContext)
+    const isLiquidGlass = isGlass && isLiquidGlassAvailable
+    const glowOpacity = isGlass ? 0 : 0.45
     const restingBorderColor = isDarkTheme
       ? 'rgba(255,255,255,0.16)'
-      : 'rgba(127,106,214,0.24)'
-    const fieldFill = isDarkTheme
-      ? 'rgba(255,255,255,0.07)'
-      : 'rgba(255,255,255,0.62)'
+      : 'rgba(17,17,17,0.14)'
+    const fieldFill = isLiquidGlass
+      ? 'transparent'
+      : isDarkTheme
+        ? 'rgba(255,255,255,0.07)'
+        : 'rgba(255,255,255,0.62)'
 
     let endAdornment: null | ReactNode
     if (EndIcon != null) {
@@ -269,9 +316,12 @@ export const TextInput = forwardRef(
       }
     }, [statusColor, _isFocused, type, restingBorderColor])
 
-    const animatedGlowStyle = useAnimatedStyle(() => ({
-      shadowOpacity: interpolate(focused.value, [0, 1], [0, 0.45])
-    }))
+    const animatedGlowStyle = useAnimatedStyle(
+      () => ({
+        shadowOpacity: interpolate(focused.value, [0, 1], [0, glowOpacity])
+      }),
+      [glowOpacity]
+    )
 
     const animatedLabelStyle = useAnimatedStyle(() => ({
       fontSize: hasValue
@@ -319,126 +369,132 @@ export const TextInput = forwardRef(
                 inputStyle
               ])}
             >
-              <AnimatedFlex
-                h='100%'
-                w='100%'
-                direction='row'
-                alignItems='center'
-                border={disabled ? 'default' : 'strong'}
-                borderRadius='s'
-                backgroundColor='surface1'
-                ph={isExtraSmall ? 's' : isSmall ? 'm' : 'l'}
-                gap={isExtraSmall || isSmall ? 's' : 'm'}
-                style={[
-                  { borderRadius: FIELD_RADIUS, backgroundColor: fieldFill },
-                  animatedRootStyles,
-                  innerContainerStyle,
-                  inputStyle
-                ]}
-              >
-                {StartIcon ? (
-                  <StartIcon
-                    size={isExtraSmall ? 's' : isSmall ? 'l' : 'm'}
-                    color='subdued'
-                    {...IconProps}
-                  />
-                ) : null}
-                <Flex
-                  direction='column'
-                  gap='xs'
-                  justifyContent='center'
-                  flex={1}
+              <FieldSurface glass={isLiquidGlass} isDark={isDarkTheme}>
+                <AnimatedFlex
+                  h='100%'
+                  w='100%'
+                  direction='row'
+                  alignItems='center'
+                  border={disabled ? 'default' : 'strong'}
+                  borderRadius='s'
+                  backgroundColor='surface1'
+                  ph={isExtraSmall ? 's' : isSmall ? 'm' : 'l'}
+                  gap={isExtraSmall || isSmall ? 's' : 'm'}
+                  style={[
+                    { borderRadius: FIELD_RADIUS, backgroundColor: fieldFill },
+                    animatedRootStyles,
+                    innerContainerStyle,
+                    inputStyle
+                  ]}
                 >
-                  {shouldShowLabel ? (
+                  {StartIcon ? (
+                    <StartIcon
+                      size={isExtraSmall ? 's' : isSmall ? 'l' : 'm'}
+                      color='subdued'
+                      {...IconProps}
+                    />
+                  ) : null}
+                  <Flex
+                    direction='column'
+                    gap='xs'
+                    justifyContent='center'
+                    flex={1}
+                  >
+                    {shouldShowLabel ? (
+                      <Flex
+                        direction='row'
+                        alignItems='center'
+                        justifyContent='space-between'
+                        gap='s'
+                      >
+                        <AnimatedText
+                          nativeID={id}
+                          variant='body'
+                          color='subdued'
+                          style={[
+                            css({ overflow: 'hidden', zIndex: 2 }),
+                            animatedLabelStyle
+                          ]}
+                          ellipsizeMode='tail'
+                        >
+                          {labelText}
+                        </AnimatedText>
+                        {shouldShowMaxLengthText ? (
+                          <Text
+                            variant='body'
+                            size='xs'
+                            color={maxLengthTextColor}
+                          >
+                            {characterCount}/{maxLength}
+                          </Text>
+                        ) : null}
+                      </Flex>
+                    ) : null}
+
                     <Flex
                       direction='row'
                       alignItems='center'
                       justifyContent='space-between'
-                      gap='s'
+                      style={inputStyle}
                     >
-                      <AnimatedText
-                        nativeID={id}
-                        variant='body'
-                        color='subdued'
+                      {startAdornmentText && shouldShowAdornments ? (
+                        <Text variant='title' size='l' color='subdued'>
+                          {startAdornmentText}
+                        </Text>
+                      ) : null}
+                      <TextInputComponent
+                        ref={mergeRefs([innerInputRef, ref])}
+                        value={value}
+                        accessibilityLabel={
+                          Platform.OS === 'ios' ? labelProp : undefined
+                        }
+                        accessibilityLabelledBy={
+                          Platform.OS === 'android' ? id : undefined
+                        }
+                        maxLength={maxLength}
+                        placeholder={
+                          shouldShowPlaceholder ? placeholderText : undefined
+                        }
+                        placeholderTextColor={color.text.subdued}
+                        underlineColorAndroid='transparent'
+                        aria-label={ariaLabel ?? labelText}
                         style={[
-                          css({ overflow: 'hidden', zIndex: 2 }),
-                          animatedLabelStyle
+                          css({
+                            flex: 1,
+                            height: isExtraSmall
+                              ? 18
+                              : !isSmall
+                                ? 23
+                                : undefined,
+                            padding: 0,
+                            fontSize:
+                              typography.size[
+                                isExtraSmall ? 's' : isSmall ? 'm' : 'l'
+                              ],
+                            fontFamily: typography.fontByWeight.medium,
+                            color: color.text[disabled ? 'subdued' : 'default']
+                          })
+                          // inputStyle
                         ]}
-                        ellipsizeMode='tail'
-                      >
-                        {labelText}
-                      </AnimatedText>
-                      {shouldShowMaxLengthText ? (
-                        <Text
-                          variant='body'
-                          size='xs'
-                          color={maxLengthTextColor}
-                        >
-                          {characterCount}/{maxLength}
+                        onChange={handleChange}
+                        onFocus={onFocus}
+                        onBlur={onBlur}
+                        selectionColor={color.primary.primary}
+                        inputAccessoryViewID={
+                          needsAccessoryBar ? inputAccessoryViewID : undefined
+                        }
+                        {...other}
+                      />
+                      {endAdornmentText && shouldShowAdornments ? (
+                        <Text variant='label' size='l' color='subdued'>
+                          {endAdornmentText}
                         </Text>
                       ) : null}
                     </Flex>
-                  ) : null}
-
-                  <Flex
-                    direction='row'
-                    alignItems='center'
-                    justifyContent='space-between'
-                    style={inputStyle}
-                  >
-                    {startAdornmentText && shouldShowAdornments ? (
-                      <Text variant='title' size='l' color='subdued'>
-                        {startAdornmentText}
-                      </Text>
-                    ) : null}
-                    <TextInputComponent
-                      ref={mergeRefs([innerInputRef, ref])}
-                      value={value}
-                      accessibilityLabel={
-                        Platform.OS === 'ios' ? labelProp : undefined
-                      }
-                      accessibilityLabelledBy={
-                        Platform.OS === 'android' ? id : undefined
-                      }
-                      maxLength={maxLength}
-                      placeholder={
-                        shouldShowPlaceholder ? placeholderText : undefined
-                      }
-                      placeholderTextColor={color.text.subdued}
-                      underlineColorAndroid='transparent'
-                      aria-label={ariaLabel ?? labelText}
-                      style={[
-                        css({
-                          flex: 1,
-                          height: isExtraSmall ? 18 : !isSmall ? 23 : undefined,
-                          padding: 0,
-                          fontSize:
-                            typography.size[
-                              isExtraSmall ? 's' : isSmall ? 'm' : 'l'
-                            ],
-                          fontFamily: typography.fontByWeight.medium,
-                          color: color.text[disabled ? 'subdued' : 'default']
-                        })
-                        // inputStyle
-                      ]}
-                      onChange={handleChange}
-                      onFocus={onFocus}
-                      onBlur={onBlur}
-                      selectionColor={color.primary.primary}
-                      inputAccessoryViewID={
-                        needsAccessoryBar ? inputAccessoryViewID : undefined
-                      }
-                      {...other}
-                    />
-                    {endAdornmentText && shouldShowAdornments ? (
-                      <Text variant='label' size='l' color='subdued'>
-                        {endAdornmentText}
-                      </Text>
-                    ) : null}
                   </Flex>
-                </Flex>
-                {endAdornment}
-              </AnimatedFlex>
+                  {endAdornment}
+                </AnimatedFlex>
+              </FieldSurface>
             </FieldShell>
           </GestureDetector>
         </Pressable>

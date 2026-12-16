@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDispatch } from 'react-redux'
 
 import { Text } from 'app/components/core'
+import { getOnFillColor } from 'app/harmony-native/foundations/color/onFill'
 import { makeStyles } from 'app/styles'
 import { zIndex } from 'app/utils/zIndex'
 
@@ -43,7 +44,7 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
     paddingRight: spacing(4)
   },
   content: {
-    color: palette.staticWhite,
+    color: getOnFillColor(palette.secondary, palette.staticWhite),
     fontSize: 14
   },
   link: {

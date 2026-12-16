@@ -1,12 +1,18 @@
 import type { ReactElement } from 'react'
 
-import { useProfileUser, useUserHasRemixContest } from '@audius/common/api'
+import {
+  useCurrentUserId,
+  useProfileUser,
+  useUserHasRemixContest,
+  useUserPosts
+} from '@audius/common/api'
 import { useIsArtist } from '@audius/common/hooks'
 import { ProfilePageTabs } from '@audius/common/store'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
   IconAlbum,
+  IconMessage,
   IconNote,
   IconPlaylists,
   IconRepost,
@@ -23,6 +29,7 @@ import { PROFILE_NAV_CONTROLS_HEIGHT } from '../ProfileNavOverlay'
 import { AlbumsTab } from './AlbumsTab'
 import { ContestsTab } from './ContestsTab'
 import { PlaylistsTab } from './PlaylistsTab'
+import { PostsTab } from './PostsTab'
 import { RepostsTab } from './RepostsTab'
 import { TracksTab } from './TracksTab'
 
@@ -55,12 +62,29 @@ export const ProfileTabNavigator = ({
     isArtist ? user_id : null
   )
   const showContestsTab = profileHasContest
+  const { data: currentUserId } = useCurrentUserId()
+  const { data: userPosts } = useUserPosts({
+    userId: isArtist ? user_id : null
+  })
+  const showPostsTab =
+    isArtist &&
+    ((user_id != null && user_id === currentUserId) ||
+      (userPosts?.length ?? 0) > 0)
 
   const trackScreen = collapsibleTabScreen({
     name: ProfilePageTabs.TRACKS,
     Icon: IconNote,
     component: TracksTab,
     initialParams,
+    refreshing,
+    onRefresh
+  })
+
+  const postsScreen = collapsibleTabScreen({
+    name: ProfilePageTabs.POSTS,
+    Icon: IconMessage,
+    component: PostsTab,
+    initialParams: { ...initialParams, lazy: true },
     refreshing,
     onRefresh
   })
@@ -109,6 +133,7 @@ export const ProfileTabNavigator = ({
         minHeaderHeight={insets.top + PROFILE_NAV_CONTROLS_HEIGHT}
       >
         {trackScreen}
+        {showPostsTab ? postsScreen : null}
         {albumsScreen}
         {playlistsScreen}
         {repostsScreen}

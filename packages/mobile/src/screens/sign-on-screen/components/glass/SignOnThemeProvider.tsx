@@ -1,32 +1,44 @@
 import type { ReactNode } from 'react'
-import { useCallback } from 'react'
+import { createContext, useContext } from 'react'
 
 import type { Theme } from '@emotion/react'
-import { ThemeProvider } from '@emotion/react'
+import { ThemeProvider as EmotionThemeProvider } from '@emotion/react'
 
-const SIGN_ON_SUBDUED = {
-  light: '#524B69',
-  dark: '#C6BFDA'
-}
+import {
+  ThemeProvider as HarmonyThemeProvider,
+  useTheme
+} from '@audius/harmony-native'
+import { BrandThemeProvider } from 'app/components/brand'
 
 type SignOnThemeProviderProps = {
   children: ReactNode
 }
 
-export const SignOnThemeProvider = ({ children }: SignOnThemeProviderProps) => {
-  const theme = useCallback((outer: Theme): Theme => {
-    const isDark =
-      outer.type !== 'default-light' && outer.type !== 'classic-light'
-    const subdued = isDark ? SIGN_ON_SUBDUED.dark : SIGN_ON_SUBDUED.light
-    return {
-      ...outer,
-      color: {
-        ...outer.color,
-        text: { ...outer.color.text, subdued },
-        icon: { ...outer.color.icon, subdued }
-      }
-    }
-  }, [])
+export const SignOnThemeProvider = ({ children }: SignOnThemeProviderProps) => (
+  <BrandThemeProvider>{children}</BrandThemeProvider>
+)
 
-  return <ThemeProvider theme={theme}>{children}</ThemeProvider>
+const SignOnCardThemeContext = createContext<Theme | null>(null)
+
+export const SignOnPhotoThemeProvider = ({
+  children
+}: SignOnThemeProviderProps) => {
+  const cardTheme = useTheme()
+  return (
+    <SignOnCardThemeContext.Provider value={cardTheme}>
+      <HarmonyThemeProvider themeName='default-dark'>
+        <BrandThemeProvider>{children}</BrandThemeProvider>
+      </HarmonyThemeProvider>
+    </SignOnCardThemeContext.Provider>
+  )
+}
+
+export const SignOnCardThemeProvider = ({
+  children
+}: SignOnThemeProviderProps) => {
+  const cardTheme = useContext(SignOnCardThemeContext)
+  if (!cardTheme) return <>{children}</>
+  return (
+    <EmotionThemeProvider theme={cardTheme}>{children}</EmotionThemeProvider>
+  )
 }

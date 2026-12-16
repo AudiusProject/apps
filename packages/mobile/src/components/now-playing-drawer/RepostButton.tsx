@@ -4,6 +4,7 @@ import IconRepostOffLight from 'app/assets/animations/iconRepostOffLight.json'
 import IconRepostOnLight from 'app/assets/animations/iconRepostOnLight.json'
 import type { AnimatedButtonProps } from 'app/components/core'
 import { AnimatedButton } from 'app/components/core'
+import { useIsGuest } from 'app/hooks/useRequiresAccount'
 import { colorize } from 'app/utils/colorizeLottie'
 import { useThemeColors } from 'app/utils/theme'
 
@@ -14,6 +15,7 @@ type RepostButtonProps = Omit<AnimatedButtonProps, 'iconJSON'> & {
 export const RepostButton = (props: RepostButtonProps) => {
   const { iconIndex, isOwner = false } = props
   const { neutralLight6, neutral, primary } = useThemeColors()
+  const isGuest = useIsGuest()
 
   const iconJSON = useMemo(() => {
     const ColorizedRepostOnIcon = colorize(IconRepostOnLight, {
@@ -38,6 +40,11 @@ export const RepostButton = (props: RepostButtonProps) => {
   }, [isOwner, neutral, neutralLight6, primary])
 
   return (
-    <AnimatedButton {...props} haptics={iconIndex === 0} iconJSON={iconJSON} />
+    <AnimatedButton
+      {...props}
+      haptics={iconIndex === 0}
+      skipAnimation={isGuest}
+      iconJSON={iconJSON}
+    />
   )
 }

@@ -12,12 +12,13 @@ import { useDispatch, useSelector } from 'react-redux'
 import { LinearGradient } from '@audius/harmony-native'
 import type { UserCardListProps } from 'app/components/user-card-list'
 import { ProfileCard, UserCardList } from 'app/components/user-card-list'
+import { getOnFillColor } from 'app/harmony-native/foundations/color/onFill'
 import { makeStyles } from 'app/styles'
 import { useThemeColors } from 'app/utils/theme'
 
 const useStyles = makeStyles(({ palette }) => ({
   activeText: {
-    color: palette.staticWhite
+    color: getOnFillColor(palette.secondaryDark1, palette.staticWhite)
   }
 }))
 
@@ -25,7 +26,7 @@ type SuggestedArtistsListProps = Partial<UserCardListProps>
 
 export const SuggestedArtistsList = (props: SuggestedArtistsListProps) => {
   const styles = useStyles()
-  const { secondaryLight2, secondaryDark2, white } = useThemeColors()
+  const { secondaryDark1, secondaryDark2, white } = useThemeColors()
   const dispatch = useDispatch()
 
   const { data: suggestedArtists } = useFollowSuggestions()
@@ -51,7 +52,7 @@ export const SuggestedArtistsList = (props: SuggestedArtistsListProps) => {
         const isSelected = selectedArtistIds.includes(user_id)
 
         const gradientColors = isSelected
-          ? [secondaryLight2, secondaryDark2]
+          ? [secondaryDark1, secondaryDark2]
           : [white, white]
 
         const textStyles = isSelected

@@ -4,7 +4,12 @@ import type { TextStyle, ViewStyle } from 'react-native'
 import { View } from 'react-native'
 import type { SvgProps } from 'react-native-svg'
 
-import { GradientIcon, GradientText } from 'app/components/core'
+import {
+  GradientIcon,
+  GradientText,
+  usePageHeaderColors,
+  usePageTitleFont
+} from 'app/components/core'
 import type { StylesProp } from 'app/styles'
 import { makeStyles } from 'app/styles'
 
@@ -51,6 +56,8 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
 export const ScreenHeader = (props: ScreenHeaderProps) => {
   const { children, text, styles: stylesProp, icon, iconProps } = props
   const styles = useStyles()
+  const headerColors = usePageHeaderColors()
+  const titleFont = usePageTitleFont(styles.header)
 
   return (
     <View style={[styles.root, stylesProp?.root]}>
@@ -58,6 +65,7 @@ export const ScreenHeader = (props: ScreenHeaderProps) => {
         {icon ? (
           <GradientIcon
             icon={icon}
+            colors={headerColors}
             height={20}
             style={[styles.headerIcon, stylesProp?.icon]}
             {...iconProps}
@@ -65,7 +73,8 @@ export const ScreenHeader = (props: ScreenHeaderProps) => {
         ) : null}
         <GradientText
           accessibilityRole='header'
-          style={[styles.header, stylesProp?.header]}
+          colors={headerColors}
+          style={[styles.header, titleFont, stylesProp?.header]}
         >
           {text}
         </GradientText>

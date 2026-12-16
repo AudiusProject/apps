@@ -16,7 +16,8 @@ import {
 } from '../Notification'
 
 const messages = {
-  body: ' posted a message to their fan club.'
+  body: ' posted a message to their fan club.',
+  bodyNoFanClub: ' posted an update.'
 }
 
 type FanClubTextPostNotificationProps = {
@@ -37,6 +38,8 @@ export const FanClubTextPostNotification = (
       navigation.push('CoinDetailsScreen', {
         ticker: user.fan_club_badge.ticker
       })
+    } else if (user?.handle) {
+      navigation.push('Profile', { handle: user.handle })
     }
   }, [user, navigation])
 
@@ -57,7 +60,7 @@ export const FanClubTextPostNotification = (
       </NotificationHeader>
       <NotificationText>
         <UserNameLink user={user} />
-        {messages.body}
+        {user.fan_club_badge?.ticker ? messages.body : messages.bodyNoFanClub}
       </NotificationText>
     </NotificationTile>
   )

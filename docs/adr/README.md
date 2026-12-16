@@ -59,3 +59,4 @@ Extend the existing ADR for a topic rather than starting a new one.
 - [0032. Harmony and the embed player](0032-harmony-and-embed.md)
 - [0033. Tooling and small packages](0033-tooling.md)
 - [0034. Sign-up redesign and Harmony inputs on mobile](0034-mobile-sign-up-redesign.md)
+- [0035. Mono brand layer for the mobile app](0035-mobile-mono-brand-layer.md)

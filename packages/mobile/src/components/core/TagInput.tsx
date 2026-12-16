@@ -10,6 +10,7 @@ import type {
 import { View } from 'react-native'
 
 import { IconSave } from '@audius/harmony-native'
+import { getOnFillColor } from 'app/harmony-native/foundations/color/onFill'
 import { makeStyles } from 'app/styles'
 import { useThemeColors } from 'app/utils/theme'
 
@@ -40,13 +41,14 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
     textTransform: 'uppercase',
     fontSize: typography.fontSize.xs,
     fontFamily: typography.fontByWeight.bold,
-    color: palette.staticWhite
+    color: getOnFillColor(palette.secondary, palette.staticWhite)
   },
   placeholderTag: {
     backgroundColor: palette.secondaryLight2
   },
   placeholderText: {
-    marginRight: spacing(1)
+    marginRight: spacing(1),
+    color: getOnFillColor(palette.secondaryLight2, palette.staticWhite)
   },
   input: {
     marginVertical: spacing(1)
@@ -67,7 +69,7 @@ export const TagInput = (props: TagInputProps) => {
   } = props
   const [inputValue, setInputValue] = useState('')
   const [isFocused, setIsFocused] = useState(false)
-  const { staticWhite } = useThemeColors()
+  const { staticWhite, secondaryLight2 } = useThemeColors()
   const styles = useStyles()
 
   const tags = value === '' ? emptyTags : (value?.split(',') ?? emptyTags)
@@ -86,7 +88,11 @@ export const TagInput = (props: TagInputProps) => {
           <Text style={[styles.tagText, styles.placeholderText]}>
             {placeholder}
           </Text>
-          <IconSave fill={staticWhite} height={12} width={12} />
+          <IconSave
+            fill={getOnFillColor(secondaryLight2, staticWhite)}
+            height={12}
+            width={12}
+          />
         </View>
       ) : null}
     </View>
