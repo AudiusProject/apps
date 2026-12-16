@@ -61,9 +61,14 @@ export const ProfileScreen = () => {
   }, [dispatch, handleLower])
 
   const currentTab = useNavigationState((state) => {
-    const tabIndex = state.routes[state.index]?.state?.index
+    const tabState = state.routes[state.index]?.state
+    const tabIndex = tabState?.index
     if (tabIndex === undefined) {
       return ProfilePageTabs.TRACKS
+    }
+    const tabName = tabState?.routes?.[tabIndex]?.name
+    if (Object.values(ProfilePageTabs).includes(tabName as ProfilePageTabs)) {
+      return tabName
     }
     if (profile?.track_count && profile?.track_count > 0) {
       switch (tabIndex) {

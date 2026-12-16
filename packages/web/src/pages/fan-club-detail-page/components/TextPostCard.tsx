@@ -5,14 +5,15 @@ import {
   useCurrentUserId,
   useEditComment,
   useDeleteTextPost,
-  useReactToComment,
-  useFanClub
+  useReactToComment
 } from '@audius/common/api'
 import { ID } from '@audius/common/models'
 import {
   getLargestTimeUnitText,
   parseVideoUrl,
-  getVideoEmbedUrl
+  getVideoEmbedUrl,
+  isCollectionUrl,
+  isTrackUrl
 } from '@audius/common/utils'
 import {
   Button,
@@ -32,6 +33,7 @@ import { Avatar } from 'components/avatar'
 import { ComposerInput } from 'components/composer-input/ComposerInput'
 import { ConfirmationModal } from 'components/confirmation-modal'
 import { UserLink } from 'components/link'
+import { ChatMessageTrack } from 'pages/chat-page/components/ChatMessageTrack'
 
 import { LockedTextPostModal } from './LockedTextPostModal'
 
@@ -62,15 +64,19 @@ const generatePlaceholder = (commentId: ID) => {
   return words.join(' ')
 }
 
+const findTrackLink = (message: string | null | undefined) =>
+  message
+    ?.split(/\s+/)
+    .find((word) => isTrackUrl(word) && !isCollectionUrl(word))
+
 type TextPostCardProps = {
   commentId: ID
-  mint: string
+  mint?: string
 }
 
 export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
   const { data: comment, isPending } = useComment(commentId)
   const { data: currentUserId } = useCurrentUserId()
-  const { data: coin } = useFanClub(mint)
   const { mutate: editComment } = useEditComment()
   const { mutate: deleteTextPost } = useDeleteTextPost()
   const { mutate: reactToComment } = useReactToComment()
@@ -81,8 +87,8 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
   const [showUnlockModal, setShowUnlockModal] = useState(false)
 
   const isOwner = currentUserId != null && comment?.userId === currentUserId
-  const isCoinOwner = currentUserId != null && coin?.ownerId === currentUserId
-  const canModify = isOwner || isCoinOwner
+  const isArtist = currentUserId != null && comment?.entityId === currentUserId
+  const canModify = isOwner || isArtist
 
   const handleReact = useCallback(() => {
     if (!currentUserId || !comment) return
@@ -92,10 +98,10 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
       isLiked: !comment.isCurrentUserReacted,
       currentSort: 'newest',
       trackId: comment.entityId,
-      isEntityOwner: isCoinOwner,
+      isEntityOwner: isArtist,
       entityType: 'FanClub'
     })
-  }, [currentUserId, comment, commentId, reactToComment, isCoinOwner])
+  }, [currentUserId, comment, commentId, reactToComment, isArtist])
 
   const handleEdit = useCallback(() => {
     setEditMessageId((prev) => prev + 1)
@@ -123,10 +129,11 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
     deleteTextPost({
       commentId,
       userId: currentUserId,
+      artistId: comment?.entityId,
       mint
     })
     setShowDeleteConfirm(false)
-  }, [currentUserId, commentId, mint, deleteTextPost])
+  }, [currentUserId, commentId, comment?.entityId, mint, deleteTextPost])
 
   if (isPending) {
     return (
@@ -155,6 +162,7 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
 
   const parsedVideo = comment.videoUrl ? parseVideoUrl(comment.videoUrl) : null
   const videoEmbedUrl = parsedVideo ? getVideoEmbedUrl(parsedVideo) : null
+  const trackLink = findTrackLink(comment.message)
 
   const popupMenuItems = [
     isOwner && {
@@ -235,15 +243,19 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
                 w='100%'
                 css={(theme) => ({ paddingTop: theme.spacing.l })}
               >
-                <Button
-                  variant='secondary'
-                  size='small'
-                  rounded
-                  css={{ height: '24px' }}
-                  onClick={() => setShowUnlockModal(true)}
-                >
-                  {messages.unlock}
-                </Button>
+                {mint ? (
+                  <Button
+                    variant='secondary'
+                    size='small'
+                    rounded
+                    css={{ height: '24px' }}
+                    onClick={() => setShowUnlockModal(true)}
+                  >
+                    {messages.unlock}
+                  </Button>
+                ) : (
+                  <Flex />
+                )}
                 <Flex
                   row
                   alignItems='center'
@@ -313,6 +325,7 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
                   />
                 </Flex>
               ) : null}
+              {trackLink ? <ChatMessageTrack link={trackLink} /> : null}
             </>
           )}
 
@@ -375,11 +388,13 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
         onClose={() => setShowDeleteConfirm(false)}
       />
 
-      <LockedTextPostModal
-        isOpen={showUnlockModal}
-        onClose={() => setShowUnlockModal(false)}
-        mint={mint}
-      />
+      {mint ? (
+        <LockedTextPostModal
+          isOpen={showUnlockModal}
+          onClose={() => setShowUnlockModal(false)}
+          mint={mint}
+        />
+      ) : null}
     </Paper>
   )
 }

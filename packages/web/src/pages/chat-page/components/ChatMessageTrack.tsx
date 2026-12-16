@@ -27,7 +27,10 @@ export const ChatMessageTrack = ({
   onEmpty,
   onSuccess,
   className
-}: ChatMessageTileProps) => {
+}: Pick<
+  ChatMessageTileProps,
+  'link' | 'onEmpty' | 'onSuccess' | 'className'
+>) => {
   const dispatch = useDispatch()
   const permalink = getPathFromTrackUrl(link)
 

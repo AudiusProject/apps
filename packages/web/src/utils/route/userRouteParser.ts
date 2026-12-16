@@ -66,7 +66,8 @@ export const parseUserRoute = (
         tab === 'albums' ||
         tab === 'playlists' ||
         tab === 'reposts' ||
-        tab === 'contests')
+        tab === 'contests' ||
+        tab === 'posts')
     ) {
       const decodedHandle = safeDecode(handle)
       if (decodedHandle) {

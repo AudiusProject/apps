@@ -15,10 +15,11 @@ import { NotificationTile } from './components/NotificationTile'
 import { ProfilePicture } from './components/ProfilePicture'
 import { UserNameLink } from './components/UserNameLink'
 
-const { coinPage } = route
+const { coinPage, profilePage } = route
 
 const messages = {
-  body: ' posted a message to their fan club.'
+  body: ' posted a message to their fan club.',
+  bodyNoFanClub: ' posted an update.'
 }
 
 type FanClubTextPostNotificationProps = {
@@ -37,6 +38,8 @@ export const FanClubTextPostNotification = (
   const handleClick = useCallback(() => {
     if (user?.fan_club_badge?.ticker) {
       dispatch(push(coinPage(user.fan_club_badge.ticker)))
+    } else if (user?.handle) {
+      dispatch(push(`${profilePage(user.handle)}/posts`))
     }
   }, [user, dispatch])
 
@@ -61,7 +64,7 @@ export const FanClubTextPostNotification = (
       </NotificationHeader>
       <NotificationBody>
         <UserNameLink user={user} notification={notification} />
-        {messages.body}
+        {user.fan_club_badge?.ticker ? messages.body : messages.bodyNoFanClub}
       </NotificationBody>
       <NotificationFooter timeLabel={timeLabel} isViewed={isViewed} />
     </NotificationTile>

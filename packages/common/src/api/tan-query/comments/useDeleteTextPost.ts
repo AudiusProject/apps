@@ -8,12 +8,14 @@ import { ID } from '~/models'
 import { toast } from '~/store/ui/toast/slice'
 
 import { FanClubFeedItem, getFanClubFeedQueryKey } from './useFanClubFeed'
+import { getUserPostsQueryKey } from './useUserPosts'
 import { getCommentQueryKey } from './utils'
 
 export type DeleteTextPostArgs = {
   commentId: ID
   userId: ID
-  mint: string
+  mint?: string
+  artistId?: ID
   sortMethod?: string
 }
 
@@ -21,6 +23,22 @@ export const useDeleteTextPost = () => {
   const { audiusSdk } = useQueryContext()
   const queryClient = useQueryClient()
   const dispatch = useDispatch()
+
+  const invalidateFeeds = (args: DeleteTextPostArgs) => {
+    const sortMethod = args.sortMethod ?? 'newest'
+    if (args.mint) {
+      queryClient.invalidateQueries({
+        queryKey: getFanClubFeedQueryKey({ mint: args.mint, sortMethod })
+      })
+    }
+    queryClient.invalidateQueries({
+      queryKey: getUserPostsQueryKey({
+        userId: args.artistId ?? args.userId,
+        sortMethod
+      })
+    })
+  }
+
   return useMutation({
     mutationFn: async ({ commentId, userId }: DeleteTextPostArgs) => {
       const sdk = await audiusSdk()
@@ -29,9 +47,14 @@ export const useDeleteTextPost = () => {
         commentId: Id.parse(commentId)
       })
     },
-    onMutate: ({ commentId, mint, sortMethod = 'newest' }) => {
-      const feedQueryKey = getFanClubFeedQueryKey({ mint, sortMethod })
-      queryClient.setQueryData(feedQueryKey, (prevData: any) => {
+    onMutate: ({
+      commentId,
+      mint,
+      artistId,
+      userId,
+      sortMethod = 'newest'
+    }) => {
+      const removePost = (prevData: any) => {
         if (!prevData) return prevData
         const newState = cloneDeep(prevData)
         if (newState.pages) {
@@ -43,29 +66,29 @@ export const useDeleteTextPost = () => {
           )
         }
         return newState
-      })
+      }
+      if (mint) {
+        queryClient.setQueryData(
+          getFanClubFeedQueryKey({ mint, sortMethod }),
+          removePost
+        )
+      }
+      queryClient.setQueryData(
+        getUserPostsQueryKey({ userId: artistId ?? userId, sortMethod }),
+        removePost
+      )
       queryClient.removeQueries({
         queryKey: getCommentQueryKey(commentId),
         exact: true
       })
     },
     onSuccess: (_data, args) => {
-      queryClient.invalidateQueries({
-        queryKey: getFanClubFeedQueryKey({
-          mint: args.mint,
-          sortMethod: args.sortMethod ?? 'newest'
-        })
-      })
+      invalidateFeeds(args)
     },
     onError: (error: Error, args) => {
       console.error(error)
       dispatch(toast({ content: 'There was an error deleting the post.' }))
-      queryClient.invalidateQueries({
-        queryKey: getFanClubFeedQueryKey({
-          mint: args.mint,
-          sortMethod: args.sortMethod ?? 'newest'
-        })
-      })
+      invalidateFeeds(args)
     }
   })
 }

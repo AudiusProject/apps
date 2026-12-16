@@ -11,10 +11,11 @@ const messages = {
   albums: 'created any albums yet',
   playlists: 'created any playlists yet',
   reposts: 'reposted anything yet',
-  contests: 'hosted any contests yet'
+  contests: 'hosted any contests yet',
+  posts: 'posted anything yet'
 }
 
-type Tab = 'tracks' | 'albums' | 'playlists' | 'reposts' | 'contests'
+type Tab = 'tracks' | 'albums' | 'playlists' | 'reposts' | 'contests' | 'posts'
 
 export const useEmptyProfileText = (tab: Tab) => {
   const { user_id, name } =

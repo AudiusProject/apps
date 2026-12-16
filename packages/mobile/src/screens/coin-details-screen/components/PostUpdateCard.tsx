@@ -5,6 +5,7 @@ import {
   useCurrentUserId,
   usePostTextUpdate
 } from '@audius/common/api'
+import type { ID } from '@audius/common/models'
 import {
   parseVideoUrl,
   getVideoThumbnailUrl,
@@ -53,7 +54,9 @@ const messages = {
 }
 
 type PostUpdateCardProps = {
-  mint: string
+  mint?: string
+  artistId?: ID
+  defaultMembersOnly?: boolean
 }
 
 const styles = StyleSheet.create({
@@ -84,9 +87,15 @@ const styles = StyleSheet.create({
   }
 })
 
-export const PostUpdateCard = ({ mint }: PostUpdateCardProps) => {
+export const PostUpdateCard = ({
+  mint,
+  artistId,
+  defaultMembersOnly = true
+}: PostUpdateCardProps) => {
   const [messageId, setMessageId] = useState(0)
-  const [isMembersOnly, setIsMembersOnly] = useState(true)
+  const [isMembersOnly, setIsMembersOnly] = useState(
+    !!mint && defaultMembersOnly
+  )
   const [videoUrl, setVideoUrl] = useState<string | undefined>()
   const [showAttachModal, setShowAttachModal] = useState(false)
   const [attachUrl, setAttachUrl] = useState('')
@@ -94,7 +103,8 @@ export const PostUpdateCard = ({ mint }: PostUpdateCardProps) => {
   const { data: coin } = useFanClub(mint)
   const { mutate: postTextUpdate } = usePostTextUpdate()
 
-  const isOwner = currentUserId != null && coin?.ownerId === currentUserId
+  const ownerId = artistId ?? coin?.ownerId
+  const isOwner = currentUserId != null && ownerId === currentUserId
 
   const parsedVideo = videoUrl ? parseVideoUrl(videoUrl) : null
   const thumbnailUrl = parsedVideo ? getVideoThumbnailUrl(parsedVideo) : null
@@ -106,11 +116,11 @@ export const PostUpdateCard = ({ mint }: PostUpdateCardProps) => {
 
   const handleSubmit = useCallback(
     (value: string) => {
-      if (!value.trim() || !currentUserId || !coin?.ownerId) return
+      if (!value.trim() || !currentUserId || !ownerId) return
 
       postTextUpdate({
         userId: currentUserId,
-        entityId: coin.ownerId,
+        entityId: ownerId,
         body: value.trim(),
         mint,
         isMembersOnly,
@@ -119,14 +129,7 @@ export const PostUpdateCard = ({ mint }: PostUpdateCardProps) => {
       setMessageId((prev) => prev + 1)
       setVideoUrl(undefined)
     },
-    [
-      currentUserId,
-      coin?.ownerId,
-      mint,
-      postTextUpdate,
-      isMembersOnly,
-      videoUrl
-    ]
+    [currentUserId, ownerId, mint, postTextUpdate, isMembersOnly, videoUrl]
   )
 
   const { height: windowHeight } = useWindowDimensions()
@@ -282,12 +285,14 @@ export const PostUpdateCard = ({ mint }: PostUpdateCardProps) => {
               </PlainButton>
             )}
           </Flex>
-          <Flex row alignItems='center' gap='s'>
-            <Text variant='label' size='s'>
-              {messages.membersOnly}
-            </Text>
-            <Switch value={isMembersOnly} onValueChange={setIsMembersOnly} />
-          </Flex>
+          {mint ? (
+            <Flex row alignItems='center' gap='s'>
+              <Text variant='label' size='s'>
+                {messages.membersOnly}
+              </Text>
+              <Switch value={isMembersOnly} onValueChange={setIsMembersOnly} />
+            </Flex>
+          ) : null}
         </Flex>
       </Flex>
 
