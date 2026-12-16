@@ -22,6 +22,7 @@ import {
   removeNullable,
   getTrackPreviewDuration,
   isLongFormContent,
+  probeUrl,
   resolveImageUrl,
   resolveStreamUrl
 } from '@audius/common/utils'
@@ -59,7 +60,12 @@ import {
 
 import { useChromecast } from './GoogleCast'
 import { addTracksAroundCurrent } from './addTracksAroundCurrent'
-import { RESTART_THRESHOLD_SEC, SKIP_DURATION_SEC } from './constants'
+import {
+  RESTART_THRESHOLD_SEC,
+  SKIP_DURATION_SEC,
+  STALL_CHECK_DELAY_MS,
+  STALL_PROBE_TIMEOUT_MS
+} from './constants'
 import { createSerialQueue } from './serialQueue'
 import { isStreamSignatureFresh } from './streamSignature'
 import { useSavePodcastProgress } from './useSavePodcastProgress'
@@ -601,6 +607,43 @@ const usePlaybackEvents = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- register once
   }, [])
 
+  const isReloadingRef = useRef(false)
+  const reloadFromNextMirror = async () => {
+    if (isReloadingRef.current) return
+    isReloadingRef.current = true
+    try {
+      const { position } = await TrackPlayer.getProgress()
+      const updatedTrack = await makeTrackData(
+        { track, playerBehavior },
+        retries + 1
+      )
+      await TrackPlayer.load(updatedTrack)
+      if (position > 0) await TrackPlayer.seekTo(position)
+    } finally {
+      isReloadingRef.current = false
+    }
+  }
+  const reloadFromNextMirrorRef = useRef(reloadFromNextMirror)
+  reloadFromNextMirrorRef.current = reloadFromNextMirror
+
+  useEffect(() => {
+    if (!bufferingDuringPlay) return
+    let cancelled = false
+    const timeout = setTimeout(async () => {
+      const activeUrl = (await TrackPlayer.getActiveTrack())?.url
+      if (cancelled || typeof activeUrl !== 'string') return
+      if (!activeUrl.startsWith('http')) return
+      const result = await probeUrl(activeUrl, STALL_PROBE_TIMEOUT_MS)
+      if (cancelled || result !== 'failed') return
+      if ((await TrackPlayer.getActiveTrack())?.url !== activeUrl) return
+      await reloadFromNextMirrorRef.current()
+    }, STALL_CHECK_DELAY_MS)
+    return () => {
+      cancelled = true
+      clearTimeout(timeout)
+    }
+  }, [bufferingDuringPlay])
+
   const isLongFormContentRef = useRef<boolean>(false)
 
   const playerEvents = [
@@ -622,11 +665,7 @@ const usePlaybackEvents = ({
 
     if (event.type === Event.PlaybackError) {
       console.error(`TrackPlayer Playback Error:`, event)
-      const updatedTrack = await makeTrackData(
-        { track, playerBehavior },
-        retries + 1
-      )
-      TrackPlayer.load(updatedTrack)
+      await reloadFromNextMirror()
       return
     }
 

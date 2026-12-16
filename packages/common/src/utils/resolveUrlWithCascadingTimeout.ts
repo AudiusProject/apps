@@ -1,52 +1,102 @@
+import {
+  markHostFailed,
+  markHostHealthy,
+  orderUrlsByHostHealth
+} from './hostHealth'
+
 export const CASCADING_TIMEOUTS_MS = [2000, 5000, 30000] as const
 
-const tryUrlWithTimeout = async (
+export type ProbeResult = 'ok' | 'failed' | 'timedOut' | 'cancelled'
+
+export const probeUrl = async (
   url: string,
-  timeoutMs: number
-): Promise<boolean> => {
+  timeoutMs: number,
+  cancelSignal?: AbortSignal
+): Promise<ProbeResult> => {
+  const controller = new AbortController()
+  let timedOut = false
+  const timeoutId = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  const cancel = () => controller.abort()
+  cancelSignal?.addEventListener('abort', cancel)
   try {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
     const response = await fetch(url, {
       method: 'HEAD',
       signal: controller.signal
     })
-    clearTimeout(timeoutId)
-    return response.ok
+    if (response.ok) {
+      markHostHealthy(url)
+      return 'ok'
+    }
+    if (response.status >= 500) markHostFailed(url)
+    return 'failed'
   } catch {
-    return false
+    if (timedOut) return 'timedOut'
+    if (cancelSignal?.aborted) return 'cancelled'
+    markHostFailed(url)
+    return 'failed'
+  } finally {
+    clearTimeout(timeoutId)
+    cancelSignal?.removeEventListener('abort', cancel)
   }
 }
 
-const tryUrlsWithTimeout = async (
+const tryUrlsInOrder = async (
   urls: string[],
   timeoutMs: number
 ): Promise<string | null> => {
   for (const url of urls) {
-    if (await tryUrlWithTimeout(url, timeoutMs)) {
+    if ((await probeUrl(url, timeoutMs)) === 'ok') {
       return url
     }
   }
   return null
 }
 
+const tryUrlsInParallel = (
+  urls: string[],
+  timeoutMs: number
+): Promise<string | null> =>
+  new Promise((resolve) => {
+    const cancel = new AbortController()
+    let pending = urls.length
+    if (pending === 0) {
+      resolve(null)
+      return
+    }
+    for (const url of urls) {
+      probeUrl(url, timeoutMs, cancel.signal).then((result) => {
+        if (result === 'ok' && !cancel.signal.aborted) {
+          cancel.abort()
+          resolve(url)
+          return
+        }
+        pending -= 1
+        if (pending === 0) resolve(null)
+      })
+    }
+  })
+
 export const resolveUrlWithCascadingTimeout = async (
   urls: string[],
-  skipCount = 0
+  skipCount = 0,
+  { parallel = false }: { parallel?: boolean } = {}
 ): Promise<string | null> => {
-  const urlsToTry = urls.slice(skipCount)
+  const urlsToTry = orderUrlsByHostHealth(urls.slice(skipCount))
   if (urlsToTry.length === 0) {
     return null
   }
 
-  const primaryFallback = urlsToTry[0] ?? null
+  const tryUrls = parallel ? tryUrlsInParallel : tryUrlsInOrder
 
   for (const timeoutMs of CASCADING_TIMEOUTS_MS) {
-    const workingUrl = await tryUrlsWithTimeout(urlsToTry, timeoutMs)
+    const workingUrl = await tryUrls(urlsToTry, timeoutMs)
     if (workingUrl) {
       return workingUrl
     }
   }
 
-  return primaryFallback
+  return orderUrlsByHostHealth(urlsToTry)[0] ?? null
 }

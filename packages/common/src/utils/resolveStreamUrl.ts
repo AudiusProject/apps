@@ -23,5 +23,7 @@ export const resolveStreamUrl = async (
     }
   }
 
-  return resolveUrlWithCascadingTimeout(urlsToTry, skipCount)
+  return resolveUrlWithCascadingTimeout(urlsToTry, skipCount, {
+    parallel: skipCount > 0
+  })
 }
