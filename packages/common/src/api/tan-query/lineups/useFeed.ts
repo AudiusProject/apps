@@ -6,6 +6,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { transformAndCleanList, userFeedItemFromSDK } from '~/adapters'
 import { useQueryContext } from '~/api/tan-query/utils'
 import {
+  Comment,
   FeedFilter,
   UserCollectionMetadata,
   ID,
@@ -18,6 +19,7 @@ import { LineupData, QueryKey, QueryOptions } from '../types'
 import { useCurrentUserId } from '../users/account/useCurrentUserId'
 import { useLoadNextPage } from '../utils/infiniteQueryLoadNextPage'
 import { primeCollectionData } from '../utils/primeCollectionData'
+import { primeCommentData } from '../utils/primeCommentData'
 import { primeTrackData } from '../utils/primeTrackData'
 
 const filterMap: { [k in FeedFilter]: GetUserFeedFilterEnum } = {
@@ -75,37 +77,35 @@ export const useFeed = (
         filter: filterMap[filter],
         limit: currentPageSize,
         offset: pageParam,
-        withUsers: true
+        withUsers: true,
+        includePosts: true
       })
 
-      const feed = transformAndCleanList(data, userFeedItemFromSDK).map(
-        ({ item }) => item
-      )
+      const feed = transformAndCleanList(data, userFeedItemFromSDK)
       if (feed === null) return []
 
-      const { tracks, collections } = feed.reduce(
-        (acc, item) => {
-          if ('track_id' in item) {
-            acc.tracks.push(item)
-          } else {
-            acc.collections.push(item)
-          }
-          return acc
-        },
-        {
-          tracks: [] as UserTrackMetadata[],
-          collections: [] as UserCollectionMetadata[]
+      const tracks: UserTrackMetadata[] = []
+      const collections: UserCollectionMetadata[] = []
+      const posts: Comment[] = []
+      const lineup: LineupData[] = []
+      for (const entry of feed) {
+        if (entry.type === 'post') {
+          posts.push(entry.item)
+          lineup.push({ id: entry.item.id, type: EntityType.COMMENT })
+        } else if ('track_id' in entry.item) {
+          tracks.push(entry.item)
+          lineup.push({ id: entry.item.track_id, type: EntityType.TRACK })
+        } else {
+          collections.push(entry.item)
+          lineup.push({ id: entry.item.playlist_id, type: EntityType.PLAYLIST })
         }
-      )
+      }
 
       primeTrackData({ tracks, queryClient })
       primeCollectionData({ collections, queryClient })
+      primeCommentData({ comments: posts, queryClient })
 
-      return feed.map((item) =>
-        'track_id' in item
-          ? { id: item.track_id, type: EntityType.TRACK }
-          : { id: item.playlist_id, type: EntityType.PLAYLIST }
-      )
+      return lineup
     },
     select: (data) => data?.pages.flat(),
     staleTime: 5 * 60 * 1000,

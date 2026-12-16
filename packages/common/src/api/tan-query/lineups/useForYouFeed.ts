@@ -65,8 +65,8 @@ export const useForYouFeed = (
         genre: signUpGenres?.length ? signUpGenres : undefined
       })
 
-      const feed = transformAndCleanList(data, userFeedItemFromSDK).map(
-        ({ item }) => item
+      const feed = transformAndCleanList(data, userFeedItemFromSDK).flatMap(
+        (entry) => (entry.type === 'post' ? [] : [entry.item])
       )
       if (feed === null) return []
 

@@ -19,7 +19,7 @@ export const ChatMessageTrack = ({
   onEmpty,
   onSuccess,
   styles
-}: ChatMessageTileProps) => {
+}: Pick<ChatMessageTileProps, 'link' | 'onEmpty' | 'onSuccess' | 'styles'>) => {
   const permalink = getPathFromTrackUrl(link)
   const { data: partialTrack } = useTrackByPermalink(permalink, {
     select: (track) =>

@@ -150,6 +150,7 @@ export const QUERY_KEYS = {
   coinRedeemCodeAmount: 'coinRedeemCodeAmount',
   uploadStatus: 'uploadStatus',
   fanClubFeed: 'fanClubFeed',
+  userPosts: 'userPosts',
   eventComments: 'eventComments',
   eventFollowState: 'eventFollowState',
   eventFollowers: 'eventFollowers'

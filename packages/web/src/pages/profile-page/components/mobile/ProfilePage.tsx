@@ -4,6 +4,7 @@ import {
   useProfileTracks,
   useProfileReposts,
   useUserHasRemixContest,
+  useUserPosts,
   getProfileTracksQueryKey,
   getProfileRepostsQueryKey
 } from '@audius/common/api'
@@ -12,6 +13,7 @@ import { ProfilePageTabs } from '@audius/common/store'
 import { route } from '@audius/common/utils'
 import {
   IconAlbum,
+  IconMessage,
   IconNote,
   IconPlaylists,
   IconRepost as IconReposts,
@@ -35,6 +37,7 @@ import { useProfilePage } from 'pages/profile-page/useProfilePage'
 import { getUserPageContext } from 'ssr/metaTags'
 
 import { DeactivatedProfileTombstone } from '../DeactivatedProfileTombstone'
+import { PostsTab } from '../PostsTab'
 
 import { AlbumsTab } from './AlbumsTab'
 import { ContestsTab } from './ContestsTab'
@@ -169,11 +172,20 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
     isArtist ? userId : null
   )
   const showContestsTab = profileHasContest
+  const { data: userPosts, isPending: isUserPostsPending } = useUserPosts({
+    userId: isArtist ? userId : null
+  })
+  const showPostsTab =
+    isArtist &&
+    (isOwner ||
+      (userPosts?.length ?? 0) > 0 ||
+      (isUserPostsPending && activeTab === ProfilePageTabs.POSTS))
 
   const defaultTab = isArtist ? ProfilePageTabs.TRACKS : ProfilePageTabs.REPOSTS
   const rawTab = activeTab ?? defaultTab
   const currentTab =
-    rawTab === ProfilePageTabs.CONTESTS && !showContestsTab
+    (rawTab === ProfilePageTabs.CONTESTS && !showContestsTab) ||
+    (rawTab === ProfilePageTabs.POSTS && !showPostsTab)
       ? defaultTab
       : rawTab
 
@@ -186,6 +198,11 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
         <Tab to={`${profileBasePath}/tracks`} icon={<IconNote />}>
           {ProfilePageTabs.TRACKS}
         </Tab>
+        {showPostsTab ? (
+          <Tab to={`${profileBasePath}/posts`} icon={<IconMessage />}>
+            {ProfilePageTabs.POSTS}
+          </Tab>
+        ) : null}
         <Tab to={`${profileBasePath}/albums`} icon={<IconAlbum />}>
           {ProfilePageTabs.ALBUMS}
         </Tab>
@@ -237,6 +254,13 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
         return (
           <div className={styles.cardLineupContainer}>
             <PlaylistsTab isOwner={isOwner} profile={profile} userId={userId} />
+          </div>
+        )
+      }
+      if (currentTab === ProfilePageTabs.POSTS) {
+        return (
+          <div className={styles.tracksLineupContainer}>
+            <PostsTab isOwner={isOwner} profile={profile} />
           </div>
         )
       }

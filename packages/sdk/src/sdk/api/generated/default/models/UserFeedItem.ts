@@ -20,6 +20,13 @@ import {
     PlaylistFeedItemToJSON,
 } from './PlaylistFeedItem';
 import {
+    PostFeedItem,
+    instanceOfPostFeedItem,
+    PostFeedItemFromJSON,
+    PostFeedItemFromJSONTyped,
+    PostFeedItemToJSON,
+} from './PostFeedItem';
+import {
     TrackFeedItem,
     instanceOfTrackFeedItem,
     TrackFeedItemFromJSON,
@@ -32,7 +39,7 @@ import {
  * 
  * @export
  */
-export type UserFeedItem = { type: 'playlist' } & PlaylistFeedItem | { type: 'track' } & TrackFeedItem;
+export type UserFeedItem = { type: 'playlist' } & PlaylistFeedItem | { type: 'post' } & PostFeedItem | { type: 'track' } & TrackFeedItem;
 
 export function UserFeedItemFromJSON(json: any): UserFeedItem {
     return UserFeedItemFromJSONTyped(json, false);
@@ -45,6 +52,8 @@ export function UserFeedItemFromJSONTyped(json: any, ignoreDiscriminator: boolea
     switch (json['type']) {
         case 'playlist':
             return {...PlaylistFeedItemFromJSONTyped(json, true), type: 'playlist'};
+        case 'post':
+            return {...PostFeedItemFromJSONTyped(json, true), type: 'post'};
         case 'track':
             return {...TrackFeedItemFromJSONTyped(json, true), type: 'track'};
         default:
@@ -62,6 +71,8 @@ export function UserFeedItemToJSON(value?: UserFeedItem | null): any {
     switch (value['type']) {
         case 'playlist':
             return PlaylistFeedItemToJSON(value);
+        case 'post':
+            return PostFeedItemToJSON(value);
         case 'track':
             return TrackFeedItemToJSON(value);
         default:

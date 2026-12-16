@@ -6,7 +6,8 @@ export default makePageRoute(
     '/@handle/tracks',
     '/@handle/albums',
     '/@handle/playlists',
-    '/@handle/reposts'
+    '/@handle/reposts',
+    '/@handle/posts'
   ],
   'Profile Page'
 )

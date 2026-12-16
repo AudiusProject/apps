@@ -46,6 +46,7 @@ import {
   LineupTileSkeleton
 } from 'app/components/lineup-tile'
 import { useScrollToTop } from 'app/hooks/useScrollToTop'
+import { TextPostCard } from 'app/screens/coin-details-screen/components/TextPostCard'
 import { make, track } from 'app/services/analytics'
 
 const { makeGetCurrent } = playbackSelectors
@@ -61,7 +62,8 @@ const styles = StyleSheet.create({
 type LoadingItem = { _loading: true }
 type TrackEntry = { kind: 'track'; trackId: ID; uid: UID; key: string }
 type CollectionEntry = { kind: 'collection'; collectionId: ID; key: string }
-type Entry = TrackEntry | CollectionEntry
+type PostEntry = { kind: 'post'; commentId: ID; key: string }
+type Entry = TrackEntry | CollectionEntry | PostEntry
 type RenderItem = Entry | LoadingItem
 
 type Section = {
@@ -173,7 +175,11 @@ export const TrackLineup = ({
 
   const collectionIds = useMemo(
     () =>
-      visibleItems.filter((i) => i.type !== EntityType.TRACK).map((i) => i.id),
+      visibleItems
+        .filter(
+          (i) => i.type !== EntityType.TRACK && i.type !== EntityType.COMMENT
+        )
+        .map((i) => i.id),
     [visibleItems]
   )
   const { byId: collectionsById } = useCollections(collectionIds)
@@ -183,7 +189,7 @@ export const TrackLineup = ({
     for (const item of visibleItems) {
       if (item.type === EntityType.TRACK) {
         queue.push({ trackId: item.id, source })
-      } else {
+      } else if (item.type !== EntityType.COMMENT) {
         const trackIds =
           collectionsById[item.id]?.playlist_contents?.track_ids ?? []
         for (const { track } of trackIds) {
@@ -267,20 +273,28 @@ export const TrackLineup = ({
       seen.set(base, count + 1)
       return count === 0 ? base : `${base}-${count}`
     }
-    return visibleItems.map((item) =>
-      item.type === EntityType.TRACK
-        ? {
-            kind: 'track' as const,
-            trackId: item.id,
-            uid: uidFor(item.id),
-            key: keyFor(`track-${item.id}`)
-          }
-        : {
-            kind: 'collection' as const,
-            collectionId: item.id,
-            key: keyFor(`collection-${item.id}`)
-          }
-    )
+    return visibleItems.map((item): Entry => {
+      if (item.type === EntityType.TRACK) {
+        return {
+          kind: 'track',
+          trackId: item.id,
+          uid: uidFor(item.id),
+          key: keyFor(`track-${item.id}`)
+        }
+      }
+      if (item.type === EntityType.COMMENT) {
+        return {
+          kind: 'post',
+          commentId: item.id,
+          key: keyFor(`post-${item.id}`)
+        }
+      }
+      return {
+        kind: 'collection',
+        collectionId: item.id,
+        key: keyFor(`collection-${item.id}`)
+      }
+    })
   }, [visibleItems, uidFor])
 
   const [isLoadMoreTriggered, setIsLoadMoreTriggered] = useState(false)
@@ -355,7 +369,9 @@ export const TrackLineup = ({
       return (
         <>
           <View style={[styles.item, itemStyles]}>
-            {entry.kind === 'track' ? (
+            {entry.kind === 'post' ? (
+              <TextPostCard commentId={entry.commentId} />
+            ) : entry.kind === 'track' ? (
               <TrackTile
                 id={entry.trackId}
                 uid={entry.uid}

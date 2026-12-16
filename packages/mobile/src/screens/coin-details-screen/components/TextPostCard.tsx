@@ -3,14 +3,15 @@ import { useCallback } from 'react'
 import {
   useComment,
   useCurrentUserId,
-  useReactToComment,
-  useFanClub
+  useReactToComment
 } from '@audius/common/api'
 import type { ID } from '@audius/common/models'
 import {
   getLargestTimeUnitText,
   parseVideoUrl,
-  getVideoEmbedUrl
+  getVideoEmbedUrl,
+  isCollectionUrl,
+  isTrackUrl
 } from '@audius/common/utils'
 import { Pressable, View } from 'react-native'
 import WebView from 'react-native-webview'
@@ -27,25 +28,30 @@ import { ProfilePicture } from 'app/components/core'
 import { FavoriteButton } from 'app/components/favorite-button'
 import { UserLink } from 'app/components/user-link'
 import { useDrawer } from 'app/hooks/useDrawer'
+import { ChatMessageTrack } from 'app/screens/chat-screen/ChatMessageTrack'
 
 const messages = {
   unlock: 'Unlock',
   membersOnly: 'Members Only'
 }
 
+const findTrackLink = (message: string | null | undefined) =>
+  message
+    ?.split(/\s+/)
+    .find((word) => isTrackUrl(word) && !isCollectionUrl(word))
+
 type TextPostCardProps = {
   commentId: ID
-  mint: string
+  mint?: string
 }
 
 export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
   const { data: comment, isPending } = useComment(commentId)
   const { data: currentUserId } = useCurrentUserId()
-  const { data: coin } = useFanClub(mint)
   const { mutate: reactToComment } = useReactToComment()
   const { onOpen: openLockedTextPostDrawer } = useDrawer('LockedTextPost')
 
-  const isCoinOwner = currentUserId != null && coin?.ownerId === currentUserId
+  const isArtist = currentUserId != null && comment?.entityId === currentUserId
 
   const handleReact = useCallback(() => {
     if (!currentUserId || !comment) return
@@ -55,12 +61,13 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
       isLiked: !comment.isCurrentUserReacted,
       currentSort: 'newest',
       trackId: comment.entityId,
-      isEntityOwner: isCoinOwner,
+      isEntityOwner: isArtist,
       entityType: 'FanClub'
     })
-  }, [currentUserId, comment, commentId, reactToComment, isCoinOwner])
+  }, [currentUserId, comment, commentId, reactToComment, isArtist])
 
   const handleUnlock = useCallback(() => {
+    if (!mint) return
     openLockedTextPostDrawer({ mint })
   }, [openLockedTextPostDrawer, mint])
 
@@ -90,6 +97,7 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
 
   const parsedVideo = comment.videoUrl ? parseVideoUrl(comment.videoUrl) : null
   const videoEmbedUrl = parsedVideo ? getVideoEmbedUrl(parsedVideo) : null
+  const trackLink = findTrackLink(comment.message)
 
   return (
     <Paper
@@ -139,15 +147,19 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
             </Pressable>
           ) : null}
           <Flex row alignItems='center' justifyContent='space-between'>
-            <Button
-              variant='secondary'
-              size='small'
-              rounded
-              onPress={handleUnlock}
-              style={{ height: 24 }}
-            >
-              {messages.unlock}
-            </Button>
+            {mint ? (
+              <Button
+                variant='secondary'
+                size='small'
+                rounded
+                onPress={handleUnlock}
+                style={{ height: 24 }}
+              >
+                {messages.unlock}
+              </Button>
+            ) : (
+              <Flex />
+            )}
             <Flex row alignItems='center' gap='xs' onTouchEnd={handleUnlock}>
               <IconLock size='s' color='default' />
             </Flex>
@@ -182,6 +194,7 @@ export const TextPostCard = ({ commentId, mint }: TextPostCardProps) => {
               />
             </View>
           ) : null}
+          {trackLink ? <ChatMessageTrack link={trackLink} /> : null}
           <Flex direction='row' alignItems='center' gap='s'>
             {comment.isMembersOnly !== false ? (
               <Flex row alignItems='center' gap='xs'>

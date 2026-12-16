@@ -6,13 +6,14 @@ import { Comment, ID } from '~/models'
 import { toast } from '~/store/ui/toast/slice'
 
 import { getFanClubFeedQueryKey } from './useFanClubFeed'
+import { getUserPostsQueryKey } from './useUserPosts'
 import { getCommentQueryKey } from './utils'
 
 export type PostTextUpdateArgs = {
   userId: ID
   entityId: ID
   body: string
-  mint: string
+  mint?: string
   isMembersOnly?: boolean
   videoUrl?: string
 }
@@ -20,6 +21,20 @@ export type PostTextUpdateArgs = {
 export const usePostTextUpdate = () => {
   const { audiusSdk } = useQueryContext()
   const queryClient = useQueryClient()
+
+  const invalidateFeeds = (args: PostTextUpdateArgs) => {
+    if (args.mint) {
+      queryClient.invalidateQueries({
+        queryKey: getFanClubFeedQueryKey({
+          mint: args.mint,
+          sortMethod: 'newest'
+        })
+      })
+    }
+    queryClient.invalidateQueries({
+      queryKey: getUserPostsQueryKey({ userId: args.entityId })
+    })
+  }
 
   return useMutation({
     mutationFn: async (args: PostTextUpdateArgs & { newId?: ID }) => {
@@ -63,11 +78,7 @@ export const usePostTextUpdate = () => {
 
       queryClient.setQueryData(getCommentQueryKey(newId), newComment)
 
-      const feedQueryKey = getFanClubFeedQueryKey({
-        mint,
-        sortMethod: 'newest'
-      })
-      queryClient.setQueryData(feedQueryKey, (prevData: any) => {
+      const prependPost = (prevData: any) => {
         if (!prevData) return prevData
         const newState = structuredClone(prevData)
         if (newState.pages?.[0]) {
@@ -77,29 +88,29 @@ export const usePostTextUpdate = () => {
           })
         }
         return newState
-      })
+      }
+      if (mint) {
+        queryClient.setQueryData(
+          getFanClubFeedQueryKey({ mint, sortMethod: 'newest' }),
+          prependPost
+        )
+      }
+      queryClient.setQueryData(
+        getUserPostsQueryKey({ userId: entityId }),
+        prependPost
+      )
 
       return { newId }
     },
     onSuccess: (_data, args) => {
-      queryClient.invalidateQueries({
-        queryKey: getFanClubFeedQueryKey({
-          mint: args.mint,
-          sortMethod: 'newest'
-        })
-      })
+      invalidateFeeds(args)
     },
     onError: (error: Error, args) => {
       console.error(error)
       toast({
         content: 'There was an error posting your update. Please try again.'
       })
-      queryClient.invalidateQueries({
-        queryKey: getFanClubFeedQueryKey({
-          mint: args.mint,
-          sortMethod: 'newest'
-        })
-      })
+      invalidateFeeds(args)
     }
   })
 }

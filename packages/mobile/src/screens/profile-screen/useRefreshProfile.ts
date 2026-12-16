@@ -6,6 +6,7 @@ import {
   getUserAlbumsQueryKey,
   getUserByHandleQueryKey,
   getUserPlaylistsQueryKey,
+  getUserPostsQueryKey,
   getUserQueryKey
 } from '@audius/common/api'
 import { Status } from '@audius/common/models'
@@ -70,6 +71,11 @@ export const useRefreshProfile = (
             queryKey: getProfileRepostsQueryKey({
               handle: handleLower
             })
+          })
+          break
+        case ProfilePageTabs.POSTS:
+          queryClient.resetQueries({
+            queryKey: getUserPostsQueryKey({ userId: profile.user_id })
           })
           break
       }
