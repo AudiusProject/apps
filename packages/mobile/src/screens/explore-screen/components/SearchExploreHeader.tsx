@@ -66,7 +66,7 @@ export const SearchExploreHeader = (props: SearchExploreHeaderProps) => {
   const [query, setQuery] = useSearchQuery()
   const [inputValue, setInputValue] = useState(query)
 
-  useDebounce(() => setQuery(inputValue), 400, [inputValue])
+  useDebounce(() => setQuery(inputValue), 250, [inputValue])
 
   useEffect(() => {
     if (inputValue !== query) setInputValue(query)
