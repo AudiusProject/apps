@@ -20,14 +20,12 @@ export const BalanceSection = ({
   internalWalletOnly = false
 }: BalanceSectionProps) => {
   const { coinBalanceFormatted, isCoinBalanceLoading, isCoinPriceLoading } =
-    useFormattedCoinBalance(
-      mint ?? '',
-      'en-US',
+    useFormattedCoinBalance(mint ?? '', {
       isPolling,
       pollingInterval,
-      !internalWalletOnly, // includeExternalWallets
-      !internalWalletOnly
-    )
+      includeExternalWallets: !internalWalletOnly,
+      includeStaked: !internalWalletOnly
+    })
 
   const { data: coin, isPending: isCoinLoading } = useFanClub(mint)
   const tokenInfo = coin ? transformFanClubToTokenInfo(coin) : undefined
