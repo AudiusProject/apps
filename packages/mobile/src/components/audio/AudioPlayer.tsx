@@ -79,8 +79,14 @@ const getArtworkTargetSize = (artwork?: Track['artwork']) =>
   TRACK_ARTWORK_PREFERRED_SIZES.find((size) => artwork?.[size]) ??
   SquareSizes.SIZE_1000_BY_1000
 
-const getSmallestArtworkSize = (artwork?: Track['artwork']) =>
-  [...TRACK_ARTWORK_PREFERRED_SIZES].reverse().find((size) => artwork?.[size])
+const FIRST_TRACK_ARTWORK_SIZES = [
+  SquareSizes.SIZE_480_BY_480,
+  SquareSizes.SIZE_150_BY_150,
+  SquareSizes.SIZE_1000_BY_1000
+] as const
+
+const getFirstTrackArtworkSize = (artwork?: Track['artwork']) =>
+  FIRST_TRACK_ARTWORK_SIZES.find((size) => artwork?.[size])
 
 const getNativePlaybackStatus = async () => {
   const { state } = await TrackPlayer.getPlaybackState()
@@ -376,34 +382,19 @@ const useQueueSync = (isAudioSetup: boolean) => {
       const firstTrack = tracks[startIndex]
       if (!firstTrack) return
 
-      const firstArtwork = firstTrack.track?.artwork
-      const smallArtworkSize = getSmallestArtworkSize(firstArtwork)
       const firstTrackData = await makeTrackData(firstTrack, undefined, {
         resolveMirrors: false,
-        artworkSize: smallArtworkSize
+        artworkSize: getFirstTrackArtworkSize(firstTrack.track?.artwork)
       })
       await TrackPlayer.add(firstTrackData)
       await TrackPlayer.play()
 
-      const started = await waitForPlaybackToStart({
+      await waitForPlaybackToStart({
         getStatus: getNativePlaybackStatus,
         shouldStop: () =>
           isSuperseded() || latestQueueIdxRef.current !== startIndex
       })
       if (isSuperseded()) return
-
-      const smallArtwork = smallArtworkSize && firstArtwork?.[smallArtworkSize]
-      const fullArtwork = firstArtwork?.[getArtworkTargetSize(firstArtwork)]
-      if (
-        started &&
-        fullArtwork &&
-        smallArtwork === firstTrackData.artwork &&
-        fullArtwork !== firstTrackData.artwork
-      ) {
-        await TrackPlayer.updateMetadataForTrack(0, {
-          artwork: fullArtwork
-        }).catch((e) => console.error('AudioPlayer: artwork update failed', e))
-      }
 
       if (tracks.length > 1) {
         const remaining = tracks
