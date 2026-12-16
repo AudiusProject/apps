@@ -206,10 +206,14 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
     isArtist ? userId : null
   )
   const showContestsTab = profileHasContest
-  const { data: userPosts } = useUserPosts({
+  const { data: userPosts, isPending: isUserPostsPending } = useUserPosts({
     userId: isArtist ? userId : null
   })
-  const showPostsTab = isArtist && (isOwner || (userPosts?.length ?? 0) > 0)
+  const showPostsTab =
+    isArtist &&
+    (isOwner ||
+      (userPosts?.length ?? 0) > 0 ||
+      (isUserPostsPending && activeTab === ProfilePageTabs.POSTS))
 
   const defaultTab = isArtist ? ProfilePageTabs.TRACKS : ProfilePageTabs.REPOSTS
   const rawTab = activeTab ?? defaultTab
