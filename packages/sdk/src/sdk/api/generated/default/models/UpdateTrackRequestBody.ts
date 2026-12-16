@@ -204,6 +204,12 @@ export interface UpdateTrackRequestBody {
      */
     feedbackRequested?: boolean | null;
     /**
+     * Whether the artist says the track was made with AI. AI-generated tracks are labeled and kept out of trending.
+     * @type {boolean}
+     * @memberof UpdateTrackRequestBody
+     */
+    isAiGenerated?: boolean | null;
+    /**
      * API keys allowed to stream this track
      * @type {Array<string>}
      * @memberof UpdateTrackRequestBody
@@ -302,6 +308,7 @@ export function UpdateTrackRequestBodyFromJSONTyped(json: any, ignoreDiscriminat
         'isStreamGated': !exists(json, 'is_stream_gated') ? undefined : json['is_stream_gated'],
         'accessAuthorities': !exists(json, 'access_authorities') ? undefined : json['access_authorities'],
         'feedbackRequested': !exists(json, 'feedback_requested') ? undefined : json['feedback_requested'],
+        'isAiGenerated': !exists(json, 'is_ai_generated') ? undefined : json['is_ai_generated'],
         'allowedApiKeys': !exists(json, 'allowed_api_keys') ? undefined : json['allowed_api_keys'],
         'streamConditions': !exists(json, 'stream_conditions') ? undefined : AccessGateFromJSON(json['stream_conditions']),
         'downloadConditions': !exists(json, 'download_conditions') ? undefined : AccessGateFromJSON(json['download_conditions']),
@@ -347,6 +354,7 @@ export function UpdateTrackRequestBodyToJSON(value?: UpdateTrackRequestBody | nu
         'is_stream_gated': value.isStreamGated,
         'access_authorities': value.accessAuthorities,
         'feedback_requested': value.feedbackRequested,
+        'is_ai_generated': value.isAiGenerated,
         'allowed_api_keys': value.allowedApiKeys,
         'stream_conditions': AccessGateToJSON(value.streamConditions),
         'download_conditions': AccessGateToJSON(value.downloadConditions),

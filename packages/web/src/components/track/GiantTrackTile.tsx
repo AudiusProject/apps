@@ -64,6 +64,7 @@ import { UserGeneratedText } from 'components/user-generated-text'
 
 import { CardTitle } from './CardTitle'
 import { DownloadSection } from './DownloadSection'
+import { AiGeneratedTag } from './AiGeneratedTag'
 import { FeedbackWantedTag } from './FeedbackWantedTag'
 import { GatedContentSection } from './GatedContentSection'
 import GiantArtwork from './GiantArtwork'
@@ -540,6 +541,7 @@ export const GiantTrackTile = ({
               <div className={styles.typeLabelRow}>
                 {renderCardTitle(cn(fadeIn))}
                 <FeedbackWantedTag trackId={trackId} />
+                <AiGeneratedTag trackId={trackId} />
               </div>
               <Box>
                 <Text

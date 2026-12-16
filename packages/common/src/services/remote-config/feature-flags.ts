@@ -18,7 +18,8 @@ export enum FeatureFlags {
   GROUP_MESSAGES = 'group_messages',
   DASHBOARD_TOP_CITIES = 'dashboard_top_cities',
   TRENDING_GENRE_NOTIFICATION = 'trending_genre_notification',
-  MOBILE_LISTEN_BEFORE_SIGN_UP = 'mobile_listen_before_sign_up'
+  MOBILE_LISTEN_BEFORE_SIGN_UP = 'mobile_listen_before_sign_up',
+  AI_TRACK_LABELS = 'ai_track_labels'
 }
 
 type FlagDefaults = Record<FeatureFlags, boolean>
@@ -36,7 +37,8 @@ export const environmentFlagDefaults: Record<
     [FeatureFlags.TRACK_FEEDBACK_REQUESTS]: true,
     [FeatureFlags.GROUP_MESSAGES]: true,
     [FeatureFlags.DASHBOARD_TOP_CITIES]: true,
-    [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: true
+    [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: true,
+    [FeatureFlags.AI_TRACK_LABELS]: true
   },
   production: {}
 }
@@ -59,5 +61,7 @@ export const flagDefaults: FlagDefaults = {
   [FeatureFlags.GROUP_MESSAGES]: false,
   [FeatureFlags.DASHBOARD_TOP_CITIES]: false,
   [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: false,
-  [FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP]: true
+  [FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP]: true,
+  // AI-generated upload toggle, label, Flag as AI and the review queue.
+  [FeatureFlags.AI_TRACK_LABELS]: false
 }

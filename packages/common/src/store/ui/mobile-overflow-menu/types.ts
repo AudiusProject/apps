@@ -37,7 +37,39 @@ export enum OverflowAction {
   ADD_TO_QUEUE = 'ADD_TO_QUEUE',
   PLAY_COLLECTION_NEXT = 'PLAY_COLLECTION_NEXT',
   ADD_COLLECTION_TO_QUEUE = 'ADD_COLLECTION_TO_QUEUE',
-  LEAVE_TRACK_COLLABORATION = 'LEAVE_TRACK_COLLABORATION'
+  LEAVE_TRACK_COLLABORATION = 'LEAVE_TRACK_COLLABORATION',
+  FLAG_AS_AI = 'FLAG_AS_AI',
+  UNFLAG_AS_AI = 'UNFLAG_AS_AI',
+  APPEAL_AI_LABEL = 'APPEAL_AI_LABEL'
+}
+
+/**
+ * The AI label actions for a track's overflow menu. Listeners can flag a track
+ * that isn't labeled yet, or take back their flag. The artist can ask for a
+ * second look at a label a reviewer confirmed (one they didn't set themselves).
+ */
+export const getAiLabelOverflowActions = ({
+  isEnabled,
+  isOwner,
+  track
+}: {
+  isEnabled: boolean
+  isOwner: boolean
+  track?: {
+    is_ai_generated?: boolean
+    is_ai_labeled?: boolean
+    has_current_user_flagged_ai?: boolean
+  }
+}): OverflowAction[] => {
+  if (!isEnabled || !track) return []
+  if (isOwner) {
+    return track.is_ai_labeled && !track.is_ai_generated
+      ? [OverflowAction.APPEAL_AI_LABEL]
+      : []
+  }
+  if (track.has_current_user_flagged_ai) return [OverflowAction.UNFLAG_AS_AI]
+  // Guests see it too; the menu asks them to sign in first
+  return track.is_ai_labeled ? [] : [OverflowAction.FLAG_AS_AI]
 }
 
 export enum OverflowSource {

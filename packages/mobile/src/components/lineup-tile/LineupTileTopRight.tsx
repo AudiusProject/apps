@@ -8,6 +8,7 @@ import { IconCheck, IconPin, IconText } from '@audius/harmony-native'
 import Text from 'app/components/text'
 import { useThemeColors } from 'app/utils/theme'
 
+import { AiGeneratedTag } from './AiGeneratedTag'
 import { FeedbackWantedTag } from './FeedbackWantedTag'
 import { useStyles as useTrackTileStyles } from './styles'
 
@@ -74,6 +75,11 @@ export const LineupTileTopRight = ({
         {!isCollection && trackId ? (
           <View style={{ marginRight: 8 }}>
             <FeedbackWantedTag trackId={trackId} />
+          </View>
+        ) : null}
+        {!isCollection && trackId ? (
+          <View style={{ marginRight: 8 }}>
+            <AiGeneratedTag trackId={trackId} />
           </View>
         ) : null}
         <Text

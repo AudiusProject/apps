@@ -84,6 +84,12 @@ export const advancedTrackMessages = {
       'Ask listeners for feedback. Your track shows up in Looking for Feedback on Explore.',
     value: 'Feedback Wanted'
   },
+  aiGenerated: {
+    header: 'AI-Generated',
+    description:
+      'Mark this track if AI made the music or vocals. It stays up with an AI-generated label and is left out of trending.',
+    value: 'AI-Generated'
+  },
   isrcTooltip: `ISRC is used to identify individual sound recordings and music videos. ISWC is used to identify the underlying musical composition – the music and lyrics`,
   isrc: {
     header: 'ISRC',
