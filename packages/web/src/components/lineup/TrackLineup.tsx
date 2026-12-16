@@ -24,6 +24,7 @@ import { TrackTile as MobileTrackTile } from 'components/track/mobile/TrackTile'
 import { TrackTileSize, TileProps } from 'components/track/types'
 import { useIsContainerNarrow } from 'hooks/useIsContainerNarrow'
 import { useIsMobile } from 'hooks/useIsMobile'
+import { TextPostCard } from 'pages/fan-club-detail-page/components/TextPostCard'
 
 import styles from './Lineup.module.css'
 import { LineupVariant } from './types'
@@ -358,6 +359,13 @@ export const TrackLineup = ({
         }
         // @ts-ignore - track tile accepts extra props
         return <TrackTile {...trackProps} key={`track-${item.id}-${index}`} />
+      }
+      if (item.type === EntityType.COMMENT) {
+        return (
+          <Flex column w='100%' key={`post-${item.id}-${index}`}>
+            <TextPostCard commentId={item.id} />
+          </Flex>
+        )
       }
       const collectionProps = {
         index,
