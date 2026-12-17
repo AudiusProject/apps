@@ -22,7 +22,6 @@ import {
   removeNullable,
   getTrackPreviewDuration,
   isLongFormContent,
-  probeUrl,
   resolveImageUrl,
   resolveStreamUrl
 } from '@audius/common/utils'
@@ -60,12 +59,7 @@ import {
 
 import { useChromecast } from './GoogleCast'
 import { addTracksAroundCurrent } from './addTracksAroundCurrent'
-import {
-  RESTART_THRESHOLD_SEC,
-  SKIP_DURATION_SEC,
-  STALL_CHECK_DELAY_MS,
-  STALL_PROBE_TIMEOUT_MS
-} from './constants'
+import { RESTART_THRESHOLD_SEC, SKIP_DURATION_SEC } from './constants'
 import { createSerialQueue } from './serialQueue'
 import { isStreamSignatureFresh } from './streamSignature'
 import { useSavePodcastProgress } from './useSavePodcastProgress'
@@ -623,26 +617,6 @@ const usePlaybackEvents = ({
       isReloadingRef.current = false
     }
   }
-  const reloadFromNextMirrorRef = useRef(reloadFromNextMirror)
-  reloadFromNextMirrorRef.current = reloadFromNextMirror
-
-  useEffect(() => {
-    if (!bufferingDuringPlay) return
-    let cancelled = false
-    const timeout = setTimeout(async () => {
-      const activeUrl = (await TrackPlayer.getActiveTrack())?.url
-      if (cancelled || typeof activeUrl !== 'string') return
-      if (!activeUrl.startsWith('http')) return
-      const result = await probeUrl(activeUrl, STALL_PROBE_TIMEOUT_MS)
-      if (cancelled || result !== 'failed') return
-      if ((await TrackPlayer.getActiveTrack())?.url !== activeUrl) return
-      await reloadFromNextMirrorRef.current()
-    }, STALL_CHECK_DELAY_MS)
-    return () => {
-      cancelled = true
-      clearTimeout(timeout)
-    }
-  }, [bufferingDuringPlay])
 
   const isLongFormContentRef = useRef<boolean>(false)
 
