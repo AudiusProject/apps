@@ -11,7 +11,12 @@ import {
   isContentTokenGated
 } from '@audius/common/models'
 import { OverflowAction, PurchaseableContentType } from '@audius/common/store'
-import { Nullable, formatReleaseDate, dayjs } from '@audius/common/utils'
+import {
+  Nullable,
+  formatReleaseDate,
+  dayjs,
+  withTrackShareKey
+} from '@audius/common/utils'
 import {
   Flex,
   IconPause,
@@ -185,12 +190,19 @@ const TrackHeader = ({
         album_backlink: track?.album_backlink,
         release_date: track?.release_date,
         ddex_app: track?.ddex_app,
-        permalink: track?.permalink
+        permalink: track?.permalink,
+        share_key: track?.share_key
       }
     }
   })
-  const { is_downloadable, album_backlink, release_date, ddex_app, permalink } =
-    partialTrack ?? {}
+  const {
+    is_downloadable,
+    album_backlink,
+    release_date,
+    ddex_app,
+    permalink,
+    share_key: shareKey
+  } = partialTrack ?? {}
 
   const dispatch = useDispatch()
   const { data: stems = [] } = useStems(trackId)
@@ -270,8 +282,8 @@ const TrackHeader = ({
   }, [goToRepostsPage, trackId])
 
   const onClickComments = useCallback(() => {
-    dispatch(pushRoute(`${permalink}/comments`))
-  }, [dispatch, permalink])
+    dispatch(pushRoute(withTrackShareKey(`${permalink}/comments`, shareKey)))
+  }, [dispatch, permalink, shareKey])
 
   const renderHeaderText = () => {
     if (isStreamGated) {

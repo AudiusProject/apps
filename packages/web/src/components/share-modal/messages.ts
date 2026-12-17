@@ -16,6 +16,10 @@ export const messages = {
   x: 'Share to X',
   copyLink: 'Copy Link',
   embed: 'Embed',
+  resetLink: 'Reset Link',
+  confirmResetLink: 'Old links will stop working. Reset?',
+  resetLinkToast: 'Link reset and copied. Old links no longer work.',
+  resetLinkError: 'Could not reset the link. Please try again.',
   toast: (asset: ShareType) => `Copied Link to ${shareTypeMap[asset]}`,
   trackShareText: (title: string, handle: string) =>
     `Check out ${title} by ${handle} on @audius $AUDIO`,
@@ -29,6 +33,8 @@ export const messages = {
   weeklyRotationShareText: (handle: string) =>
     `Check out ${handle}'s Weekly Rotation on @audius $AUDIO`,
   shareDescription: 'Spread the word! Share with your friends and fans!',
+  hiddenTrackShareDescription:
+    'Anyone with the link can listen to this hidden track. Reset the link to stop old links from working.',
   hiddenPlaylistShareDescription:
     'Spread the word! Share your playlist with friends and fans! Hidden playlists will be visible to anyone on the internet with the link.'
 }

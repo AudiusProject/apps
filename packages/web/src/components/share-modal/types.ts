@@ -5,6 +5,9 @@ export type ShareProps = {
   onShareToX: () => void
   onCopyLink: () => void
   onEmbed?: () => void
+  onResetLink?: () => void
+  isConfirmingResetLink?: boolean
+  isHiddenTrack?: boolean
   isOpen: boolean
   onClose: () => void
   onClosed: () => void

@@ -107,6 +107,7 @@ export * from './tan-query/tracks/useFeelingLuckyTrack'
 export * from './tan-query/tracks/useRecentlyPlayedTracks'
 export * from './tan-query/tracks/useRecentlyCommentedTracks'
 export * from './tan-query/tracks/useToggleAiFlag'
+export * from './tan-query/tracks/useResetTrackShareKey'
 export * from './tan-query/tracks/useAppealAiLabel'
 
 export * from './tan-query/users/useUpdateProfile'

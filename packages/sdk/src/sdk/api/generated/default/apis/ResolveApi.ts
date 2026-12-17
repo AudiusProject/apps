@@ -17,6 +17,7 @@ import * as runtime from '../runtime';
 
 export interface ResolveRequest {
     url: string;
+    shareKey?: string;
 }
 
 /**
@@ -35,6 +36,10 @@ export class ResolveApi extends runtime.BaseAPI {
         }
 
         const queryParameters: any = {};
+
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
 
         if (params.url !== undefined) {
             queryParameters['url'] = params.url;

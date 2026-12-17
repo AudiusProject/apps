@@ -25,6 +25,7 @@ import type {
   RemixesResponse,
   RemixingResponse,
   RepostRequestBody,
+  ShareKeyResponse,
   StemsResponse,
   StreamUrlResponse,
   TopListener,
@@ -66,6 +67,8 @@ import {
     RemixingResponseToJSON,
     RepostRequestBodyFromJSON,
     RepostRequestBodyToJSON,
+    ShareKeyResponseFromJSON,
+    ShareKeyResponseToJSON,
     StemsResponseFromJSON,
     StemsResponseToJSON,
     StreamUrlResponseFromJSON,
@@ -123,6 +126,7 @@ export interface DeleteTrackRequest {
 
 export interface DownloadTrackRequest {
     trackId: string;
+    shareKey?: string;
     userId?: string;
     userSignature?: string;
     userData?: string;
@@ -149,6 +153,7 @@ export interface GetBestNewReleasesRequest {
 }
 
 export interface GetBulkTracksRequest {
+    shareKey?: string;
     userId?: string;
     permalink?: Array<string>;
     id?: Array<string>;
@@ -228,11 +233,13 @@ export interface GetRemixableTracksRequest {
 
 export interface GetTrackRequest {
     trackId: string;
+    shareKey?: string;
     userId?: string;
 }
 
 export interface GetTrackAccessInfoRequest {
     trackId: string;
+    shareKey?: string;
     userId?: string;
 }
 
@@ -248,6 +255,7 @@ export interface GetTrackCommentNotificationSettingRequest {
 
 export interface GetTrackCommentsRequest {
     trackId: string;
+    shareKey?: string;
     offset?: number;
     limit?: number;
     userId?: string;
@@ -391,6 +399,7 @@ export interface GetUsersFromRepostsRequest {
 
 export interface InspectTrackRequest {
     trackId: string;
+    shareKey?: string;
     original?: boolean;
 }
 
@@ -409,6 +418,11 @@ export interface RepostTrackRequest {
     trackId: string;
     userId: string;
     repostRequestBody?: RepostRequestBody;
+}
+
+export interface ResetTrackShareKeyRequest {
+    trackId: string;
+    userId: string;
 }
 
 export interface SearchTracksRequest {
@@ -434,6 +448,7 @@ export interface ShareTrackRequest {
 
 export interface StreamTrackRequest {
     trackId: string;
+    shareKey?: string;
     userId?: string;
     preview?: boolean;
     userSignature?: string;
@@ -656,6 +671,10 @@ export class TracksApi extends runtime.BaseAPI {
         }
 
         const queryParameters: any = {};
+
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
 
         if (params.userId !== undefined) {
             queryParameters['user_id'] = params.userId;
@@ -881,6 +900,10 @@ export class TracksApi extends runtime.BaseAPI {
      */
     async getBulkTracksRaw(params: GetBulkTracksRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TracksResponse>> {
         const queryParameters: any = {};
+
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
 
         if (params.userId !== undefined) {
             queryParameters['user_id'] = params.userId;
@@ -1440,6 +1463,10 @@ export class TracksApi extends runtime.BaseAPI {
 
         const queryParameters: any = {};
 
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
+
         if (params.userId !== undefined) {
             queryParameters['user_id'] = params.userId;
         }
@@ -1481,6 +1508,10 @@ export class TracksApi extends runtime.BaseAPI {
         }
 
         const queryParameters: any = {};
+
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
 
         if (params.userId !== undefined) {
             queryParameters['user_id'] = params.userId;
@@ -1607,6 +1638,10 @@ export class TracksApi extends runtime.BaseAPI {
         }
 
         const queryParameters: any = {};
+
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
 
         if (params.offset !== undefined) {
             queryParameters['offset'] = params.offset;
@@ -2626,6 +2661,10 @@ export class TracksApi extends runtime.BaseAPI {
 
         const queryParameters: any = {};
 
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
+
         if (params.original !== undefined) {
             queryParameters['original'] = params.original;
         }
@@ -2810,6 +2849,63 @@ export class TracksApi extends runtime.BaseAPI {
 
     /**
      * @hidden
+     * The artist resets a hidden track\'s link. Earlier links, and links without a key, stop opening the track while it\'s hidden.
+     */
+    async resetTrackShareKeyRaw(params: ResetTrackShareKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShareKeyResponse>> {
+        if (params.trackId === null || params.trackId === undefined) {
+            throw new runtime.RequiredError('trackId','Required parameter params.trackId was null or undefined when calling resetTrackShareKey.');
+        }
+
+        if (params.userId === null || params.userId === undefined) {
+            throw new runtime.RequiredError('userId','Required parameter params.userId was null or undefined when calling resetTrackShareKey.');
+        }
+
+        const queryParameters: any = {};
+
+        if (params.userId !== undefined) {
+            queryParameters['user_id'] = params.userId;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
+            const token = await this.configuration.accessToken("OAuth2", ["write"]);
+            if (token) {
+                headerParameters["Authorization"] = token;
+            }
+        }
+
+        if (!headerParameters["Authorization"] && this.configuration && (this.configuration.username !== undefined || this.configuration.password !== undefined)) {
+            headerParameters["Authorization"] = "Basic " + btoa(this.configuration.username + ":" + this.configuration.password);
+        }
+        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("BearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        const response = await this.request({
+            path: `/tracks/{track_id}/share-key`.replace(`{${"track_id"}}`, encodeURIComponent(String(params.trackId))),
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ShareKeyResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * The artist resets a hidden track\'s link. Earlier links, and links without a key, stop opening the track while it\'s hidden.
+     */
+    async resetTrackShareKey(params: ResetTrackShareKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShareKeyResponse> {
+        const response = await this.resetTrackShareKeyRaw(params, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * @hidden
      * Search for a track or tracks
      */
     async searchTracksRaw(params: SearchTracksRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TrackSearch>> {
@@ -2955,6 +3051,10 @@ export class TracksApi extends runtime.BaseAPI {
         }
 
         const queryParameters: any = {};
+
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
 
         if (params.userId !== undefined) {
             queryParameters['user_id'] = params.userId;

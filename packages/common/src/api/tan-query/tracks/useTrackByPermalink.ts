@@ -18,14 +18,20 @@ import { primeTrackData } from '../utils/primeTrackData'
 import { useTrack } from './useTrack'
 
 export const getTrackByPermalinkQueryKey = (
-  permalink: string | undefined | null
+  permalink: string | undefined | null,
+  shareKey?: string | null
 ) => {
-  return [QUERY_KEYS.trackByPermalink, permalink] as unknown as QueryKey<ID>
+  return [
+    QUERY_KEYS.trackByPermalink,
+    permalink,
+    ...(shareKey ? [shareKey] : [])
+  ] as unknown as QueryKey<ID>
 }
 
 export const useTrackByPermalink = <TResult = TQTrack>(
   permalink: string | undefined | null,
-  options?: SelectableQueryOptions<TQTrack, TResult>
+  options?: SelectableQueryOptions<TQTrack, TResult>,
+  shareKey?: string | null
 ) => {
   const { audiusSdk } = useQueryContext()
   const queryClient = useQueryClient()
@@ -40,12 +46,13 @@ export const useTrackByPermalink = <TResult = TQTrack>(
   ]) as QueryOptions
 
   const { data: trackId } = useQuery({
-    queryKey: getTrackByPermalinkQueryKey(permalink),
+    queryKey: getTrackByPermalinkQueryKey(permalink, shareKey),
     queryFn: async () => {
       const sdk = await audiusSdk()
       const { data = [] } = await sdk.tracks.getBulkTracks({
         permalink: [permalink!],
-        userId: OptionalId.parse(currentUserId)
+        userId: OptionalId.parse(currentUserId),
+        shareKey: shareKey ?? undefined
       })
 
       if (data.length === 0) {

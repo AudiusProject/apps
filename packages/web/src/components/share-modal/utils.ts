@@ -1,6 +1,6 @@
 import { ShareToTwitter } from '@audius/common/models'
 import { ShareContent } from '@audius/common/store'
-import { getXShareHandle } from '@audius/common/utils'
+import { getXShareHandle, withTrackShareKey } from '@audius/common/utils'
 
 import {
   fullCollectionPage,
@@ -36,11 +36,11 @@ export const getXShareText = async (
     case 'track':
     case 'milestone': {
       const {
-        track: { title, permalink, track_id },
+        track: { title, permalink, track_id, share_key },
         artist
       } = content
       xText = messageConfig.trackShareText(title, getXShareHandle(artist))
-      link = fullTrackPage(permalink)
+      link = withTrackShareKey(fullTrackPage(permalink), share_key)
       analyticsEvent = { kind: 'track', id: track_id, url: link }
       break
     }

@@ -7,6 +7,7 @@ import {
 } from '@audius/common/context'
 import { commentsMessages as messages } from '@audius/common/messages'
 import { ID } from '@audius/common/models'
+import { TRACK_SHARE_KEY_PARAM, withTrackShareKey } from '@audius/common/utils'
 import {
   Flex,
   IconCaretRight,
@@ -32,8 +33,9 @@ const CommentPreviewHeader = () => {
     commentCount
   } = useCurrentCommentSection()
 
-  const { data: trackPermalink } = useTrack(entityId, {
-    select: (track) => track.permalink
+  const { data: commentsLink } = useTrack(entityId, {
+    select: (track) =>
+      withTrackShareKey(`${track.permalink}/comments`, track.share_key)
   })
 
   const isShowingComments = !isLoading && commentIds?.length
@@ -56,7 +58,7 @@ const CommentPreviewHeader = () => {
       </Flex>
       {isShowingComments ? (
         <PlainButton iconRight={IconCaretRight} variant='subdued' asChild>
-          <Link to={`${trackPermalink}/comments`}>{messages.viewAll}</Link>
+          <Link to={commentsLink ?? ''}>{messages.viewAll}</Link>
         </PlainButton>
       ) : null}
     </Flex>
@@ -72,13 +74,14 @@ const CommentPreviewContent = () => {
   } = useCurrentCommentSection()
   const dispatch = useDispatch()
 
-  const { data: trackPermalink } = useTrack(entityId, {
-    select: (track) => track.permalink
+  const { data: commentsLink } = useTrack(entityId, {
+    select: (track) =>
+      withTrackShareKey(`${track.permalink}/comments`, track.share_key)
   })
 
   const handleClick = useCallback(() => {
-    dispatch(pushRoute(`${trackPermalink}/comments`))
-  }, [trackPermalink, dispatch])
+    if (commentsLink) dispatch(pushRoute(commentsLink))
+  }, [commentsLink, dispatch])
 
   if (isLoading) {
     return (
@@ -132,20 +135,25 @@ export const CommentPreview = (props: CommentPreviewProps) => {
   const [searchParams] = useSearchParams()
   const showComments = searchParams.get('showComments')
   const commentId = searchParams.get('commentId')
+  const shareKey = searchParams.get(TRACK_SHARE_KEY_PARAM)
   const navigate = useNavigate()
 
   useEffect(() => {
     if ((showComments || commentId) && trackPermalink) {
-      navigate({ search: '' }, { replace: true })
+      navigate({ search: withTrackShareKey('', shareKey) }, { replace: true })
       dispatch(
         pushRoute(
-          `${trackPermalink}/comments${commentId ? `?commentId=${commentId}` : ''}`
+          withTrackShareKey(
+            `${trackPermalink}/comments${commentId ? `?commentId=${commentId}` : ''}`,
+            shareKey
+          )
         )
       )
     }
   }, [
     showComments,
     commentId,
+    shareKey,
     trackPermalink,
     dispatch,
     searchParams,

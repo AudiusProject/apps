@@ -221,6 +221,7 @@ export type TrackMetadata = {
   is_ai_generated?: boolean
   is_ai_labeled?: boolean
   has_current_user_flagged_ai?: boolean
+  share_key?: string | null
   comment_count: number
   pinned_comment_id?: Nullable<ID>
 

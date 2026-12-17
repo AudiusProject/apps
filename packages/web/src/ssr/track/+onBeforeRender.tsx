@@ -59,10 +59,13 @@ async function fetchOriginalTrackPermalink(
 
 export async function onBeforeRender(pageContext: TrackPageContextServer) {
   const { handle, slug } = pageContext.routeParams
-  const { commentId } = pageContext.urlParsed.search ?? {}
+  const { commentId, share_key: shareKey } = pageContext.urlParsed.search ?? {}
 
   try {
-    const requestPath = `v1/tracks?permalink=${handle}/${slug}`
+    const shareKeyParam = shareKey
+      ? `&share_key=${encodeURIComponent(shareKey)}`
+      : ''
+    const requestPath = `v1/tracks?permalink=${handle}/${slug}${shareKeyParam}`
     const requestUrl = `${getApiUrl()}/${requestPath}`
 
     const res = await fetch(requestUrl)
