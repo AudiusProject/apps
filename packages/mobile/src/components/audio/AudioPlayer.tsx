@@ -23,7 +23,10 @@ import {
   getTrackPreviewDuration,
   isLongFormContent,
   resolveImageUrl,
-  resolveStreamUrl
+  resolveStreamUrl,
+  getStreamUrlCandidates,
+  orderUrlsByHostHealth,
+  findMirrorIfPrimaryFails
 } from '@audius/common/utils'
 import type { Nullable } from '@audius/common/utils'
 import { Id, OptionalId } from '@audius/sdk'
@@ -86,6 +89,7 @@ const FIRST_TRACK_ARTWORK_SIZES = [
 ] as const
 
 const FIRST_PLAY_FAILOVER_MS = 3000
+const FIRST_PLAY_MIRROR_PROBE_MS = 5000
 
 const getFirstTrackArtworkSize = (artwork?: Track['artwork']) =>
   FIRST_TRACK_ARTWORK_SIZES.find((size) => artwork?.[size])
@@ -172,6 +176,12 @@ const unlistedTrackFallbackTrackData = {
 type QueueableTrack = {
   track: Nullable<Track>
 } & Pick<PlaybackTrack, 'playerBehavior'>
+
+const getStreamObject = ({ track, playerBehavior }: QueueableTrack) => {
+  if (!track) return undefined
+  const { shouldPreview } = calculatePlayerBehavior(track, playerBehavior)
+  return shouldPreview ? track.preview : track.stream
+}
 
 const useAudioPlayerSetup = () => {
   const [isAudioSetup, setIsAudioSetup] = useState(false)
@@ -297,7 +307,8 @@ const useQueueSync = (isAudioSetup: boolean) => {
           url = resolveMirrors
             ? ((await resolveStreamUrl(streamObj, retries ?? 0)) ??
               streamObj.url)
-            : streamObj.url
+            : (orderUrlsByHostHealth(getStreamUrlCandidates(streamObj))[0] ??
+              streamObj.url)
         } else {
           const sdk = await audiusSdk()
           const nftAccessSignature = nftAccessSignatureMap[trackId]?.mp3 ?? null
@@ -396,29 +407,36 @@ const useQueueSync = (isAudioSetup: boolean) => {
 
       const shouldStopWaiting = () =>
         isSuperseded() || latestQueueIdxRef.current !== startIndex
-      const startedQuickly = await waitForPlaybackToStart({
-        getStatus: getNativePlaybackStatus,
-        shouldStop: shouldStopWaiting,
-        timeoutMs: FIRST_PLAY_FAILOVER_MS
-      })
-      if (!startedQuickly && !shouldStopWaiting()) {
-        const mirroredTrackData = await makeTrackData(firstTrack, 1, {
-          artworkUrl: firstTrackData.artwork || undefined
-        })
-        const activeUrl = (await TrackPlayer.getActiveTrack())?.url
+      const [firstUrl, ...mirrorUrls] = orderUrlsByHostHealth(
+        getStreamUrlCandidates(getStreamObject(firstTrack))
+      )
+      if (firstUrl === firstTrackData.url && mirrorUrls.length > 0) {
+        const probes = new AbortController()
+        const mirrorUrl = await Promise.race([
+          findMirrorIfPrimaryFails([firstUrl, ...mirrorUrls], {
+            primaryTimeoutMs: FIRST_PLAY_FAILOVER_MS,
+            mirrorTimeoutMs: FIRST_PLAY_MIRROR_PROBE_MS,
+            signal: probes.signal
+          }),
+          waitForPlaybackToStart({
+            getStatus: getNativePlaybackStatus,
+            shouldStop: () => shouldStopWaiting() || probes.signal.aborted
+          }).then(() => null)
+        ])
+        probes.abort()
         if (
+          mirrorUrl &&
           !shouldStopWaiting() &&
-          activeUrl === firstTrackData.url &&
-          mirroredTrackData.url !== firstTrackData.url &&
+          (await TrackPlayer.getActiveTrack())?.url === firstTrackData.url &&
           (await getNativePlaybackStatus()) === 'waiting'
         ) {
-          await TrackPlayer.load(mirroredTrackData)
+          await TrackPlayer.load({ ...firstTrackData, url: mirrorUrl })
         }
-        await waitForPlaybackToStart({
-          getStatus: getNativePlaybackStatus,
-          shouldStop: shouldStopWaiting
-        })
       }
+      await waitForPlaybackToStart({
+        getStatus: getNativePlaybackStatus,
+        shouldStop: shouldStopWaiting
+      })
       if (isSuperseded()) return
 
       if (tracks.length > 1) {
