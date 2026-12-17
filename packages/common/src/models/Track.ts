@@ -218,9 +218,7 @@ export type TrackMetadata = {
   comments_disabled?: boolean
   feedback_requested?: boolean
   feedback_requested_at?: string | null
-  /** The artist marked the track as AI-generated */
   is_ai_generated?: boolean
-  /** Shows the AI-generated label: artist-marked or confirmed by review */
   is_ai_labeled?: boolean
   has_current_user_flagged_ai?: boolean
   comment_count: number

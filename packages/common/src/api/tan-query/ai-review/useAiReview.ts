@@ -11,7 +11,6 @@ import { useCurrentUserId } from '../users/account/useCurrentUserId'
 export const getAiReviewQueueQueryKey = () => [QUERY_KEYS.aiReviewQueue]
 export const getAiReviewStatsQueryKey = () => [QUERY_KEYS.aiReviewStats]
 
-/** Tracks waiting on an AI review, oldest first. Reviewers only. */
 export const useAiReviewQueue = () => {
   const { audiusSdk } = useQueryContext()
   const { data: currentUserId } = useCurrentUserId()
@@ -30,7 +29,6 @@ export const useAiReviewQueue = () => {
   })
 }
 
-/** Weekly flag and review counts, newest week first. Reviewers only. */
 export const useAiReviewStats = () => {
   const { audiusSdk } = useQueryContext()
   const { data: currentUserId } = useCurrentUserId()
@@ -53,7 +51,6 @@ type ReviewAiTrackArgs = {
   decision: 'confirm' | 'dismiss'
 }
 
-/** Confirms or dismisses a queued track. Reviewers only. */
 export const useReviewAiTrack = () => {
   const { audiusSdk } = useQueryContext()
   const queryClient = useQueryClient()

@@ -8,10 +8,6 @@ const messages = {
   aiGenerated: 'AI-Generated'
 }
 
-/**
- * Shown on tracks the artist marked as AI-generated, or that a reviewer
- * confirmed after listeners flagged them.
- */
 export const AiGeneratedTag = ({ trackId }: { trackId: ID }) => {
   const { isEnabled } = useFeatureFlag(FeatureFlags.AI_TRACK_LABELS)
   const { data: isAiLabeled } = useTrack(trackId, {

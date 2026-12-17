@@ -43,11 +43,6 @@ export enum OverflowAction {
   APPEAL_AI_LABEL = 'APPEAL_AI_LABEL'
 }
 
-/**
- * The AI label actions for a track's overflow menu. Listeners can flag a track
- * that isn't labeled yet, or take back their flag. The artist can ask for a
- * second look at a label a reviewer confirmed (one they didn't set themselves).
- */
 export const getAiLabelOverflowActions = ({
   isEnabled,
   isOwner,
@@ -68,7 +63,6 @@ export const getAiLabelOverflowActions = ({
       : []
   }
   if (track.has_current_user_flagged_ai) return [OverflowAction.UNFLAG_AS_AI]
-  // Guests see it too; the menu asks them to sign in first
   return track.is_ai_labeled ? [] : [OverflowAction.FLAG_AS_AI]
 }
 

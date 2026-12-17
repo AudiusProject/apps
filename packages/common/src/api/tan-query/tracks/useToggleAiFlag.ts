@@ -13,11 +13,6 @@ type ToggleAiFlagArgs = {
   trackId: ID
 }
 
-/**
- * Flags a track as AI-generated, or takes the flag back if the current user
- * already flagged it. One flag per account. Enough flags from established
- * accounts send the track to the review queue.
- */
 export const useToggleAiFlag = () => {
   const { audiusSdk } = useQueryContext()
   const queryClient = useQueryClient()
@@ -32,7 +27,6 @@ export const useToggleAiFlag = () => {
         trackId: Id.parse(trackId),
         userId: Id.parse(currentUserId)
       }
-      // onMutate has already flipped the cached value
       return track?.has_current_user_flagged_ai
         ? await sdk.tracks.flagTrackAsAI(params)
         : await sdk.tracks.unflagTrackAsAI(params)

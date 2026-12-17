@@ -62,6 +62,5 @@ export const flagDefaults: FlagDefaults = {
   [FeatureFlags.DASHBOARD_TOP_CITIES]: false,
   [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: false,
   [FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP]: true,
-  // AI-generated upload toggle, label, Flag as AI and the review queue.
   [FeatureFlags.AI_TRACK_LABELS]: false
 }

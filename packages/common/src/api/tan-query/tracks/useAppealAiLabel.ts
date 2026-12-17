@@ -10,10 +10,6 @@ type AppealAiLabelArgs = {
   trackId: ID
 }
 
-/**
- * Lets an artist ask for a second look at an AI-generated label that a
- * reviewer confirmed. The label stays until a reviewer decides again.
- */
 export const useAppealAiLabel = () => {
   const { audiusSdk } = useQueryContext()
   const { data: currentUserId } = useCurrentUserId()
