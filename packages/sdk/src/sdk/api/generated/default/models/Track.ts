@@ -573,6 +573,24 @@ export interface Track {
      */
     feedbackRequestedAt?: string | null;
     /**
+     * Whether the artist marked the track as AI-generated
+     * @type {boolean}
+     * @memberof Track
+     */
+    isAiGenerated?: boolean;
+    /**
+     * Whether the track shows the AI-generated label, because the artist marked it or a reviewer confirmed listener flags
+     * @type {boolean}
+     * @memberof Track
+     */
+    isAiLabeled?: boolean;
+    /**
+     * Whether the current user flagged the track as AI-generated
+     * @type {boolean}
+     * @memberof Track
+     */
+    hasCurrentUserFlaggedAi?: boolean;
+    /**
      * How to unlock stream access to the track
      * @type {AccessGate}
      * @memberof Track
@@ -760,6 +778,9 @@ export function TrackFromJSONTyped(json: any, ignoreDiscriminator: boolean): Tra
         'accessAuthorities': !exists(json, 'access_authorities') ? undefined : json['access_authorities'],
         'feedbackRequested': !exists(json, 'feedback_requested') ? undefined : json['feedback_requested'],
         'feedbackRequestedAt': !exists(json, 'feedback_requested_at') ? undefined : json['feedback_requested_at'],
+        'isAiGenerated': !exists(json, 'is_ai_generated') ? undefined : json['is_ai_generated'],
+        'isAiLabeled': !exists(json, 'is_ai_labeled') ? undefined : json['is_ai_labeled'],
+        'hasCurrentUserFlaggedAi': !exists(json, 'has_current_user_flagged_ai') ? undefined : json['has_current_user_flagged_ai'],
         'streamConditions': !exists(json, 'stream_conditions') ? undefined : AccessGateFromJSON(json['stream_conditions']),
         'isDownloadGated': json['is_download_gated'],
         'downloadConditions': !exists(json, 'download_conditions') ? undefined : AccessGateFromJSON(json['download_conditions']),
@@ -857,6 +878,9 @@ export function TrackToJSON(value?: Track | null): any {
         'access_authorities': value.accessAuthorities,
         'feedback_requested': value.feedbackRequested,
         'feedback_requested_at': value.feedbackRequestedAt,
+        'is_ai_generated': value.isAiGenerated,
+        'is_ai_labeled': value.isAiLabeled,
+        'has_current_user_flagged_ai': value.hasCurrentUserFlaggedAi,
         'stream_conditions': AccessGateToJSON(value.streamConditions),
         'is_download_gated': value.isDownloadGated,
         'download_conditions': AccessGateToJSON(value.downloadConditions),

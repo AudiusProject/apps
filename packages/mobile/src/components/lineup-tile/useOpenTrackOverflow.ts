@@ -1,9 +1,11 @@
 import { useCallback } from 'react'
 
 import { useCurrentUserId, useTrack, useUser } from '@audius/common/api'
-import { useGatedTrackAccess } from '@audius/common/hooks'
+import { useFeatureFlag, useGatedTrackAccess } from '@audius/common/hooks'
 import type { ID } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
+  getAiLabelOverflowActions,
   mobileOverflowMenuUIActions,
   OverflowAction,
   OverflowSource,
@@ -36,9 +38,15 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
       ddex_app: track.ddex_app,
       album_backlink: track.album_backlink,
       has_current_user_saved: track.has_current_user_saved,
-      has_current_user_reposted: track.has_current_user_reposted
+      has_current_user_reposted: track.has_current_user_reposted,
+      is_ai_generated: track.is_ai_generated,
+      is_ai_labeled: track.is_ai_labeled,
+      has_current_user_flagged_ai: track.has_current_user_flagged_ai
     })
   })
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
+  )
   const { data: artistPickTrackId } = useUser(track?.owner_id, {
     select: (user) => user.artist_pick_track_id
   })
@@ -89,7 +97,12 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
       isOwner && track.is_scheduled_release && track.is_unlisted
         ? OverflowAction.RELEASE_NOW
         : null,
-      isOwner && !track.ddex_app ? OverflowAction.DELETE_TRACK : null
+      isOwner && !track.ddex_app ? OverflowAction.DELETE_TRACK : null,
+      ...getAiLabelOverflowActions({
+        isEnabled: isAiLabelsEnabled,
+        isOwner,
+        track
+      })
     ].filter(removeNullable)
 
     dispatch(
@@ -107,6 +120,7 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
     hasStreamAccess,
     hideViewArtist,
     playbackStatus,
+    isAiLabelsEnabled,
     dispatch
   ])
 }

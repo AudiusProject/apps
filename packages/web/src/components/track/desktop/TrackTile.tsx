@@ -42,6 +42,7 @@ import { DragDropKind } from 'store/dragndrop/slice'
 import { fullTrackPage } from 'utils/route'
 import { useIsDarkMode, useIsMatrix } from 'utils/theme/theme'
 
+import { AiGeneratedTag } from '../AiGeneratedTag'
 import { FeedbackWantedTag } from '../FeedbackWantedTag'
 import { OwnerActionButtons } from '../OwnerActionButtons'
 import { TrackDogEar } from '../TrackDogEar'
@@ -470,6 +471,7 @@ export const TrackTile = ({
                     </IconText>
                   ) : null}
                   {!isLoading ? <FeedbackWantedTag trackId={trackId} /> : null}
+                  {!isLoading ? <AiGeneratedTag trackId={trackId} /> : null}
                   <TrackTileDuration trackId={trackId} isLoading={isLoading} />
                 </Flex>
               </Flex>
