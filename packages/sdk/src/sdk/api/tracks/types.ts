@@ -214,6 +214,7 @@ export const UploadTrackMetadataSchema = z.object({
   audioAnalysisErrorCount: z.optional(z.number()),
   commentsDisabled: z.optional(z.boolean()),
   feedbackRequested: z.optional(z.boolean()),
+  isAiGenerated: z.optional(z.boolean()),
   isScheduledRelease: z.optional(z.boolean())
 })
 

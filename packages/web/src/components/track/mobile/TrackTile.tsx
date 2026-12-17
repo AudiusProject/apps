@@ -51,6 +51,7 @@ import { DragDropKind } from 'store/dragndrop/slice'
 import { fullTrackPage } from 'utils/route'
 import { useIsDarkMode, useIsMatrix } from 'utils/theme/theme'
 
+import { AiGeneratedTag } from '../AiGeneratedTag'
 import { TrackDogEar } from '../TrackDogEar'
 import { TrackTileStats } from '../TrackTileStats'
 import { getTrackWithFallback, getUserWithFallback } from '../helpers'
@@ -413,6 +414,7 @@ export const TrackTile = ({
             alignItems='center'
             className={cn(styles.duration, fadeIn)}
           >
+            <AiGeneratedTag trackId={track_id} />
             <Text size='xs' color='subdued'>
               {duration
                 ? formatLineupTileDuration(

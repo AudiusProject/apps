@@ -317,6 +317,7 @@ export const trackMetadataForUploadToSdk = (
         'is_custom_musical_key',
         'comments_disabled',
         'feedback_requested',
+        'is_ai_generated',
         'ddex_release_ids',
         'parental_warning_type',
         'allowed_api_keys'

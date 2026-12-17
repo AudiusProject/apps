@@ -61,6 +61,7 @@ const MUSICAL_KEY = 'musical_key'
 const IS_UNLISTED = 'is_unlisted'
 const COMMENTS_DISABLED = 'comments_disabled'
 const FEEDBACK_REQUESTED = 'feedback_requested'
+const AI_GENERATED = 'is_ai_generated'
 const COVER_ORIGINAL_SONG_TITLE = 'cover_original_song_title'
 const COVER_ORIGINAL_ARTIST = 'cover_original_artist'
 const IS_COVER = 'is_cover'
@@ -155,6 +156,8 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
     _ignored13,
     { setValue: setFeedbackRequested }
   ] = useTrackField<boolean | undefined>(FEEDBACK_REQUESTED)
+  const [{ value: isAiGenerated }, _ignored14, { setValue: setIsAiGenerated }] =
+    useTrackField<boolean | undefined>(AI_GENERATED)
   const [
     { value: coverOriginalSongTitle },
     _ignored11,
@@ -187,6 +190,7 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
     set(initialValues, IS_UNLISTED, isHidden)
     set(initialValues, COMMENTS_DISABLED, commentsDisabled)
     set(initialValues, FEEDBACK_REQUESTED, !!feedbackRequested)
+    set(initialValues, AI_GENERATED, !!isAiGenerated)
     set(initialValues, COVER_ORIGINAL_SONG_TITLE, coverOriginalSongTitle)
     set(initialValues, COVER_ORIGINAL_ARTIST, coverOriginalArtist)
     set(initialValues, IS_COVER, isCover)
@@ -202,6 +206,7 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
     isHidden,
     commentsDisabled,
     feedbackRequested,
+    isAiGenerated,
     coverOriginalSongTitle,
     coverOriginalArtist,
     isCover
@@ -243,6 +248,10 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
       if (nextFeedbackRequested !== !!feedbackRequested) {
         setFeedbackRequested(nextFeedbackRequested)
       }
+      const nextIsAiGenerated = get(values, AI_GENERATED) ?? false
+      if (nextIsAiGenerated !== !!isAiGenerated) {
+        setIsAiGenerated(nextIsAiGenerated)
+      }
     },
     [
       setIsrc,
@@ -260,6 +269,8 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
       commentsDisabled,
       setFeedbackRequested,
       feedbackRequested,
+      setIsAiGenerated,
+      isAiGenerated,
       setAllowedApiKeys,
       setCoverOriginalSongTitle,
       coverOriginalSongTitle,
@@ -329,6 +340,15 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
       )
     }
 
+    if (isAiGenerated) {
+      value.push(
+        <SelectedValue
+          key={messages.aiGenerated.value}
+          label={messages.aiGenerated.value}
+        />
+      )
+    }
+
     if (isCover) {
       value.push(
         <SelectedValue
@@ -347,6 +367,7 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
     musicalKey,
     commentsDisabled,
     feedbackRequested,
+    isAiGenerated,
     isCover
   ])
 
@@ -373,6 +394,9 @@ const AdvancedModalFields = ({ isUpload }: { isUpload?: boolean }) => {
   const [, , { setValue: setBpmValue }] = useField<string>(BPM)
   const { isEnabled: isFeedbackEnabled } = useFeatureFlag(
     FeatureFlags.TRACK_FEEDBACK_REQUESTS
+  )
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
   )
 
   const bpmMaskedInputProps = useBpmMaskedInput({
@@ -459,6 +483,13 @@ const AdvancedModalFields = ({ isUpload }: { isUpload?: boolean }) => {
           name={FEEDBACK_REQUESTED}
           header={messages.feedbackRequested.header}
           description={messages.feedbackRequested.description}
+        />
+      ) : null}
+      {isAiLabelsEnabled ? (
+        <SwitchRowField
+          name={AI_GENERATED}
+          header={messages.aiGenerated.header}
+          description={messages.aiGenerated.description}
         />
       ) : null}
       <Divider />
