@@ -597,7 +597,11 @@ const usePlaybackEvents = ({
 }: {
   queueIndex: number
   queueTracks: QueueableTrack[]
-  makeTrackData: (t: QueueableTrack, retries?: number) => Promise<any>
+  makeTrackData: (
+    t: QueueableTrack,
+    retries?: number,
+    options?: { artworkUrl?: string }
+  ) => Promise<any>
   retries: number
   currentUserId: Nullable<ID> | undefined
 }) => {
