@@ -1,3 +1,15 @@
+diff --git a/node_modules/react-native-track-player/android/build.gradle b/node_modules/react-native-track-player/android/build.gradle
+index ac33473..8e85d1f 100644
+--- a/node_modules/react-native-track-player/android/build.gradle
++++ b/node_modules/react-native-track-player/android/build.gradle
+@@ -51,6 +51,7 @@ repositories {
+ 
+ dependencies {
+     implementation 'com.github.doublesymmetry:kotlinaudio:v2.1.0'
++    implementation 'io.coil-kt:coil:2.2.0'
+     // used when building against local maven
+ //    implementation "com.github.doublesymmetry:kotlin-audio:2.1.0"
+ 
 diff --git a/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt b/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt
 index b2409a0..5d3d74b 100644
 --- a/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt
@@ -413,10 +425,21 @@ index b2409a0..5d3d74b 100644
 +    } }
  }
 diff --git a/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt b/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
-index afa6b0f..ccd8628 100644
+index afa6b0f..e621468 100644
 --- a/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
 +++ b/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/service/MusicService.kt
-@@ -31,6 +31,7 @@ import com.doublesymmetry.trackplayer.utils.BundleUtils
+@@ -13,6 +13,10 @@ import android.support.v4.media.RatingCompat
+ import androidx.annotation.MainThread
+ import androidx.core.app.NotificationCompat
+ import androidx.core.app.NotificationCompat.PRIORITY_LOW
++import coil.Coil
++import coil.ImageLoader
++import coil.ImageLoaderFactory
++import coil.disk.DiskCache
+ import com.doublesymmetry.kotlinaudio.models.*
+ import com.doublesymmetry.kotlinaudio.models.NotificationButton.*
+ import com.doublesymmetry.kotlinaudio.players.QueuedAudioPlayer
+@@ -31,6 +35,7 @@ import com.doublesymmetry.trackplayer.utils.BundleUtils
  import com.doublesymmetry.trackplayer.utils.BundleUtils.setRating
  import com.facebook.react.HeadlessJsTaskService
  import com.facebook.react.bridge.Arguments
@@ -424,7 +447,16 @@ index afa6b0f..ccd8628 100644
  import com.facebook.react.jstasks.HeadlessJsTaskConfig
  import com.facebook.react.modules.core.DeviceEventManagerModule
  import com.google.android.exoplayer2.ui.R as ExoPlayerR
-@@ -94,7 +95,11 @@ class MusicService : HeadlessJsTaskService() {
+@@ -38,6 +43,8 @@ import kotlinx.coroutines.*
+ import kotlinx.coroutines.flow.flow
+ import java.util.concurrent.TimeUnit
+ import kotlin.system.exitProcess
++import okhttp3.Headers
++import okhttp3.OkHttpClient
+ import timber.log.Timber
+ 
+ @MainThread
+@@ -94,7 +101,11 @@ class MusicService : HeadlessJsTaskService() {
      private var compactCapabilities: List<Capability> = emptyList()
  
      override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -437,7 +469,7 @@ index afa6b0f..ccd8628 100644
          startAndStopEmptyNotificationToAvoidANR()
          return START_STICKY
      }
-@@ -120,9 +125,23 @@ class MusicService : HeadlessJsTaskService() {
+@@ -120,11 +131,57 @@ class MusicService : HeadlessJsTaskService() {
              notificationBuilder.foregroundServiceBehavior = NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
          }
          val notification = notificationBuilder.build()
@@ -461,10 +493,53 @@ index afa6b0f..ccd8628 100644
 +                throw error
 +            }
 +        }
++    }
++
++    private fun useArtworkLoaderWithAsciiHeaders() {
++        val context = applicationContext
++        Coil.setImageLoader(object : ImageLoaderFactory {
++            override fun newImageLoader(): ImageLoader = ImageLoader.Builder(context)
++                .okHttpClient {
++                    OkHttpClient.Builder()
++                        .addInterceptor { chain ->
++                            val response = chain.proceed(chain.request())
++                            val headers = response.headers
++                            if (headers.all { (_, value) -> value.isAsciiHeaderValue() }) {
++                                response
++                            } else {
++                                val kept = Headers.Builder()
++                                headers.forEach { (name, value) ->
++                                    if (value.isAsciiHeaderValue()) kept.add(name, value)
++                                }
++                                response.newBuilder().headers(kept.build()).build()
++                            }
++                        }
++                        .build()
++                }
++                .diskCache {
++                    DiskCache.Builder()
++                        .directory(context.cacheDir.resolve("rntp_artwork_cache"))
++                        .build()
++                }
++                .build()
++        })
      }
  
++    private fun String.isAsciiHeaderValue() = all { it == '\t' || it in ' '..'~' }
++
      @MainThread
-@@ -739,21 +758,41 @@ class MusicService : HeadlessJsTaskService() {
+     fun setupPlayer(playerOptions: Bundle?) {
+         if (this::player.isInitialized) {
+@@ -132,6 +189,8 @@ class MusicService : HeadlessJsTaskService() {
+             return
+         }
+ 
++        useArtworkLoaderWithAsciiHeaders()
++
+         val bufferConfig = BufferConfig(
+             playerOptions?.getDouble(MIN_BUFFER_KEY)?.toMilliseconds()?.toInt(),
+             playerOptions?.getDouble(MAX_BUFFER_KEY)?.toMilliseconds()?.toInt(),
+@@ -739,21 +798,41 @@ class MusicService : HeadlessJsTaskService() {
          return bundle
      }
  
@@ -514,7 +589,7 @@ index afa6b0f..ccd8628 100644
      }
  
      override fun getTaskConfig(intent: Intent?): HeadlessJsTaskConfig {
-@@ -798,7 +837,11 @@ class MusicService : HeadlessJsTaskService() {
+@@ -798,7 +877,11 @@ class MusicService : HeadlessJsTaskService() {
  
      @MainThread
      override fun onDestroy() {
