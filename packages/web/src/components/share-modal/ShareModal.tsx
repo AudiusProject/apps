@@ -169,9 +169,11 @@ export const ShareModal = NiceModal.create(() => {
       : handleShareToDirectMessage,
     onShareToX: handleShareToX,
     onCopyLink: handleCopyLink,
-    onEmbed: ['playlist', 'album', 'track'].includes(content?.type ?? '')
-      ? handleEmbed
-      : undefined,
+    onEmbed:
+      ['playlist', 'album', 'track'].includes(content?.type ?? '') &&
+      !(content?.type === 'track' && content.track.is_unlisted)
+        ? handleEmbed
+        : undefined,
     onClose,
     onClosed,
     shareType: content?.type ?? 'track',

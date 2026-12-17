@@ -121,7 +121,7 @@ export default function render(pageContext: TrackPageContext) {
             appUrl={appUrl}
             webUrl={webUrl}
             thumbnail={isUnavailable}
-            noIndex={isUnavailable}
+            noIndex={isUnavailable || !!track?.is_unlisted}
           />
           {isUnavailable ? (
             <ServerNotFound />
