@@ -17,8 +17,8 @@ Audius needs a way to mark AI-made tracks. Detection software was ruled out on D
 - Marked, pending and confirmed tracks are left out of week and month trending. Every reader of those rows (trending, underground, rewards, genre notifications, For You, Weekly Rotation) inherits the exclusion. All-time trending and related tracks are not filtered.
 - Editorial rule: no reposts, playlist spots, contests or features for labeled tracks. The label is what editors check.
 - The artist can ask for a second look at a label a reviewer confirmed (not one they set). The label stays until a reviewer decides again.
-- Reviewers are an allowlist of user ids in the api's `aiReviewerUserIds` setting. The queue and weekly counts (flags, queued, confirmed, overturned) live at `/ai-review` on web.
-- Clients gate the toggle, label, menu items and review page behind the `ai_track_labels` feature flag, off in production until it is turned on in Optimizely.
+- Reviewers work in the AI Review page of the admin control panel (AudiusProject/admin-control-panel), signed in with their Audius Google account. It shows the queue and weekly counts (flags, queued, confirmed, overturned) and records the reviewer's email with each decision.
+- The toggle, label and menu items are always on. They shipped behind an `ai_track_labels` feature flag, which was dropped on Dec 17, 2026 to make the feature permanent.
 
 ## Consequences
 

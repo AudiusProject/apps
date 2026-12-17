@@ -44,11 +44,9 @@ export enum OverflowAction {
 }
 
 export const getAiLabelOverflowActions = ({
-  isEnabled,
   isOwner,
   track
 }: {
-  isEnabled: boolean
   isOwner: boolean
   track?: {
     is_ai_generated?: boolean
@@ -56,7 +54,7 @@ export const getAiLabelOverflowActions = ({
     has_current_user_flagged_ai?: boolean
   }
 }): OverflowAction[] => {
-  if (!isEnabled || !track) return []
+  if (!track) return []
   if (isOwner) {
     return track.is_ai_labeled && !track.is_ai_generated
       ? [OverflowAction.APPEAL_AI_LABEL]

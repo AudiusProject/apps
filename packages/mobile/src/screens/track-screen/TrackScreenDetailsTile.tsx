@@ -304,9 +304,6 @@ export const TrackScreenDetailsTile = ({
   )
   const shouldShowFeedbackWanted =
     isFeedbackEnabled && feedbackRequested && !commentsDisabled && !isUnlisted
-  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
-    FeatureFlags.AI_TRACK_LABELS
-  )
 
   const badges = [
     trendingRank ? (
@@ -332,7 +329,7 @@ export const TrackScreenDetailsTile = ({
         {messages.feedbackWanted}
       </MusicBadge>
     ) : null,
-    isAiLabelsEnabled && isAiLabeled ? (
+    isAiLabeled ? (
       <MusicBadge icon={IconSparkles} key='ai-generated-badge'>
         {messages.aiGenerated}
       </MusicBadge>
@@ -521,7 +518,6 @@ export const TrackScreenDetailsTile = ({
       isOwner && !ddexApp ? OverflowAction.DELETE_TRACK : null,
       isCollaborator ? OverflowAction.LEAVE_TRACK_COLLABORATION : null,
       ...getAiLabelOverflowActions({
-        isEnabled: isAiLabelsEnabled,
         isOwner,
         track: track as Track
       })
