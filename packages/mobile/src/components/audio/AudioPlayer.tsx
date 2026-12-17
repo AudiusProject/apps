@@ -402,11 +402,13 @@ const useQueueSync = (isAudioSetup: boolean) => {
         timeoutMs: FIRST_PLAY_FAILOVER_MS
       })
       if (!startedQuickly && !shouldStopWaiting()) {
-        const mirroredTrackData = await makeTrackData(firstTrack, undefined, {
+        const mirroredTrackData = await makeTrackData(firstTrack, 1, {
           artworkUrl: firstTrackData.artwork || undefined
         })
+        const activeUrl = (await TrackPlayer.getActiveTrack())?.url
         if (
           !shouldStopWaiting() &&
+          activeUrl === firstTrackData.url &&
           mirroredTrackData.url !== firstTrackData.url &&
           (await getNativePlaybackStatus()) === 'waiting'
         ) {
