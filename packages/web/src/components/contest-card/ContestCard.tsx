@@ -224,9 +224,10 @@ export const ContestCard = forwardRef(
       ?.coverPhotoUrl as string | undefined
     const imageUrl = contestCoverPhotoUrl || trackImageUrl
 
+    const isEntriesCountPrimedByEvent = !!remixContest
     const { data: entriesCount = 0 } = useRemixesCount(
       { trackId, isContestEntry: true },
-      { enabled: !!trackId, staleTime: 60_000 }
+      { enabled: !!trackId && isEntriesCountPrimedByEvent, staleTime: 60_000 }
     )
     const titleLineHeight = variant === 'hero' ? 40 : 32
     const titleBlockHeight = titleLineHeight * 2
