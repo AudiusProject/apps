@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 
-import { useCurrentUserId } from '@audius/common/api'
+import { useCurrentUserId, useResetTrackShareKey } from '@audius/common/api'
 import {
   useIsManagedAccount,
   useShareAction,
@@ -15,6 +15,7 @@ import {
   usersSocialActions,
   shareModalUISelectors
 } from '@audius/common/store'
+import { withTrackShareKey } from '@audius/common/utils'
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { Linking } from 'react-native'
@@ -25,6 +26,7 @@ import {
   IconInstagram,
   IconLink,
   IconMessage,
+  IconRefresh,
   IconShare,
   IconSnapChat,
   IconX,
@@ -36,7 +38,7 @@ import { useToast } from 'app/hooks/useToast'
 import type { AppTabScreenParamList } from 'app/screens/app-screen'
 import { make, track } from 'app/services/analytics'
 import { makeStyles } from 'app/styles'
-import { getWeeklyRotationRoute } from 'app/utils/routes'
+import { getTrackRoute, getWeeklyRotationRoute } from 'app/utils/routes'
 import share from 'app/utils/share'
 import { useThemeColors } from 'app/utils/theme'
 
@@ -107,6 +109,53 @@ export const ShareDrawer = NiceModal.create(() => {
   const storyContent =
     content?.type === 'track' || content?.type === 'milestone' ? content : null
   const isStreamGatedTrack = !!storyContent?.track.is_stream_gated
+
+  const hiddenOwnTrack =
+    isOwner && content?.type === 'track' && content.track.is_unlisted
+      ? content.track
+      : null
+  const { mutateAsync: resetTrackShareKey } = useResetTrackShareKey()
+  const [isConfirmingResetLink, setIsConfirmingResetLink] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) setIsConfirmingResetLink(false)
+  }, [isOpen])
+
+  const handleResetLink = useCallback(async () => {
+    if (!hiddenOwnTrack) return
+    if (!isConfirmingResetLink) {
+      setIsConfirmingResetLink(true)
+      return
+    }
+    setIsConfirmingResetLink(false)
+    try {
+      const shareKey = await resetTrackShareKey({
+        trackId: hiddenOwnTrack.track_id
+      })
+      Clipboard.setString(
+        withTrackShareKey(getTrackRoute(hiddenOwnTrack, true), shareKey)
+      )
+      toast({
+        content: messages.resetLinkToast,
+        type: 'info',
+        timeout: shareToastTimeout
+      })
+      onClose()
+    } catch (e) {
+      console.error(e)
+      toast({
+        content: messages.resetLinkError,
+        type: 'error',
+        timeout: shareToastTimeout
+      })
+    }
+  }, [
+    hiddenOwnTrack,
+    isConfirmingResetLink,
+    resetTrackShareKey,
+    toast,
+    onClose
+  ])
 
   const handleShareToDirectMessage = useCallback(async () => {
     if (!content) return
@@ -278,10 +327,20 @@ export const ShareDrawer = NiceModal.create(() => {
       callback: handleShareToInstagramStory
     }
 
+    const resetLinkAction = {
+      text: isConfirmingResetLink
+        ? messages.confirmResetLink
+        : messages.resetLink,
+      icon: <IconRefresh height={26} width={26} fill={secondary} />,
+      isDestructive: isConfirmingResetLink,
+      callback: handleResetLink
+    }
+
     const result: {
       text: string
       icon: React.ReactElement
       style?: Record<string, string>
+      isDestructive?: boolean
       callback: (() => void) | (() => Promise<void>)
       // DMs aren't available while managing another account
     }[] = isManagedAccount ? [] : [shareToChatAction]
@@ -300,6 +359,10 @@ export const ShareDrawer = NiceModal.create(() => {
 
     result.push(copyLinkAction, shareSheetAction)
 
+    if (hiddenOwnTrack) {
+      result.push(resetLinkAction)
+    }
+
     return result
   }, [
     secondary,
@@ -313,7 +376,10 @@ export const ShareDrawer = NiceModal.create(() => {
     handleShareToInstagramStory,
     isShareableTrack,
     content?.type,
-    isManagedAccount
+    isManagedAccount,
+    isConfirmingResetLink,
+    handleResetLink,
+    hiddenOwnTrack
   ])
 
   useEffect(() => {
@@ -367,6 +433,11 @@ export const ShareDrawer = NiceModal.create(() => {
         isOwner ? (
           <Text style={styles.titleHelperText} fontSize='large'>
             {messages.hiddenPlaylistShareHelperText}
+          </Text>
+        ) : null}
+        {hiddenOwnTrack ? (
+          <Text style={styles.titleHelperText} fontSize='large'>
+            {messages.hiddenTrackShareHelperText}
           </Text>
         ) : null}
       </ActionDrawerWithoutRedux>

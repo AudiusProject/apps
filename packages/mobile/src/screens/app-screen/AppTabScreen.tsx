@@ -89,6 +89,7 @@ export type AppTabScreenParamList = {
     canBeUnlisted?: boolean
     showComments?: boolean
     commentId?: string
+    share_key?: string
   } & ({ handle: string; slug: string } | { trackId: ID })
   TrackRemixes: { trackId: ID } | { handle: string; slug: string }
   Contest: { trackId: ID } | { handle: string; slug: string }

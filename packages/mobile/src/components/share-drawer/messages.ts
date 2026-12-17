@@ -20,6 +20,12 @@ export const messages = {
   snapchat: 'Snapchat',
   tikTokVideo: 'TikTok',
   copyLink: 'Copy Link',
+  resetLink: 'Reset Link',
+  confirmResetLink: 'Old links will stop working. Reset?',
+  resetLinkToast: 'Link reset and copied. Old links no longer work.',
+  resetLinkError: 'Could not reset the link. Please try again.',
+  hiddenTrackShareHelperText:
+    'Anyone with the link can listen to this hidden track. Reset the link to stop old links from working.',
   shareToStoryError: 'Sorry, something went wrong.',
   shareToStoryAppNotInstalled: (app: string) =>
     `${app} isn't installed on this device.`,
