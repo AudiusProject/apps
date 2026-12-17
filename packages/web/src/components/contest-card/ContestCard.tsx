@@ -224,9 +224,12 @@ export const ContestCard = forwardRef(
       ?.coverPhotoUrl as string | undefined
     const imageUrl = contestCoverPhotoUrl || trackImageUrl
 
+    // Wait for the contest event before asking for the count: the batched
+    // events fetch that loads it also primes this count, so on a grid of
+    // contests this saves one /remixes request per card.
     const { data: entriesCount = 0 } = useRemixesCount(
       { trackId, isContestEntry: true },
-      { enabled: !!trackId, staleTime: 60_000 }
+      { enabled: !!trackId && !!remixContest, staleTime: 60_000 }
     )
     const titleLineHeight = variant === 'hero' ? 40 : 32
     const titleBlockHeight = titleLineHeight * 2

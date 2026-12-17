@@ -1709,12 +1709,21 @@ const WebPlayer = (props: WebPlayerProps) => {
         <PlayBarProvider />
         <PlaybackPersistence />
 
+        {/* Each lazy widget gets its own boundary. Without one, a widget
+            that is still loading suspends the whole web player up to the
+            root boundary, so nothing paints until every chunk has loaded. */}
         <Suspense fallback={null}>
           <Modals />
         </Suspense>
-        <ConnectedMusicConfetti />
+        <Suspense fallback={null}>
+          <ConnectedMusicConfetti />
+        </Suspense>
 
-        {!isMobile ? <Visualizer /> : null}
+        {!isMobile ? (
+          <Suspense fallback={null}>
+            <Visualizer />
+          </Suspense>
+        ) : null}
         {!isMobile ? <DevModeMananger /> : null}
       </div>
     </div>
