@@ -678,6 +678,30 @@ const usePlaybackEvents = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- register once
   }, [])
 
+  const isReloadingRef = useRef(false)
+  const reloadFromNextMirror = async () => {
+    if (isReloadingRef.current) return
+    isReloadingRef.current = true
+    try {
+      const { position } = await TrackPlayer.getProgress()
+      const activeArtwork = (await TrackPlayer.getActiveTrack())?.artwork
+      const updatedTrack = await makeTrackData(
+        { track, playerBehavior },
+        retries + 1,
+        {
+          artworkUrl:
+            typeof activeArtwork === 'string' && activeArtwork
+              ? activeArtwork
+              : undefined
+        }
+      )
+      await TrackPlayer.load(updatedTrack)
+      if (position > 0) await TrackPlayer.seekTo(position)
+    } finally {
+      isReloadingRef.current = false
+    }
+  }
+
   const isLongFormContentRef = useRef<boolean>(false)
 
   const playerEvents = [
@@ -699,18 +723,7 @@ const usePlaybackEvents = ({
 
     if (event.type === Event.PlaybackError) {
       console.error(`TrackPlayer Playback Error:`, event)
-      const activeArtwork = (await TrackPlayer.getActiveTrack())?.artwork
-      const updatedTrack = await makeTrackData(
-        { track, playerBehavior },
-        retries + 1,
-        {
-          artworkUrl:
-            typeof activeArtwork === 'string' && activeArtwork
-              ? activeArtwork
-              : undefined
-        }
-      )
-      TrackPlayer.load(updatedTrack)
+      await reloadFromNextMirror()
       return
     }
 
