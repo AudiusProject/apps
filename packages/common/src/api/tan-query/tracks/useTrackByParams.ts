@@ -9,17 +9,18 @@ type TrackParams = {
   handle?: string | null
   slug?: string | null
   trackId?: ID | null
+  shareKey?: string | null
 }
 
 export const useTrackByParams = (
   params: TrackParams | null,
   options?: QueryOptions
 ) => {
-  const { handle, slug, trackId } = params ?? {}
+  const { handle, slug, trackId, shareKey } = params ?? {}
   const permalink = handle ? `/${handle}/${slug}` : null
 
   const trackQuery = useTrack(trackId, options)
-  const permalinkQuery = useTrackByPermalink(permalink, options)
+  const permalinkQuery = useTrackByPermalink(permalink, options, shareKey)
 
   return trackId ? trackQuery : permalinkQuery
 }

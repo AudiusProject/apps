@@ -323,6 +323,8 @@ models/SearchTrack.ts
 models/SendTipNotification.ts
 models/SendTipNotificationAction.ts
 models/SendTipNotificationActionData.ts
+models/ShareKeyResponse.ts
+models/ShareKeyResponseData.ts
 models/Stem.ts
 models/StemParent.ts
 models/StemsResponse.ts

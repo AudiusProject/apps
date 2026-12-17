@@ -6,6 +6,7 @@ import {
   IconEmbed,
   IconLink,
   IconMessage,
+  IconRefresh,
   IconShare,
   IconX,
   ButtonProps,
@@ -43,6 +44,9 @@ export const ShareDialog = ({
   onShareToX,
   onCopyLink,
   onEmbed,
+  onResetLink,
+  isConfirmingResetLink,
+  isHiddenTrack,
   isOpen,
   onClose,
   onClosed,
@@ -64,7 +68,9 @@ export const ShareDialog = ({
           <ModalContentText>
             {shareType === 'playlist' && isPrivate
               ? messages.hiddenPlaylistShareDescription
-              : messages.shareDescription}
+              : isHiddenTrack
+                ? messages.hiddenTrackShareDescription
+                : messages.shareDescription}
           </ModalContentText>
           <ul className={styles.actionList}>
             {onShareToDirectMessage ? (
@@ -89,6 +95,13 @@ export const ShareDialog = ({
             {onEmbed ? (
               <ShareActionListItem iconLeft={IconEmbed} onClick={onEmbed}>
                 {messages.embed}
+              </ShareActionListItem>
+            ) : null}
+            {onResetLink ? (
+              <ShareActionListItem iconLeft={IconRefresh} onClick={onResetLink}>
+                {isConfirmingResetLink
+                  ? messages.confirmResetLink
+                  : messages.resetLink}
               </ShareActionListItem>
             ) : null}
           </ul>

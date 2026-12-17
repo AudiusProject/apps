@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { IconLink, IconShare, IconX } from '@audius/harmony'
+import { IconLink, IconRefresh, IconShare, IconX } from '@audius/harmony'
 
 import ActionDrawer from 'components/action-drawer/ActionDrawer'
 
@@ -16,6 +16,8 @@ type ShareDrawerProps = ShareProps
 export const ShareDrawer = ({
   onShareToX,
   onCopyLink,
+  onResetLink,
+  isConfirmingResetLink,
   isOpen,
   onClose,
   shareType
@@ -35,8 +37,21 @@ export const ShareDrawer = ({
       onClick: onCopyLink
     }
 
-    return [shareToXAction, copyLinkAction]
-  }, [onShareToX, onCopyLink])
+    const resetLinkAction = onResetLink
+      ? [
+          {
+            text: isConfirmingResetLink
+              ? messages.confirmResetLink
+              : messages.resetLink,
+            icon: <IconRefresh {...iconSize} />,
+            isDestructive: true,
+            onClick: onResetLink
+          }
+        ]
+      : []
+
+    return [shareToXAction, copyLinkAction, ...resetLinkAction]
+  }, [onShareToX, onCopyLink, onResetLink, isConfirmingResetLink])
 
   return (
     <ActionDrawer

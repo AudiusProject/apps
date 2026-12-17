@@ -38,7 +38,10 @@ export const TrackScreen = () => {
   const scrollViewRef = useRef<FlatList>(null)
 
   const { searchTrack, ...restParams } = params ?? {}
-  const { data: fetchedTrack } = useTrackByParams(restParams)
+  const { data: fetchedTrack } = useTrackByParams({
+    ...restParams,
+    shareKey: 'share_key' in restParams ? restParams.share_key : undefined
+  })
   const track = fetchedTrack ?? searchTrack
 
   const paramTrackId = 'trackId' in restParams ? restParams.trackId : undefined

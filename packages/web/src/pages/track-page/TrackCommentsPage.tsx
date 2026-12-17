@@ -3,9 +3,10 @@ import { useContext, useEffect } from 'react'
 import { useTrackByPermalink } from '@audius/common/api'
 import { CommentSectionProvider } from '@audius/common/context'
 import { commentsMessages as messages } from '@audius/common/messages'
+import { TRACK_SHARE_KEY_PARAM } from '@audius/common/utils'
 import { Flex, Text, useTheme } from '@audius/harmony'
 import { pick } from 'lodash'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { CommentList } from 'components/comments/CommentList'
 import { useHighlightedComment } from 'components/comments/useHighlightedComment'
@@ -20,10 +21,15 @@ type TrackCommentsParams = {
 export const TrackCommentsPage = () => {
   const { color } = useTheme()
   const { slug, handle } = useParams<TrackCommentsParams>()
-  const { data: partialTrack } = useTrackByPermalink(`/${handle}/${slug}`, {
-    select: (track) =>
-      pick(track, ['track_id', 'comments_disabled', 'permalink'])
-  })
+  const [searchParams] = useSearchParams()
+  const { data: partialTrack } = useTrackByPermalink(
+    `/${handle}/${slug}`,
+    {
+      select: (track) =>
+        pick(track, ['track_id', 'comments_disabled', 'permalink'])
+    },
+    searchParams.get(TRACK_SHARE_KEY_PARAM)
+  )
 
   const { setLeft, setCenter, setRight } = useContext(NavContext)
 

@@ -20,7 +20,8 @@ import {
   formatShareText,
   makeKindId,
   removeNullable,
-  getFilename
+  getFilename,
+  withTrackShareKey
 } from '@audius/common/utils'
 import { Id, OptionalId } from '@audius/sdk'
 import {
@@ -684,7 +685,7 @@ function* watchShareTrack() {
       const user = yield* queryUser(track.owner_id)
       if (!user) return
 
-      const link = track.permalink
+      const link = withTrackShareKey(track.permalink, track.share_key)
       const share = yield* getContext('share')
       share(link, formatShareText(track.title, user.name))
 

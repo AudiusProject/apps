@@ -1,6 +1,6 @@
-import { useCallback, useContext, useEffect } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 
-import { useCurrentUserId } from '@audius/common/api'
+import { useCurrentUserId, useResetTrackShareKey } from '@audius/common/api'
 import {
   useIsManagedAccount,
   useShareAction,
@@ -62,6 +62,43 @@ export const ShareModal = NiceModal.create(() => {
   const isOwner =
     (content?.type === 'track' || content?.type === 'contest') &&
     accountUserId === content.artist.user_id
+
+  const hiddenOwnTrackId =
+    isOwner && content?.type === 'track' && content.track.is_unlisted
+      ? content.track.track_id
+      : null
+  const { mutateAsync: resetTrackShareKey } = useResetTrackShareKey()
+  const [isConfirmingResetLink, setIsConfirmingResetLink] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) setIsConfirmingResetLink(false)
+  }, [isOpen])
+
+  const handleResetLink = useCallback(async () => {
+    if (!hiddenOwnTrackId || !source) return
+    if (!isConfirmingResetLink) {
+      setIsConfirmingResetLink(true)
+      return
+    }
+    setIsConfirmingResetLink(false)
+    try {
+      await resetTrackShareKey({ trackId: hiddenOwnTrackId })
+      dispatch(shareTrack(hiddenOwnTrackId, source))
+      toast(messages.resetLinkToast, SHARE_TOAST_TIMEOUT_MILLIS)
+      onClose()
+    } catch (e) {
+      console.error(e)
+      toast(messages.resetLinkError, SHARE_TOAST_TIMEOUT_MILLIS)
+    }
+  }, [
+    hiddenOwnTrackId,
+    source,
+    isConfirmingResetLink,
+    resetTrackShareKey,
+    dispatch,
+    toast,
+    onClose
+  ])
 
   const handleShareToDirectMessage = useCallback(async () => {
     if (!content) return
@@ -174,6 +211,9 @@ export const ShareModal = NiceModal.create(() => {
       !(content?.type === 'track' && content.track.is_unlisted)
         ? handleEmbed
         : undefined,
+    onResetLink: hiddenOwnTrackId ? handleResetLink : undefined,
+    isConfirmingResetLink,
+    isHiddenTrack: !!hiddenOwnTrackId,
     onClose,
     onClosed,
     shareType: content?.type ?? 'track',

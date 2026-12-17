@@ -27,7 +27,12 @@ import {
   playbackActions
 } from '@audius/common/store'
 import type { PlaybackTrack } from '@audius/common/store'
-import { formatDate, isTrackUnavailable, route } from '@audius/common/utils'
+import {
+  formatDate,
+  isTrackUnavailable,
+  route,
+  TRACK_SHARE_KEY_PARAM
+} from '@audius/common/utils'
 import { Box, Flex } from '@audius/harmony'
 import { Id } from '@audius/sdk'
 import { useDispatch, useSelector } from 'react-redux'
@@ -62,7 +67,12 @@ const TrackPage = () => {
   const dispatch = useDispatch()
 
   const params = parseTrackRoute(location.pathname)
-  const { data: track, status } = useTrackByParams(params)
+  const shareKey = new URLSearchParams(location.search).get(
+    TRACK_SHARE_KEY_PARAM
+  )
+  const { data: track, status } = useTrackByParams(
+    params ? { ...params, shareKey } : null
+  )
   const { data: user } = useUser(track?.owner_id)
   const { data: accountUserId } = useCurrentUserId()
   const currentTrack = useCurrentTrack()

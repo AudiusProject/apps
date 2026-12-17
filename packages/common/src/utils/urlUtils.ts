@@ -54,3 +54,14 @@ export const getPathFromTrackUrl = (url: string) => {
   if (!results) return null
   return safeDecodePath(results[2])
 }
+
+export const TRACK_SHARE_KEY_PARAM = 'share_key'
+
+export const withTrackShareKey = (
+  link: string,
+  shareKey: string | null | undefined
+) => {
+  if (!shareKey) return link
+  const separator = link.includes('?') ? '&' : '?'
+  return `${link}${separator}${TRACK_SHARE_KEY_PARAM}=${encodeURIComponent(shareKey)}`
+}

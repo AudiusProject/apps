@@ -1,5 +1,9 @@
 import type { ShareContent, ShareMilestoneStat } from '@audius/common/store'
-import { makeXShareUrl, getXShareHandle } from '@audius/common/utils'
+import {
+  makeXShareUrl,
+  getXShareHandle,
+  withTrackShareKey
+} from '@audius/common/utils'
 
 import {
   getCollectionRoute,
@@ -44,7 +48,7 @@ export const getContentUrl = (content: ShareContent) => {
     case 'track':
     case 'milestone': {
       const { track } = content
-      return getTrackRoute(track, true)
+      return withTrackShareKey(getTrackRoute(track, true), track.share_key)
     }
     case 'contest': {
       const { track } = content

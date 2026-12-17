@@ -17,6 +17,7 @@ import { ID } from '~/models'
 import { toast } from '~/store/ui/toast/slice'
 
 import { QueryOptions } from '../types'
+import { getTrackQueryKey } from '../tracks/useTrack'
 import { useCurrentUserId } from '../users/account/useCurrentUserId'
 import { primeCommentData } from '../utils/primeCommentData'
 import { primeRelatedData } from '../utils/primeRelatedData'
@@ -59,12 +60,16 @@ const useTrackCommentsQuery = (
     queryKey: getTrackCommentListQueryKey({ trackId, sortMethod, pageSize }),
     queryFn: async ({ pageParam }): Promise<ID[]> => {
       const sdk = await audiusSdk()
+      const shareKey =
+        queryClient.getQueryData(getTrackQueryKey(trackId))?.share_key ??
+        undefined
       const commentsRes = await sdk.tracks.getTrackComments({
         trackId: Id.parse(trackId),
         offset: pageParam,
         limit: pageSize,
         sortMethod,
-        userId: currentUserId?.toString()
+        userId: currentUserId?.toString(),
+        shareKey
       })
 
       const commentList = transformAndCleanList(

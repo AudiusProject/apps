@@ -591,6 +591,12 @@ export interface Track {
      */
     hasCurrentUserFlaggedAi?: boolean;
     /**
+     * The key a hidden track's link needs after the artist resets it. Shown only to the artist, collaborators and requests that sent the key.
+     * @type {string}
+     * @memberof Track
+     */
+    shareKey?: string | null;
+    /**
      * How to unlock stream access to the track
      * @type {AccessGate}
      * @memberof Track
@@ -781,6 +787,7 @@ export function TrackFromJSONTyped(json: any, ignoreDiscriminator: boolean): Tra
         'isAiGenerated': !exists(json, 'is_ai_generated') ? undefined : json['is_ai_generated'],
         'isAiLabeled': !exists(json, 'is_ai_labeled') ? undefined : json['is_ai_labeled'],
         'hasCurrentUserFlaggedAi': !exists(json, 'has_current_user_flagged_ai') ? undefined : json['has_current_user_flagged_ai'],
+        'shareKey': !exists(json, 'share_key') ? undefined : json['share_key'],
         'streamConditions': !exists(json, 'stream_conditions') ? undefined : AccessGateFromJSON(json['stream_conditions']),
         'isDownloadGated': json['is_download_gated'],
         'downloadConditions': !exists(json, 'download_conditions') ? undefined : AccessGateFromJSON(json['download_conditions']),
@@ -881,6 +888,7 @@ export function TrackToJSON(value?: Track | null): any {
         'is_ai_generated': value.isAiGenerated,
         'is_ai_labeled': value.isAiLabeled,
         'has_current_user_flagged_ai': value.hasCurrentUserFlaggedAi,
+        'share_key': value.shareKey,
         'stream_conditions': AccessGateToJSON(value.streamConditions),
         'is_download_gated': value.isDownloadGated,
         'download_conditions': AccessGateToJSON(value.downloadConditions),
