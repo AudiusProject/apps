@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { useCurrentAccountUser, useUserByParams } from '@audius/common/api'
-import { useIsManagedAccount } from '@audius/common/hooks'
+import { useIsArtist, useIsManagedAccount } from '@audius/common/hooks'
 import { FollowSource, statusIsNotFinalized } from '@audius/common/models'
 import {
   chatActions,
@@ -19,6 +19,7 @@ import { useRoute } from 'app/hooks/useRoute'
 import { EditProfileButton } from './EditProfileButton'
 import { MessageButton } from './MessageButton'
 import { MessageLockedButton } from './MessageLockedButton'
+import { ProfilePlayButton } from './ProfilePlayButton'
 import { SendCoinsButton } from './SendCoinsButton'
 import { SubscribeButton } from './SubscribeButton'
 
@@ -52,6 +53,7 @@ export const ProfileInfo = (props: ProfileInfoProps) => {
   const { canCreateChat } = useCanCreateChat(profileUserId)
   const chatPermissionStatus = useSelector(getChatPermissionsStatus)
   const isManagedAccount = useIsManagedAccount()
+  const isArtist = useIsArtist(params)
 
   useEffect(() => {
     dispatch(fetchBlockees())
@@ -107,14 +109,27 @@ export const ProfileInfo = (props: ProfileInfoProps) => {
       >
         {isReachable ? actionButtons : null}
       </Flex>
-      <Flex pointerEvents='none' alignItems='flex-start' gap='2xs'>
-        <UserLink userId={user_id} textVariant='title' size='l' badgeSize='m' />
-        <Flex direction='row' gap='s'>
-          <Text size='l' color='subdued'>
-            @{handle}
-          </Text>
-          <FollowsYouBadge userId={user_id} />
+      <Flex
+        direction='row'
+        alignItems='center'
+        gap='m'
+        pointerEvents='box-none'
+      >
+        <Flex flex={1} pointerEvents='none' alignItems='flex-start' gap='2xs'>
+          <UserLink
+            userId={user_id}
+            textVariant='title'
+            size='l'
+            badgeSize='m'
+          />
+          <Flex direction='row' gap='s'>
+            <Text size='l' color='subdued'>
+              @{handle}
+            </Text>
+            <FollowsYouBadge userId={user_id} />
+          </Flex>
         </Flex>
+        {isArtist ? <ProfilePlayButton handle={handle} /> : null}
       </Flex>
     </Flex>
   )

@@ -343,6 +343,7 @@ export const Container = React.memo(
             contentHeights,
             headerTranslateY,
             width,
+            jumpToTab: onTabPress,
             allowHeaderOverscroll
           }}
         >

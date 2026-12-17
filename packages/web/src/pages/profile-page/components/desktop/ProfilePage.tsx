@@ -64,7 +64,9 @@ import { zIndex } from 'utils/zIndex'
 
 import { DeactivatedProfileTombstone } from '../DeactivatedProfileTombstone'
 import { EditableName } from '../EditableName'
+import { LatestPostCard } from '../LatestPostCard'
 import { PostsTab } from '../PostsTab'
+import { ProfilePlayButton } from '../ProfilePlayButton'
 
 import { AlbumsTab } from './AlbumsTab'
 import { ContestsTab } from './ContestsTab'
@@ -333,6 +335,9 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
     return (
       <Box w='100%'>
         {status === Status.SUCCESS ? (
+          <LatestPostCard userId={profile.user_id} handle={handle} />
+        ) : null}
+        {status === Status.SUCCESS ? (
           tracksEmpty ? (
             <>
               {trackUploadChip}
@@ -562,6 +567,18 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
                   </>
                 )}
               </Flex>
+              {isArtist && !isDeactivated && !editMode ? (
+                <Flex
+                  css={{ zIndex: zIndex.PROFILE_EDITABLE_COMPONENTS }}
+                  pr='l'
+                >
+                  <ProfilePlayButton
+                    handle={handleLower}
+                    sort={tracksLineupOrder}
+                    size='large'
+                  />
+                </Flex>
+              ) : null}
             </Flex>
           </FlushPageContainer>
         </Flex>

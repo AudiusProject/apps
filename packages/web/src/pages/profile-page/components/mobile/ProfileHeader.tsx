@@ -13,6 +13,7 @@ import {
   CoverPhotoSizes,
   User
 } from '@audius/common/models'
+import { TracksSortMode } from '@audius/common/store'
 import { formatCount, route } from '@audius/common/utils'
 import {
   IconArtistBadge as BadgeArtist,
@@ -38,6 +39,8 @@ import UserBadges from 'components/user-badges/UserBadges'
 import { UserGeneratedText } from 'components/user-generated-text'
 import { useCoverPhoto } from 'hooks/useCoverPhoto'
 import { useProfilePicture } from 'hooks/useProfilePicture'
+
+import { ProfilePlayButton } from '../ProfilePlayButton'
 
 import { BuyFanClubButton } from './BuyFanClubButton'
 import GrowingCoverPhoto from './GrowingCoverPhoto'
@@ -88,6 +91,7 @@ type ProfileHeaderProps = {
   name: string
   handle: string
   isArtist: boolean
+  tracksSort?: TracksSortMode
   bio: string
   verified: boolean
   userId: ID
@@ -136,6 +140,7 @@ const ProfileHeader = ({
   name,
   handle,
   isArtist,
+  tracksSort,
   bio,
   userId,
   loading,
@@ -298,6 +303,13 @@ const ProfileHeader = ({
             </div>
 
             <Flex gap='s' justifyContent='flex-end' flex={1}>
+              {isArtist ? (
+                <ProfilePlayButton
+                  handle={handle}
+                  sort={tracksSort}
+                  size='small'
+                />
+              ) : null}
               {following ? <SubscribeButton userId={userId} /> : null}
               {mode === 'owner' ? (
                 <Button

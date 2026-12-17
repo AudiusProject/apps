@@ -555,6 +555,11 @@ export function useFocusedTab() {
   return focusedTabValue
 }
 
+export function useJumpToTab() {
+  const { jumpToTab } = useTabsContext()
+  return jumpToTab
+}
+
 export function useAnimatedTabIndex() {
   const { indexDecimal } = useTabsContext()
   return indexDecimal
