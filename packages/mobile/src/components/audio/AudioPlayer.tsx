@@ -607,11 +607,18 @@ const usePlaybackEvents = ({
     isReloadingRef.current = true
     try {
       const { position } = await TrackPlayer.getProgress()
+      const activeArtwork = (await TrackPlayer.getActiveTrack())?.artwork
       const updatedTrack = await makeTrackData(
         { track, playerBehavior },
         retries + 1
       )
-      await TrackPlayer.load(updatedTrack)
+      await TrackPlayer.load({
+        ...updatedTrack,
+        artwork:
+          typeof activeArtwork === 'string' && activeArtwork
+            ? activeArtwork
+            : updatedTrack.artwork
+      })
       if (position > 0) await TrackPlayer.seekTo(position)
     } finally {
       isReloadingRef.current = false
