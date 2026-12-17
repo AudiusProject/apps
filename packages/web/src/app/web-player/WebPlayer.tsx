@@ -14,9 +14,8 @@ import {
   useCurrentAccountUser,
   useHasAccount
 } from '@audius/common/api'
-import { useFeatureFlag } from '@audius/common/hooks'
 import { Client, FrostedSurfaceIntensity, Status } from '@audius/common/models'
-import { FeatureFlags, StringKeys } from '@audius/common/services'
+import { StringKeys } from '@audius/common/services'
 import {
   COIN_DETAIL_BUY_PAGE,
   CLUB_DETAIL_PAGE,
@@ -140,7 +139,6 @@ const DeactivateAccountPage = lazy(() =>
 const DevTools = lazy(() => import('pages/dev-tools/DevTools'))
 const SolanaToolsPage = lazy(() => import('pages/dev-tools/SolanaToolsPage'))
 const UserIdParserPage = lazy(() => import('pages/dev-tools/UserIdParserPage'))
-const AiReviewPage = lazy(() => import('pages/ai-review/AiReviewPage'))
 const EditCoinDetailsPage = lazy(() =>
   import('pages/edit-coin-details-page/EditCoinDetailsPage').then((m) => ({
     default: m.EditCoinDetailsPage
@@ -323,8 +321,7 @@ const {
   EDIT_COIN_DETAILS_PAGE,
   DEV_TOOLS_PAGE,
   SOLANA_TOOLS_PAGE,
-  USER_ID_PARSER_PAGE,
-  AI_REVIEW_PAGE
+  USER_ID_PARSER_PAGE
 } = route
 
 const EditTrackPage = lazy(() => import('pages/edit-page'))
@@ -483,9 +480,6 @@ type WebPlayerProps = {
 
 const WebPlayer = (props: WebPlayerProps) => {
   const { isProduction, mainContentRef, setMainContentRef } = props
-  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
-    FeatureFlags.AI_TRACK_LABELS
-  )
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -928,9 +922,6 @@ const WebPlayer = (props: WebPlayerProps) => {
                   path={WEEKLY_ROTATION_USER_PAGE}
                   element={<WeeklyRotationPage />}
                 />
-                {isAiLabelsEnabled ? (
-                  <Route path={AI_REVIEW_PAGE} element={<AiReviewPage />} />
-                ) : null}
                 {!isProduction ? (
                   <Route path={DEV_TOOLS_PAGE} element={<DevTools />} />
                 ) : null}
@@ -1427,9 +1418,6 @@ const WebPlayer = (props: WebPlayerProps) => {
                   path={WEEKLY_ROTATION_USER_PAGE}
                   element={<WeeklyRotationPage />}
                 />
-                {isAiLabelsEnabled ? (
-                  <Route path={AI_REVIEW_PAGE} element={<AiReviewPage />} />
-                ) : null}
                 {!isProduction ? (
                   <Route path={DEV_TOOLS_PAGE} element={<DevTools />} />
                 ) : null}
