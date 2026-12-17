@@ -16,8 +16,25 @@ const sdk = vi.hoisted(() => {
 })
 
 vi.mock('@amplitude/analytics-browser', () => sdk)
+const sessionReplayPlugin = vi.hoisted(() => vi.fn(() => ({})))
 vi.mock('@amplitude/plugin-session-replay-browser', () => ({
-  sessionReplayPlugin: vi.fn(() => ({}))
+  sessionReplayPlugin
+}))
+const browserIdle = vi.hoisted(() => {
+  let markIdle = () => {}
+  let idle = Promise.resolve()
+  return {
+    reset: () => {
+      idle = new Promise<void>((resolve) => {
+        markIdle = resolve
+      })
+    },
+    markIdle: () => markIdle(),
+    whenBrowserIdle: () => idle
+  }
+})
+vi.mock('utils/whenBrowserIdle', () => ({
+  whenBrowserIdle: browserIdle.whenBrowserIdle
 }))
 vi.mock('services/env', () => ({
   env: { AMPLITUDE_API_KEY: 'key', AMPLITUDE_PROXY: 'https://proxy' }
@@ -34,6 +51,22 @@ describe('amplitude', () => {
     vi.restoreAllMocks()
     vi.clearAllMocks()
     vi.spyOn(window.navigator, 'webdriver', 'get').mockReturnValue(false)
+    browserIdle.reset()
+  })
+
+  it('waits for the browser to go idle before starting session replay', async () => {
+    const amplitude = await loadAmplitude()
+    await amplitude.init(false)
+
+    expect(sdk.init).toHaveBeenCalled()
+    expect(sessionReplayPlugin).not.toHaveBeenCalled()
+    expect(sdk.add).not.toHaveBeenCalled()
+
+    browserIdle.markIdle()
+    await amplitude.whenSessionReplayAdded()
+
+    expect(sessionReplayPlugin).toHaveBeenCalledTimes(1)
+    expect(sdk.add).toHaveBeenCalledTimes(1)
   })
 
   it('turns off the automatic events', async () => {

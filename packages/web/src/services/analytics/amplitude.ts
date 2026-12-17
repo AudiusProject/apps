@@ -10,6 +10,7 @@ import {
   getMobileOS,
   isLikelyBot
 } from 'utils/clientUtil'
+import { whenBrowserIdle } from 'utils/whenBrowserIdle'
 
 const AMP_API_KEY = env.AMPLITUDE_API_KEY
 const AMPLITUDE_PROXY = env.AMPLITUDE_PROXY
@@ -44,6 +45,9 @@ let sessionReplayPluginInstance:
   | null = null
 let amplitudeInitPromise: Promise<void> | null = null
 let isInitialized = false
+let sessionReplayAdded: Promise<void> = Promise.resolve()
+
+export const whenSessionReplayAdded = () => sessionReplayAdded
 
 const getAmplitude = async () => {
   if (amplitudeInstance) {
@@ -65,6 +69,19 @@ const getSessionReplayPlugin = async () => {
   return sessionReplayPluginInstance
 }
 
+const addSessionReplayOnceIdle = (
+  amplitude: typeof import('@amplitude/analytics-browser')
+) => {
+  sessionReplayAdded = whenBrowserIdle()
+    .then(getSessionReplayPlugin)
+    .then(({ sessionReplayPlugin }) => {
+      amplitude.add(sessionReplayPlugin())
+    })
+    .catch((err) => {
+      console.error('Failed to start Amplitude session replay:', err)
+    })
+}
+
 export const init = async (isMobile: boolean) => {
   if (amplitudeInitPromise) {
     return amplitudeInitPromise
@@ -77,10 +94,7 @@ export const init = async (isMobile: boolean) => {
   amplitudeInitPromise = (async () => {
     try {
       if (isAmplitudeConfigured) {
-        const [amplitude, sessionReplayPlugin] = await Promise.all([
-          getAmplitude(),
-          getSessionReplayPlugin()
-        ])
+        const amplitude = await getAmplitude()
 
         await amplitude.init(AMP_API_KEY, {
           serverUrl: AMPLITUDE_PROXY,
@@ -93,8 +107,7 @@ export const init = async (isMobile: boolean) => {
           }
         }).promise
 
-        const sessionReplayTracking = sessionReplayPlugin.sessionReplayPlugin()
-        amplitude.add(sessionReplayTracking)
+        addSessionReplayOnceIdle(amplitude)
 
         const client = getSource(isMobile) ?? 'Desktop Web'
         if (readStorage(CLIENT_KEY) !== client) {
