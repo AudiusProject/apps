@@ -218,6 +218,9 @@ export type TrackMetadata = {
   comments_disabled?: boolean
   feedback_requested?: boolean
   feedback_requested_at?: string | null
+  is_ai_generated?: boolean
+  is_ai_labeled?: boolean
+  has_current_user_flagged_ai?: boolean
   comment_count: number
   pinned_comment_id?: Nullable<ID>
 

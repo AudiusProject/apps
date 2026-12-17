@@ -62,6 +62,7 @@ import Skeleton from 'components/skeleton/Skeleton'
 import Toast from 'components/toast/Toast'
 import { UserGeneratedText } from 'components/user-generated-text'
 
+import { AiGeneratedTag } from './AiGeneratedTag'
 import { CardTitle } from './CardTitle'
 import { DownloadSection } from './DownloadSection'
 import { FeedbackWantedTag } from './FeedbackWantedTag'
@@ -540,6 +541,7 @@ export const GiantTrackTile = ({
               <div className={styles.typeLabelRow}>
                 {renderCardTitle(cn(fadeIn))}
                 <FeedbackWantedTag trackId={trackId} />
+                <AiGeneratedTag trackId={trackId} />
               </div>
               <Box>
                 <Text

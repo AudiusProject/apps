@@ -38,6 +38,7 @@ import type {
 import { FeatureFlags } from '@audius/common/services'
 import type { CommonState, PlaybackTrack } from '@audius/common/store'
 import {
+  getAiLabelOverflowActions,
   playbackSelectors,
   reachabilitySelectors,
   tracksSocialActions,
@@ -71,6 +72,7 @@ import {
   Flex,
   IconCalendarMonth,
   IconMessage,
+  IconSparkles,
   IconPause,
   IconPlay,
   IconRepeatOff,
@@ -117,6 +119,7 @@ const getCurrentQueueItem = makeGetCurrent()
 const messages = {
   track: 'track',
   feedbackWanted: 'Feedback Wanted',
+  aiGenerated: 'AI-Generated',
   podcast: 'podcast',
   remix: 'remix',
   followersOnly: 'followers only',
@@ -208,6 +211,7 @@ export const TrackScreenDetailsTile = ({
     comment_count: commentCount,
     comments_disabled: commentsDisabled,
     feedback_requested: feedbackRequested,
+    is_ai_labeled: isAiLabeled,
     title,
     track_id: trackId,
     stream_conditions: streamConditions,
@@ -300,6 +304,9 @@ export const TrackScreenDetailsTile = ({
   )
   const shouldShowFeedbackWanted =
     isFeedbackEnabled && feedbackRequested && !commentsDisabled && !isUnlisted
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
+  )
 
   const badges = [
     trendingRank ? (
@@ -323,6 +330,11 @@ export const TrackScreenDetailsTile = ({
     shouldShowFeedbackWanted ? (
       <MusicBadge icon={IconMessage} key='feedback-badge'>
         {messages.feedbackWanted}
+      </MusicBadge>
+    ) : null,
+    isAiLabelsEnabled && isAiLabeled ? (
+      <MusicBadge icon={IconSparkles} key='ai-generated-badge'>
+        {messages.aiGenerated}
       </MusicBadge>
     ) : null
   ].filter((badge) => badge !== null)
@@ -507,7 +519,12 @@ export const TrackScreenDetailsTile = ({
         ? OverflowAction.RELEASE_NOW
         : null,
       isOwner && !ddexApp ? OverflowAction.DELETE_TRACK : null,
-      isCollaborator ? OverflowAction.LEAVE_TRACK_COLLABORATION : null
+      isCollaborator ? OverflowAction.LEAVE_TRACK_COLLABORATION : null,
+      ...getAiLabelOverflowActions({
+        isEnabled: isAiLabelsEnabled,
+        isOwner,
+        track: track as Track
+      })
     ].filter(removeNullable)
 
     dispatch(

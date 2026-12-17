@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 
 import { useCurrentUserId, useToggleFavoriteTrack } from '@audius/common/api'
 import {
+  useFeatureFlag,
   useGatedContentAccess,
   useQueueNewFeatureBadge
 } from '@audius/common/hooks'
@@ -11,7 +12,9 @@ import {
   ModalSource
 } from '@audius/common/models'
 import type { Track } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
+  getAiLabelOverflowActions,
   castSelectors,
   reachabilitySelectors,
   tracksSocialActions,
@@ -178,6 +181,9 @@ export const ActionsBar = ({ track }: ActionsBarProps) => {
     }
   }, [navigation, open, track])
 
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
+  )
   const playbackPositionInfo = useSelector((state) =>
     getTrackPosition(state, {
       trackId: track?.track_id,
@@ -202,7 +208,12 @@ export const ActionsBar = ({ track }: ActionsBarProps) => {
             ? OverflowAction.MARK_AS_UNPLAYED
             : OverflowAction.MARK_AS_PLAYED
           : null,
-        OverflowAction.VIEW_ARTIST_PAGE
+        OverflowAction.VIEW_ARTIST_PAGE,
+        ...getAiLabelOverflowActions({
+          isEnabled: isAiLabelsEnabled,
+          isOwner,
+          track
+        })
       ].filter(removeNullable)
 
       dispatch(
@@ -213,7 +224,14 @@ export const ActionsBar = ({ track }: ActionsBarProps) => {
         })
       )
     }
-  }, [track, isOwner, isUnlisted, playbackPositionInfo?.status, dispatch])
+  }, [
+    track,
+    isOwner,
+    isUnlisted,
+    playbackPositionInfo?.status,
+    isAiLabelsEnabled,
+    dispatch
+  ])
 
   const renderPurchaseButton = () => {
     if (

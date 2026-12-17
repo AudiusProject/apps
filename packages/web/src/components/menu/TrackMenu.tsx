@@ -1,12 +1,15 @@
 import { useContext } from 'react'
 
 import {
+  useAppealAiLabel,
   useCurrentUserId,
   useRejectTrackCollaboration,
   useRemixContest,
+  useToggleAiFlag,
   useToggleFavoriteTrack,
   useTrack
 } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
 import {
   ShareSource,
   RepostSource,
@@ -15,6 +18,7 @@ import {
   ID,
   Name
 } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
   cacheCollectionsActions,
   tracksSocialActions,
@@ -27,7 +31,9 @@ import {
   useDeleteTrackConfirmationModal,
   shareModalUIActions,
   useHostRemixContestModal,
-  QueueSource
+  QueueSource,
+  OverflowAction,
+  getAiLabelOverflowActions
 } from '@audius/common/store'
 import { Genre, Nullable, route } from '@audius/common/utils'
 import { PopupMenuItem } from '@audius/harmony'
@@ -82,7 +88,14 @@ const messages = {
   willPlayNext: 'Will play next',
   addedToQueue: 'Added to queue',
   removeCollaboration: 'Remove Me as Collaborator',
-  removedCollaboration: 'Removed as collaborator'
+  removedCollaboration: 'Removed as collaborator',
+  flagAsAi: 'Flag as AI-Generated',
+  flaggedAsAi: 'Thanks. We review tracks once enough listeners flag them.',
+  unflagAsAi: 'Remove AI Flag',
+  unflaggedAsAi: 'AI flag removed',
+  appealAiLabel: 'Ask for a Second Look',
+  appealedAiLabel: "Thanks. We'll take another look at this track.",
+  somethingWrong: 'Something went wrong. Please try again.'
 }
 
 export type OwnProps = {
@@ -148,6 +161,11 @@ const TrackMenu = ({
   const dispatch = useDispatch()
   const { data: currentUserId } = useCurrentUserId()
   const { mutate: rejectTrackCollaboration } = useRejectTrackCollaboration()
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
+  )
+  const { mutate: toggleAiFlag } = useToggleAiFlag()
+  const { mutate: appealAiLabel } = useAppealAiLabel()
   const { onOpen: openDeleteTrackConfirmation } =
     useDeleteTrackConfirmationModal()
   const { onOpen: openHostRemixContest } = useHostRemixContestModal()
@@ -158,7 +176,10 @@ const TrackMenu = ({
         'permalink',
         'remix_of',
         'collaborators',
-        'owner_id'
+        'owner_id',
+        'is_ai_generated',
+        'is_ai_labeled',
+        'has_current_user_flagged_ai'
       ])
   })
 
@@ -393,6 +414,46 @@ const TrackMenu = ({
       }
     }
 
+    const aiMenuItems: PopupMenuItem[] = isDeleted
+      ? []
+      : getAiLabelOverflowActions({
+          isEnabled: isAiLabelsEnabled && !!currentUserId,
+          isOwner: !!isOwner,
+          track: partialTrack
+        }).map((action) =>
+          action === OverflowAction.APPEAL_AI_LABEL
+            ? {
+                text: messages.appealAiLabel,
+                onClick: () =>
+                  appealAiLabel(
+                    { trackId },
+                    {
+                      onSuccess: () => toast(messages.appealedAiLabel),
+                      onError: () => toast(messages.somethingWrong)
+                    }
+                  )
+              }
+            : {
+                text:
+                  action === OverflowAction.FLAG_AS_AI
+                    ? messages.flagAsAi
+                    : messages.unflagAsAi,
+                onClick: () =>
+                  toggleAiFlag(
+                    { trackId },
+                    {
+                      onSuccess: () =>
+                        toast(
+                          action === OverflowAction.FLAG_AS_AI
+                            ? messages.flaggedAsAi
+                            : messages.unflaggedAsAi
+                        ),
+                      onError: () => toast(messages.somethingWrong)
+                    }
+                  )
+              }
+        )
+
     const menu: { items: PopupMenuItem[] } = { items: [] }
 
     if (
@@ -457,6 +518,7 @@ const TrackMenu = ({
     if (includeEmbed && !isDeleted) {
       menu.items.push(embedMenuItem)
     }
+    menu.items = menu.items.concat(aiMenuItems)
     if (includeDelete && isOwner && !isDeleted && !ddexApp) {
       menu.items.push(deleteTrackMenuItem)
     }

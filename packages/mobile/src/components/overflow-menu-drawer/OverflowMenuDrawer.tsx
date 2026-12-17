@@ -78,7 +78,10 @@ const overflowRowConfig = ({
   [OverflowAction.PLAY_NEXT]: { text: 'Play Next' },
   [OverflowAction.ADD_TO_QUEUE]: { text: 'Add to Queue' },
   [OverflowAction.PLAY_COLLECTION_NEXT]: { text: 'Play Next' },
-  [OverflowAction.ADD_COLLECTION_TO_QUEUE]: { text: 'Add to Queue' }
+  [OverflowAction.ADD_COLLECTION_TO_QUEUE]: { text: 'Add to Queue' },
+  [OverflowAction.FLAG_AS_AI]: { text: 'Flag as AI-Generated' },
+  [OverflowAction.UNFLAG_AS_AI]: { text: 'Remove AI Flag' },
+  [OverflowAction.APPEAL_AI_LABEL]: { text: 'Ask for a Second Look' }
 })
 
 export const OverflowMenuDrawer = () => {

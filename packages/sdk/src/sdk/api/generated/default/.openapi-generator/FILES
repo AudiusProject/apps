@@ -31,6 +31,14 @@ models/AccountCollection.ts
 models/AccountCollectionUser.ts
 models/Activity.ts
 models/AddManagerRequestBody.ts
+models/AiAppealResponse.ts
+models/AiFlagResponse.ts
+models/AiReviewQueueItem.ts
+models/AiReviewQueueResponse.ts
+models/AiReviewRequest.ts
+models/AiReviewResponse.ts
+models/AiReviewStatsResponse.ts
+models/AiReviewWeek.ts
 models/AlbumBacklink.ts
 models/AlbumsResponse.ts
 models/AnnouncementNotification.ts

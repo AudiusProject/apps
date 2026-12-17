@@ -52,6 +52,7 @@ export { default as IconLockUnlocked } from '@audius/harmony/src/assets/icons/Lo
 export { default as IconCart } from '@audius/harmony/src/assets/icons/Cart.svg'
 export { default as IconMessage } from '@audius/harmony/src/assets/icons/Message.svg'
 export { default as IconMessages } from '@audius/harmony/src/assets/icons/Messages.svg'
+export { default as IconSparkles } from '@audius/harmony/src/assets/icons/Sparkles.svg'
 export { default as IconStar } from '@audius/harmony/src/assets/icons/Star.svg'
 export { default as IconCast } from '@audius/harmony/src/assets/icons/Cast.svg'
 export { default as IconMessageBlock } from '@audius/harmony/src/assets/icons/MessageBlock.svg'

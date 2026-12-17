@@ -4,7 +4,9 @@ import type React from 'react'
 import {
   useCollection,
   useCurrentUserId,
+  useAppealAiLabel,
   useRejectTrackCollaboration,
+  useToggleAiFlag,
   useToggleFavoriteTrack,
   useTrack,
   useUser
@@ -66,7 +68,11 @@ const messages = {
   markedAsUnplayed: 'Marked as Unplayed',
   willPlayNext: 'Will play next',
   addedToQueue: 'Added to queue',
-  removedCollaboration: 'Removed as collaborator'
+  removedCollaboration: 'Removed as collaborator',
+  flaggedAsAi: 'Thanks. We review tracks once enough listeners flag them.',
+  unflaggedAsAi: 'AI flag removed',
+  appealedAiLabel: "Thanks. We'll take another look at this track.",
+  aiActionError: 'Something went wrong. Please try again.'
 }
 
 const TrackOverflowMenuDrawer = ({ render }: Props) => {
@@ -104,6 +110,8 @@ const TrackOverflowMenuDrawer = ({ render }: Props) => {
   )
 
   const { mutate: rejectTrackCollaboration } = useRejectTrackCollaboration()
+  const { mutate: toggleAiFlag } = useToggleAiFlag()
+  const { mutate: appealAiLabel } = useAppealAiLabel()
 
   const handlePurchasePress = useCallback(() => {
     if (track?.track_id) {
@@ -228,6 +236,32 @@ const TrackOverflowMenuDrawer = ({ render }: Props) => {
         })
       )
     },
+    [OverflowAction.FLAG_AS_AI]: () =>
+      requireAccount(() =>
+        toggleAiFlag(
+          { trackId: id },
+          {
+            onSuccess: () => toast({ content: messages.flaggedAsAi }),
+            onError: () => toast({ content: messages.aiActionError })
+          }
+        )
+      ),
+    [OverflowAction.UNFLAG_AS_AI]: () =>
+      toggleAiFlag(
+        { trackId: id },
+        {
+          onSuccess: () => toast({ content: messages.unflaggedAsAi }),
+          onError: () => toast({ content: messages.aiActionError })
+        }
+      ),
+    [OverflowAction.APPEAL_AI_LABEL]: () =>
+      appealAiLabel(
+        { trackId: id },
+        {
+          onSuccess: () => toast({ content: messages.appealedAiLabel }),
+          onError: () => toast({ content: messages.aiActionError })
+        }
+      ),
     [OverflowAction.LEAVE_TRACK_COLLABORATION]: () => {
       rejectTrackCollaboration({ trackId: id })
       toast({ content: messages.removedCollaboration })
