@@ -395,9 +395,6 @@ const AdvancedModalFields = ({ isUpload }: { isUpload?: boolean }) => {
   const { isEnabled: isFeedbackEnabled } = useFeatureFlag(
     FeatureFlags.TRACK_FEEDBACK_REQUESTS
   )
-  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
-    FeatureFlags.AI_TRACK_LABELS
-  )
 
   const bpmMaskedInputProps = useBpmMaskedInput({
     onChange: (e) => {
@@ -485,13 +482,11 @@ const AdvancedModalFields = ({ isUpload }: { isUpload?: boolean }) => {
           description={messages.feedbackRequested.description}
         />
       ) : null}
-      {isAiLabelsEnabled ? (
-        <SwitchRowField
-          name={AI_GENERATED}
-          header={messages.aiGenerated.header}
-          description={messages.aiGenerated.description}
-        />
-      ) : null}
+      <SwitchRowField
+        name={AI_GENERATED}
+        header={messages.aiGenerated.header}
+        description={messages.aiGenerated.description}
+      />
       <Divider />
       <div className={cn(layoutStyles.col, layoutStyles.gap6)}>
         <Text variant='title' size='l' tag='h3'>
