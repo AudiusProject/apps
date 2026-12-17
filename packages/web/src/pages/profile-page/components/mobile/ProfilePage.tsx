@@ -37,6 +37,7 @@ import { useProfilePage } from 'pages/profile-page/useProfilePage'
 import { getUserPageContext } from 'ssr/metaTags'
 
 import { DeactivatedProfileTombstone } from '../DeactivatedProfileTombstone'
+import { LatestPostCard } from '../LatestPostCard'
 import { PostsTab } from '../PostsTab'
 
 import { AlbumsTab } from './AlbumsTab'
@@ -305,6 +306,7 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
       }
       return (
         <div className={styles.tracksLineupContainer}>
+          <LatestPostCard userId={profile.user_id} handle={handle} pt='l' />
           {profile.track_count === 0 ? (
             <EmptyTab
               message={
@@ -477,6 +479,7 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
           name={name}
           handle={handle}
           isArtist={isArtist}
+          tracksSort={tracksLineupOrder}
           bio={bio}
           verified={verified}
           userId={profile.user_id}

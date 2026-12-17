@@ -11,12 +11,13 @@ import { FeatureFlags } from '@audius/common/services'
 import { TrackLineup } from 'app/components/lineup/TrackLineup'
 
 import { EmptyProfileTile } from '../EmptyProfileTile'
+import { LatestPostCard } from '../LatestPostCard'
 
 export const TracksTab = () => {
   const { isEnabled: isTrackRowsEnabled } = useFeatureFlag(
     FeatureFlags.TRACK_ROWS
   )
-  const { handle, track_count = 0 } =
+  const { handle, user_id, track_count = 0 } =
     useProfileUser({
       select: (user) => ({
         handle: user.handle,
@@ -61,6 +62,7 @@ export const TracksTab = () => {
         refetch()
       }}
       showArtistPick
+      header={<LatestPostCard userId={user_id} />}
       disableTopTabScroll
       LineupEmptyComponent={
         canShowEmptyTile ? <EmptyProfileTile tab='tracks' /> : undefined

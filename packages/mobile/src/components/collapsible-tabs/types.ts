@@ -127,6 +127,8 @@ export type ContextType<T extends TabName = TabName> = {
   allowHeaderOverscroll?: boolean
 
   minHeaderHeight: number
+
+  jumpToTab: (name: T) => void
 }
 
 export type ScrollViewProps = ComponentProps<typeof Animated.ScrollView>
