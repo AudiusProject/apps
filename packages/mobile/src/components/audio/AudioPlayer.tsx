@@ -85,6 +85,8 @@ const FIRST_TRACK_ARTWORK_SIZES = [
   SquareSizes.SIZE_1000_BY_1000
 ] as const
 
+const FIRST_PLAY_FAILOVER_MS = 3000
+
 const getFirstTrackArtworkSize = (artwork?: Track['artwork']) =>
   FIRST_TRACK_ARTWORK_SIZES.find((size) => artwork?.[size])
 
@@ -267,11 +269,13 @@ const useQueueSync = (isAudioSetup: boolean) => {
       {
         resolveMirrors = true,
         isUpcoming = false,
-        artworkSize
+        artworkSize,
+        artworkUrl
       }: {
         resolveMirrors?: boolean
         isUpcoming?: boolean
         artworkSize?: SquareSizes
+        artworkUrl?: string
       } = {}
     ) => {
       try {
@@ -324,6 +328,7 @@ const useQueueSync = (isAudioSetup: boolean) => {
             : getArtworkTargetSize(track.artwork)
         const imageUrl =
           localTrackImageSource ??
+          artworkUrl ??
           (resolveMirrors
             ? await resolveImageUrl({
                 artwork: track.artwork,
@@ -389,11 +394,29 @@ const useQueueSync = (isAudioSetup: boolean) => {
       await TrackPlayer.add(firstTrackData)
       await TrackPlayer.play()
 
-      await waitForPlaybackToStart({
+      const shouldStopWaiting = () =>
+        isSuperseded() || latestQueueIdxRef.current !== startIndex
+      const startedQuickly = await waitForPlaybackToStart({
         getStatus: getNativePlaybackStatus,
-        shouldStop: () =>
-          isSuperseded() || latestQueueIdxRef.current !== startIndex
+        shouldStop: shouldStopWaiting,
+        timeoutMs: FIRST_PLAY_FAILOVER_MS
       })
+      if (!startedQuickly && !shouldStopWaiting()) {
+        const mirroredTrackData = await makeTrackData(firstTrack, undefined, {
+          artworkUrl: firstTrackData.artwork || undefined
+        })
+        if (
+          !shouldStopWaiting() &&
+          mirroredTrackData.url !== firstTrackData.url &&
+          (await getNativePlaybackStatus()) === 'waiting'
+        ) {
+          await TrackPlayer.load(mirroredTrackData)
+        }
+        await waitForPlaybackToStart({
+          getStatus: getNativePlaybackStatus,
+          shouldStop: shouldStopWaiting
+        })
+      }
       if (isSuperseded()) return
 
       if (tracks.length > 1) {
@@ -670,9 +693,16 @@ const usePlaybackEvents = ({
 
     if (event.type === Event.PlaybackError) {
       console.error(`TrackPlayer Playback Error:`, event)
+      const activeArtwork = (await TrackPlayer.getActiveTrack())?.artwork
       const updatedTrack = await makeTrackData(
         { track, playerBehavior },
-        retries + 1
+        retries + 1,
+        {
+          artworkUrl:
+            typeof activeArtwork === 'string' && activeArtwork
+              ? activeArtwork
+              : undefined
+        }
       )
       TrackPlayer.load(updatedTrack)
       return
