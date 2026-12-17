@@ -17,15 +17,18 @@ export const TracksTab = () => {
   const { isEnabled: isTrackRowsEnabled } = useFeatureFlag(
     FeatureFlags.TRACK_ROWS
   )
-  const { handle, user_id, track_count = 0 } =
-    useProfileUser({
-      select: (user) => ({
-        handle: user.handle,
-        user_id: user.user_id,
-        track_count: user.track_count,
-        artist_pick_track_id: user.artist_pick_track_id
-      })
-    }).user ?? {}
+  const {
+    handle,
+    user_id,
+    track_count = 0
+  } = useProfileUser({
+    select: (user) => ({
+      handle: user.handle,
+      user_id: user.user_id,
+      track_count: user.track_count,
+      artist_pick_track_id: user.artist_pick_track_id
+    })
+  }).user ?? {}
 
   const handleLower = handle?.toLowerCase() ?? ''
 
