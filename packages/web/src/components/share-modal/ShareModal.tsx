@@ -169,7 +169,6 @@ export const ShareModal = NiceModal.create(() => {
       : handleShareToDirectMessage,
     onShareToX: handleShareToX,
     onCopyLink: handleCopyLink,
-    // An embed puts a hidden track on someone else's site, so it isn't offered.
     onEmbed:
       ['playlist', 'album', 'track'].includes(content?.type ?? '') &&
       !(content?.type === 'track' && content.track.is_unlisted)

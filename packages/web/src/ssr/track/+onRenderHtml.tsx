@@ -121,7 +121,6 @@ export default function render(pageContext: TrackPageContext) {
             appUrl={appUrl}
             webUrl={webUrl}
             thumbnail={isUnavailable}
-            // Hidden tracks stay out of search engines, as on the client.
             noIndex={isUnavailable || !!track?.is_unlisted}
           />
           {isUnavailable ? (
