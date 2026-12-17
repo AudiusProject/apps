@@ -1,7 +1,5 @@
 export const QUERY_KEYS = {
   aiTracks: 'aiTracks',
-  aiReviewQueue: 'aiReviewQueue',
-  aiReviewStats: 'aiReviewStats',
   account: 'account',
   accountUser: 'accountUser',
   accountStatus: 'accountStatus',

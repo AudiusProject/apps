@@ -18,10 +18,6 @@ import type {
   AccessInfoResponse,
   AiAppealResponse,
   AiFlagResponse,
-  AiReviewQueueResponse,
-  AiReviewRequest,
-  AiReviewResponse,
-  AiReviewStatsResponse,
   CreateTrackRequestBody,
   CreateTrackResponse,
   FavoriteRequestBody,
@@ -56,14 +52,6 @@ import {
     AiAppealResponseToJSON,
     AiFlagResponseFromJSON,
     AiFlagResponseToJSON,
-    AiReviewQueueResponseFromJSON,
-    AiReviewQueueResponseToJSON,
-    AiReviewRequestFromJSON,
-    AiReviewRequestToJSON,
-    AiReviewResponseFromJSON,
-    AiReviewResponseToJSON,
-    AiReviewStatsResponseFromJSON,
-    AiReviewStatsResponseToJSON,
     CreateTrackRequestBodyFromJSON,
     CreateTrackRequestBodyToJSON,
     CreateTrackResponseFromJSON,
@@ -150,16 +138,6 @@ export interface FavoriteTrackRequest {
 
 export interface FlagTrackAsAIRequest {
     trackId: string;
-    userId: string;
-}
-
-export interface GetAIReviewQueueRequest {
-    userId: string;
-    offset?: number;
-    limit?: number;
-}
-
-export interface GetAIReviewStatsRequest {
     userId: string;
 }
 
@@ -431,12 +409,6 @@ export interface RepostTrackRequest {
     trackId: string;
     userId: string;
     repostRequestBody?: RepostRequestBody;
-}
-
-export interface ReviewTrackAIFlagsRequest {
-    trackId: string;
-    userId: string;
-    aiReviewRequest: AiReviewRequest;
 }
 
 export interface SearchTracksRequest {
@@ -846,120 +818,6 @@ export class TracksApi extends runtime.BaseAPI {
      */
     async flagTrackAsAI(params: FlagTrackAsAIRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AiFlagResponse> {
         const response = await this.flagTrackAsAIRaw(params, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * @hidden
-     * Tracks waiting for an AI review, oldest first. Only AI reviewers can call this.
-     */
-    async getAIReviewQueueRaw(params: GetAIReviewQueueRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AiReviewQueueResponse>> {
-        if (params.userId === null || params.userId === undefined) {
-            throw new runtime.RequiredError('userId','Required parameter params.userId was null or undefined when calling getAIReviewQueue.');
-        }
-
-        const queryParameters: any = {};
-
-        if (params.userId !== undefined) {
-            queryParameters['user_id'] = params.userId;
-        }
-
-        if (params.offset !== undefined) {
-            queryParameters['offset'] = params.offset;
-        }
-
-        if (params.limit !== undefined) {
-            queryParameters['limit'] = params.limit;
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
-            const token = await this.configuration.accessToken("OAuth2", ["read"]);
-            if (token) {
-                headerParameters["Authorization"] = token;
-            }
-        }
-
-        if (!headerParameters["Authorization"] && this.configuration && (this.configuration.username !== undefined || this.configuration.password !== undefined)) {
-            headerParameters["Authorization"] = "Basic " + btoa(this.configuration.username + ":" + this.configuration.password);
-        }
-        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("BearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        const response = await this.request({
-            path: `/ai-review/queue`,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => AiReviewQueueResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Tracks waiting for an AI review, oldest first. Only AI reviewers can call this.
-     */
-    async getAIReviewQueue(params: GetAIReviewQueueRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AiReviewQueueResponse> {
-        const response = await this.getAIReviewQueueRaw(params, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * @hidden
-     * AI flags, queued tracks and review decisions per week for the last 12 weeks, newest first. Only AI reviewers can call this.
-     */
-    async getAIReviewStatsRaw(params: GetAIReviewStatsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AiReviewStatsResponse>> {
-        if (params.userId === null || params.userId === undefined) {
-            throw new runtime.RequiredError('userId','Required parameter params.userId was null or undefined when calling getAIReviewStats.');
-        }
-
-        const queryParameters: any = {};
-
-        if (params.userId !== undefined) {
-            queryParameters['user_id'] = params.userId;
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
-            const token = await this.configuration.accessToken("OAuth2", ["read"]);
-            if (token) {
-                headerParameters["Authorization"] = token;
-            }
-        }
-
-        if (!headerParameters["Authorization"] && this.configuration && (this.configuration.username !== undefined || this.configuration.password !== undefined)) {
-            headerParameters["Authorization"] = "Basic " + btoa(this.configuration.username + ":" + this.configuration.password);
-        }
-        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("BearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        const response = await this.request({
-            path: `/ai-review/stats`,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => AiReviewStatsResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * AI flags, queued tracks and review decisions per week for the last 12 weeks, newest first. Only AI reviewers can call this.
-     */
-    async getAIReviewStats(params: GetAIReviewStatsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AiReviewStatsResponse> {
-        const response = await this.getAIReviewStatsRaw(params, initOverrides);
         return await response.value();
     }
 
@@ -2947,70 +2805,6 @@ export class TracksApi extends runtime.BaseAPI {
      */
     async repostTrack(params: RepostTrackRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WriteResponse> {
         const response = await this.repostTrackRaw(params, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * @hidden
-     * Confirm or dismiss a track in the AI review queue. Confirm labels it AI-generated; dismiss overturns the flags. Only AI reviewers can call this.
-     */
-    async reviewTrackAIFlagsRaw(params: ReviewTrackAIFlagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AiReviewResponse>> {
-        if (params.trackId === null || params.trackId === undefined) {
-            throw new runtime.RequiredError('trackId','Required parameter params.trackId was null or undefined when calling reviewTrackAIFlags.');
-        }
-
-        if (params.userId === null || params.userId === undefined) {
-            throw new runtime.RequiredError('userId','Required parameter params.userId was null or undefined when calling reviewTrackAIFlags.');
-        }
-
-        if (params.aiReviewRequest === null || params.aiReviewRequest === undefined) {
-            throw new runtime.RequiredError('aiReviewRequest','Required parameter params.aiReviewRequest was null or undefined when calling reviewTrackAIFlags.');
-        }
-
-        const queryParameters: any = {};
-
-        if (params.userId !== undefined) {
-            queryParameters['user_id'] = params.userId;
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
-            const token = await this.configuration.accessToken("OAuth2", ["write"]);
-            if (token) {
-                headerParameters["Authorization"] = token;
-            }
-        }
-
-        if (!headerParameters["Authorization"] && this.configuration && (this.configuration.username !== undefined || this.configuration.password !== undefined)) {
-            headerParameters["Authorization"] = "Basic " + btoa(this.configuration.username + ":" + this.configuration.password);
-        }
-        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("BearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        const response = await this.request({
-            path: `/ai-review/{track_id}`.replace(`{${"track_id"}}`, encodeURIComponent(String(params.trackId))),
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: AiReviewRequestToJSON(params.aiReviewRequest),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => AiReviewResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Confirm or dismiss a track in the AI review queue. Confirm labels it AI-generated; dismiss overturns the flags. Only AI reviewers can call this.
-     */
-    async reviewTrackAIFlags(params: ReviewTrackAIFlagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AiReviewResponse> {
-        const response = await this.reviewTrackAIFlagsRaw(params, initOverrides);
         return await response.value();
     }
 
