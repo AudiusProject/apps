@@ -1,0 +1,88 @@
+---
+title: Use Audius in Claude
+description: Connect Audius to Claude with the Audius MCP server
+---
+
+# Use Audius in Claude
+
+The Audius MCP server lets Claude and other MCP clients search Audius and act on your account: find
+tracks, artists and playlists, see trending music, and favorite, repost, follow, build playlists,
+edit your tracks or upload new ones.
+
+**Server URL:** `https://api.audius.co/mcp`
+
+## Connect
+
+1. In Claude, open **Settings → Connectors** and add Audius (or choose **Add custom connector** and
+   enter `https://api.audius.co/mcp`).
+2. Select **Connect**. A page on `api.audius.co` shows which app is asking and where you'll be sent
+   back. Select **Continue to Audius**.
+3. Sign in to Audius and approve access.
+
+You need an Audius account. Signing up is free at [audius.co](https://audius.co). There's no API key
+or developer app to set up.
+
+To disconnect, remove the connector in Claude.
+
+## What it can do
+
+Read tools (no confirmation needed):
+
+| Tool                      | What it does                                        |
+| ------------------------- | --------------------------------------------------- |
+| `get_me`                  | Your Audius profile                                 |
+| `search_tracks`           | Search tracks by title, artist or keyword           |
+| `search_users`            | Search artists and users                            |
+| `search_playlists`        | Search playlists and albums                         |
+| `get_trending_tracks`     | Trending tracks, optionally by genre and time range |
+| `get_track`               | One track's details and counts                      |
+| `get_user`                | A user's profile by id or handle                    |
+| `get_user_tracks`         | A user's tracks, or your own                        |
+| `get_playlist`            | A playlist or album and its tracks                  |
+| `get_my_favorites`        | Tracks you've favorited                             |
+| `get_my_reposts`          | What you've reposted                                |
+| `get_followers`           | A user's followers, or yours                        |
+| `get_track_top_listeners` | A track's top listeners                             |
+
+Write tools (Claude asks you before each one):
+
+| Tool                         | What it does                                              |
+| ---------------------------- | --------------------------------------------------------- |
+| `favorite_track`             | Favorite or unfavorite a track                            |
+| `repost_track`               | Repost or un-repost a track                               |
+| `follow_user`                | Follow or unfollow a user                                 |
+| `create_playlist`            | Create a playlist, optionally with tracks                 |
+| `add_track_to_playlist`      | Add a track to one of your playlists                      |
+| `remove_track_from_playlist` | Remove a track from one of your playlists                 |
+| `update_track`               | Change a track's title, description, genre, mood or tags  |
+| `upload_track`               | Upload and publish a track from a public https audio link |
+| `finish_track_upload`        | Publish an upload that was still processing               |
+
+Uploads accept mp3, wav, flac, aiff, m4a or ogg files up to 200 MB, from a public `https` link.
+
+The server can't read or send direct messages, move money or tokens, or change account settings.
+
+## Example prompts
+
+- "What's trending on Audius in electronic this week?"
+- "Find lo-fi tracks by artists I follow and make a playlist called Focus."
+- "Favorite the top three tracks from that list."
+- "Upload this mix as a new track: https://example.com/mix.mp3, title Sunday Set."
+
+## Privacy and data
+
+The server acts only as the signed-in user and only through the public Audius API. It doesn't see or
+store your conversations with Claude, and it has no database of its own: it keeps nothing beyond the
+sign-in tokens Audius issues and what Audius already stores for your account. See the
+[Audius Privacy Policy](https://audius.co/legal/privacy-policy).
+
+## Support
+
+Questions or problems: [support@audius.co](mailto:support@audius.co).
+
+## For developers
+
+The server implements the MCP Streamable HTTP transport with OAuth 2.1 (PKCE, dynamic client
+registration). Metadata is at `https://api.audius.co/.well-known/oauth-protected-resource` and
+`https://api.audius.co/.well-known/oauth-authorization-server`. Requests are rate limited per user
+and per IP.

@@ -90,6 +90,10 @@ export default defineConfig({
           link: '/developers/guides/log-in-with-audius',
         },
         {
+          text: 'Use Audius in Claude',
+          link: '/developers/guides/claude-mcp',
+        },
+        {
           text: 'Image Mirrors',
           link: '/developers/guides/image-mirrors',
         },
