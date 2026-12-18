@@ -196,8 +196,7 @@ export function* applyRemotePlaybackState(remote: RemotePlaybackState) {
 
   const now = Date.now()
   const asOf = getRemoteAsOf(remote.updated_at, now)
-  const isPlayingElsewhere =
-    isPlaying && now - asOf < REMOTE_PLAYING_STALE_MS
+  const isPlayingElsewhere = isPlaying && now - asOf < REMOTE_PLAYING_STALE_MS
 
   const playback = yield* select(getPlayback)
   if (!isIdle(playback)) {
