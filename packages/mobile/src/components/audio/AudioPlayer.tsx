@@ -23,7 +23,10 @@ import {
   getTrackPreviewDuration,
   isLongFormContent,
   resolveImageUrl,
-  resolveStreamUrl
+  resolveStreamUrl,
+  getStreamUrlCandidates,
+  orderUrlsByHostHealth,
+  findMirrorIfPrimaryFails
 } from '@audius/common/utils'
 import type { Nullable } from '@audius/common/utils'
 import { Id, OptionalId } from '@audius/sdk'
@@ -60,9 +63,11 @@ import {
 import { useChromecast } from './GoogleCast'
 import { addTracksAroundCurrent } from './addTracksAroundCurrent'
 import { RESTART_THRESHOLD_SEC, SKIP_DURATION_SEC } from './constants'
+import { createReusableSignature } from './reusableSignature'
 import { createSerialQueue } from './serialQueue'
 import { isStreamSignatureFresh } from './streamSignature'
 import { useSavePodcastProgress } from './useSavePodcastProgress'
+import { waitForPlaybackToStart } from './waitForPlaybackToStart'
 
 export const DEFAULT_IMAGE_URL =
   'https://download.audius.co/static-resources/preview-image.jpg'
@@ -77,9 +82,40 @@ const getArtworkTargetSize = (artwork?: Track['artwork']) =>
   TRACK_ARTWORK_PREFERRED_SIZES.find((size) => artwork?.[size]) ??
   SquareSizes.SIZE_1000_BY_1000
 
+const FIRST_TRACK_ARTWORK_SIZES = [
+  SquareSizes.SIZE_480_BY_480,
+  SquareSizes.SIZE_150_BY_150,
+  SquareSizes.SIZE_1000_BY_1000
+] as const
+
+const FIRST_PLAY_FAILOVER_MS = 3000
+const FIRST_PLAY_MIRROR_PROBE_MS = 5000
+
+const getFirstTrackArtworkSize = (artwork?: Track['artwork']) =>
+  FIRST_TRACK_ARTWORK_SIZES.find((size) => artwork?.[size])
+
+const getNativePlaybackStatus = async () => {
+  const { state } = await TrackPlayer.getPlaybackState()
+  if (state === State.Playing) return 'playing' as const
+  if (
+    state === State.Error ||
+    state === State.Paused ||
+    state === State.Stopped ||
+    state === State.Ended
+  ) {
+    return 'stopped' as const
+  }
+  return 'waiting' as const
+}
+
 const RESOLVE_AHEAD = 2
 const RESOLVE_BEHIND = 1
 const NATIVE_PLAY_SYNC_DELAY_MS = 500
+
+const getGatedContentSignature = createReusableSignature(
+  (sdk: Awaited<ReturnType<typeof audiusSdk>>) =>
+    audiusBackendInstance.signGatedContentRequest({ sdk })
+)
 
 const { getPlaying, getSeek, getCounter, getPlaybackRate, getTrackId } =
   playbackSelectors
@@ -140,6 +176,12 @@ const unlistedTrackFallbackTrackData = {
 type QueueableTrack = {
   track: Nullable<Track>
 } & Pick<PlaybackTrack, 'playerBehavior'>
+
+const getStreamObject = ({ track, playerBehavior }: QueueableTrack) => {
+  if (!track) return undefined
+  const { shouldPreview } = calculatePlayerBehavior(track, playerBehavior)
+  return shouldPreview ? track.preview : track.stream
+}
 
 const useAudioPlayerSetup = () => {
   const [isAudioSetup, setIsAudioSetup] = useState(false)
@@ -236,10 +278,14 @@ const useQueueSync = (isAudioSetup: boolean) => {
       retries?: number,
       {
         resolveMirrors = true,
-        isUpcoming = false
+        isUpcoming = false,
+        artworkSize,
+        artworkUrl
       }: {
         resolveMirrors?: boolean
         isUpcoming?: boolean
+        artworkSize?: SquareSizes
+        artworkUrl?: string
       } = {}
     ) => {
       try {
@@ -261,12 +307,15 @@ const useQueueSync = (isAudioSetup: boolean) => {
           url = resolveMirrors
             ? ((await resolveStreamUrl(streamObj, retries ?? 0)) ??
               streamObj.url)
-            : streamObj.url
+            : (orderUrlsByHostHealth(getStreamUrlCandidates(streamObj))[0] ??
+              streamObj.url)
         } else {
           const sdk = await audiusSdk()
           const nftAccessSignature = nftAccessSignatureMap[trackId]?.mp3 ?? null
-          const { data, signature } =
-            await audiusBackendInstance.signGatedContentRequest({ sdk })
+          const { data, signature } = await getGatedContentSignature(
+            currentUserId,
+            sdk
+          )
           url = await sdk.tracks.getTrackStreamUrl({
             trackId: Id.parse(track.track_id),
             userId: OptionalId.parse(currentUserId),
@@ -284,9 +333,13 @@ const useQueueSync = (isAudioSetup: boolean) => {
             ? `file://${getLocalTrackCoverArtPath(trackId.toString())}`
             : undefined
 
-        const artworkTargetSize = getArtworkTargetSize(track.artwork)
+        const artworkTargetSize =
+          artworkSize && track.artwork?.[artworkSize]
+            ? artworkSize
+            : getArtworkTargetSize(track.artwork)
         const imageUrl =
           localTrackImageSource ??
+          artworkUrl ??
           (resolveMirrors
             ? await resolveImageUrl({
                 artwork: track.artwork,
@@ -345,8 +398,46 @@ const useQueueSync = (isAudioSetup: boolean) => {
       const firstTrack = tracks[startIndex]
       if (!firstTrack) return
 
-      await TrackPlayer.add(await makeTrackData(firstTrack))
+      const firstTrackData = await makeTrackData(firstTrack, undefined, {
+        resolveMirrors: false,
+        artworkSize: getFirstTrackArtworkSize(firstTrack.track?.artwork)
+      })
+      await TrackPlayer.add(firstTrackData)
       await TrackPlayer.play()
+
+      const shouldStopWaiting = () =>
+        isSuperseded() || latestQueueIdxRef.current !== startIndex
+      const [firstUrl, ...mirrorUrls] = orderUrlsByHostHealth(
+        getStreamUrlCandidates(getStreamObject(firstTrack))
+      )
+      if (firstUrl === firstTrackData.url && mirrorUrls.length > 0) {
+        const probes = new AbortController()
+        const mirrorUrl = await Promise.race([
+          findMirrorIfPrimaryFails([firstUrl, ...mirrorUrls], {
+            primaryTimeoutMs: FIRST_PLAY_FAILOVER_MS,
+            mirrorTimeoutMs: FIRST_PLAY_MIRROR_PROBE_MS,
+            signal: probes.signal
+          }),
+          waitForPlaybackToStart({
+            getStatus: getNativePlaybackStatus,
+            shouldStop: () => shouldStopWaiting() || probes.signal.aborted
+          }).then(() => null)
+        ])
+        probes.abort()
+        if (
+          mirrorUrl &&
+          !shouldStopWaiting() &&
+          (await TrackPlayer.getActiveTrack())?.url === firstTrackData.url &&
+          (await getNativePlaybackStatus()) === 'waiting'
+        ) {
+          await TrackPlayer.load({ ...firstTrackData, url: mirrorUrl })
+        }
+      }
+      await waitForPlaybackToStart({
+        getStatus: getNativePlaybackStatus,
+        shouldStop: shouldStopWaiting
+      })
+      if (isSuperseded()) return
 
       if (tracks.length > 1) {
         const remaining = tracks
@@ -526,7 +617,11 @@ const usePlaybackEvents = ({
 }: {
   queueIndex: number
   queueTracks: QueueableTrack[]
-  makeTrackData: (t: QueueableTrack, retries?: number) => Promise<any>
+  makeTrackData: (
+    t: QueueableTrack,
+    retries?: number,
+    options?: { artworkUrl?: string }
+  ) => Promise<any>
   retries: number
   currentUserId: Nullable<ID> | undefined
 }) => {
@@ -601,6 +696,30 @@ const usePlaybackEvents = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- register once
   }, [])
 
+  const isReloadingRef = useRef(false)
+  const reloadFromNextMirror = async () => {
+    if (isReloadingRef.current) return
+    isReloadingRef.current = true
+    try {
+      const { position } = await TrackPlayer.getProgress()
+      const activeArtwork = (await TrackPlayer.getActiveTrack())?.artwork
+      const updatedTrack = await makeTrackData(
+        { track, playerBehavior },
+        retries + 1,
+        {
+          artworkUrl:
+            typeof activeArtwork === 'string' && activeArtwork
+              ? activeArtwork
+              : undefined
+        }
+      )
+      await TrackPlayer.load(updatedTrack)
+      if (position > 0) await TrackPlayer.seekTo(position)
+    } finally {
+      isReloadingRef.current = false
+    }
+  }
+
   const isLongFormContentRef = useRef<boolean>(false)
 
   const playerEvents = [
@@ -622,11 +741,7 @@ const usePlaybackEvents = ({
 
     if (event.type === Event.PlaybackError) {
       console.error(`TrackPlayer Playback Error:`, event)
-      const updatedTrack = await makeTrackData(
-        { track, playerBehavior },
-        retries + 1
-      )
-      TrackPlayer.load(updatedTrack)
+      await reloadFromNextMirror()
       return
     }
 
