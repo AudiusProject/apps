@@ -7,7 +7,8 @@ import {
   ChatCategory,
   ChatMessage,
   ChatMessageNullableReaction,
-  ChatBlastAudience
+  ChatBlastAudience,
+  PlaybackStateEvent
 } from './serverTypes'
 
 export const ChatGetAllRequestSchema = z.object({
@@ -214,6 +215,7 @@ export type ChatEvents = {
     audienceContentId?: string
     message: ChatMessage
   }) => void
+  ['playbackState']: (state: PlaybackStateEvent) => void
 }
 
 export type UnfurlResponse = {
