@@ -1,6 +1,7 @@
 import { FeedTab, ID, Track, User } from '../../models'
 
 export const PLAYBACK_RATE_LS_KEY = 'playbackRate'
+export const PLAYBACK_DEVICE_ID_LS_KEY = 'playbackDeviceId'
 
 export type PlaybackRate =
   | '0.5x'
@@ -113,4 +114,18 @@ export type PlaybackState = {
 
   overshot: boolean
   undershot: boolean
+
+  resume: PlaybackResume | null
+}
+
+export type PlaybackResumeDevice = {
+  name: string | null
+  type: string | null
+}
+
+export type PlaybackResume = {
+  trackId: ID
+  seconds: number
+  playingOn: PlaybackResumeDevice | null
+  asOf: number
 }

@@ -282,8 +282,26 @@ export type CommsResponse = {
   data: any
 }
 
+/**
+ * The latest playback snapshot one of the user's devices published, pushed to
+ * the user's connected devices whenever any of them publishes a new one.
+ */
+export type PlaybackStateEvent = {
+  device_id: string
+  device_name: string | null
+  device_type: string | null
+  state: unknown
+  version: number
+  updated_at: string
+}
+
+export type PlaybackStateWebsocketRPC = {
+  method: 'playback.state'
+  params: PlaybackStateEvent
+}
+
 export type ChatWebsocketEventData = {
-  rpc: RPCPayload
+  rpc: RPCPayload | PlaybackStateWebsocketRPC
   metadata: {
     userId: string
     senderUserId: string

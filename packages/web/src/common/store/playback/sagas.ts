@@ -21,6 +21,7 @@ import {
   calculatePlayerBehavior,
   gatedContentSelectors,
   getContext,
+  getResumeSeconds,
   getSDK,
   playbackActions,
   playbackSelectors,
@@ -56,6 +57,7 @@ import { make } from 'common/store/analytics/actions'
 import { waitForWrite } from 'utils/sagaHelpers'
 
 import errorSagas from './errorSagas'
+import syncSagas from './syncSagas'
 
 const PLAYER_SUBSCRIBER_NAME = 'PLAYER'
 const QUEUE_SUBSCRIBER_NAME = 'QUEUE'
@@ -79,6 +81,7 @@ const {
   getPlaying,
   getQuerySource,
   getRepeat,
+  getResume,
   getShuffle,
   getTrackId,
   getUndershot,
@@ -151,6 +154,22 @@ function* watchPlay() {
       const audiusBackendInstance = yield* getContext('audiusBackendInstance')
 
       const queueIndex = yield* select(getPlaybackIndex)
+
+      if (!trackId) {
+        const resume = yield* select(getResume)
+        if (resume) {
+          const resumeBehavior = yield* select(getCurrentPlayerBehavior)
+          yield* put(
+            playbackActions.play({
+              trackId: resume.trackId,
+              startTime: getResumeSeconds(resume, Date.now()),
+              onEnd: playbackActions.next,
+              playerBehavior: resumeBehavior
+            })
+          )
+          return
+        }
+      }
 
       if (trackId) {
         const track = yield* queryTrack(trackId)
@@ -288,7 +307,7 @@ function* watchPlay() {
                 positionInfo: { status: 'IN_PROGRESS', playbackPosition: 0 }
               }
             })
-          } else {
+          } else if (startTime === undefined) {
             audioPlayer.play()
             yield* put(
               playbackActions.playSucceeded({
@@ -899,7 +918,8 @@ const sagas = () => [
   watchPrevious,
   watchQueueAutoplay,
   watchQueuePositionChange,
-  errorSagas
+  errorSagas,
+  ...syncSagas()
 ]
 
 export default sagas

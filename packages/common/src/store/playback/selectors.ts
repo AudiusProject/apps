@@ -58,6 +58,7 @@ export const getRetries = getPlaybackRetryCount
 
 export const getRepeat = (state: CommonState) => state.playback.repeat
 export const getShuffle = (state: CommonState) => state.playback.shuffle
+export const getResume = (state: CommonState) => state.playback.resume
 export const getOvershot = (state: CommonState) => state.playback.overshot
 export const getUndershot = (state: CommonState) => state.playback.undershot
 
