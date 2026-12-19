@@ -16,7 +16,7 @@ Listeners move between the web app, desktop and their phone. Starting a track on
 - When another device starts playing, a device that is playing pauses and follows it. A takeover arriving within 5 s of this device starting playback is ignored, so a heartbeat already in flight from the old device can't pause the new one.
 - While the followed device is playing, the cued position advances with the clock from the snapshot's server time, and pressing play here starts from that estimate. A device that hasn't published for 75 s (2.5 heartbeats) is treated as stopped: the "Playing on …" label goes away and the estimate stops advancing.
 - The web play bar and the mobile mini play bar show "Playing on {device}" while another device is playing. Devices name themselves from the user agent on web and desktop and from the platform on native.
-- Everything is behind the `playback_state_sync` feature flag.
+- It shipped behind a `playback_state_sync` feature flag, which was dropped on Dec 19, 2026 so the feature is always on for signed-in listeners. Guest accounts on mobile neither publish nor follow.
 
 ## Consequences
 

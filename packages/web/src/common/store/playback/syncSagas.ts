@@ -1,5 +1,4 @@
-import { queryCurrentUserId } from '@audius/common/api'
-import { FeatureFlags } from '@audius/common/services'
+import { queryAccountUser, selectIsGuestAccount } from '@audius/common/api'
 import {
   CommonState,
   PLAYBACK_DEVICE_ID_LS_KEY,
@@ -129,14 +128,9 @@ function* getDeviceInfo() {
 }
 
 function* getSyncUserId() {
-  const getFeatureEnabled = yield* getContext('getFeatureEnabled')
-  const isEnabled = yield* call(
-    getFeatureEnabled,
-    FeatureFlags.PLAYBACK_STATE_SYNC
-  )
-  if (!isEnabled) return null
-  const userId = yield* call(queryCurrentUserId)
-  return userId ?? null
+  const accountUser = yield* call(queryAccountUser)
+  if (!accountUser || selectIsGuestAccount(accountUser)) return null
+  return accountUser.user_id
 }
 
 export function* publishPlaybackState() {
