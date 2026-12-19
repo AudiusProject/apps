@@ -20,11 +20,16 @@ import {
   syncPlaybackStateFromServer
 } from './syncSagas'
 
+const mockAccount = vi.hoisted(() => ({
+  user: { user_id: 1 } as { user_id: number; isGuest?: boolean }
+}))
+
 vi.mock('@audius/common/api', () => ({
   // eslint-disable-next-line require-yield
-  queryCurrentUserId: function* () {
-    return 1
-  }
+  queryAccountUser: function* () {
+    return mockAccount.user
+  },
+  selectIsGuestAccount: (user?: { isGuest?: boolean }) => !!user?.isGuest
 }))
 
 const track = (id: number): PlaybackTrack => ({ trackId: id, source: 'x' })
@@ -61,7 +66,6 @@ const remoteFrom = (
 const setup = ({
   playback = initialPlaybackState,
   remote = null as ReturnType<typeof remoteFrom> | null,
-  enabled = true,
   position = 0
 } = {}) => {
   let state = { playback }
@@ -76,7 +80,6 @@ const setup = ({
     putPlaybackState: vi.fn(async (_args: any) => ({ ...remote, version: 1 }))
   }
   const context = {
-    getFeatureEnabled: vi.fn(async () => enabled),
     audioPlayer,
     audiusBackendInstance: backend,
     audiusSdk: async () => ({}),
@@ -116,6 +119,7 @@ const setup = ({
 }
 
 beforeEach(() => {
+  mockAccount.user = { user_id: 1 }
   resetPlaybackSyncState()
   setPlaybackDeviceInfo({ type: 'web', name: 'Test browser' })
   vi.useRealTimers()
@@ -139,14 +143,13 @@ describe('syncPlaybackStateFromServer', () => {
     })
   })
 
-  it('does nothing when the flag is off', async () => {
-    const t = setup({
-      remote: remoteFrom(playingState([10], 0), 1, 5),
-      enabled: false
-    })
+  it('does nothing for a guest account', async () => {
+    mockAccount.user = { user_id: 1, isGuest: true }
+    const t = setup({ remote: remoteFrom(playingState([10], 0), 1, 5) })
     await t.run(syncPlaybackStateFromServer)
+    await t.run(publishPlaybackState)
     expect(t.backend.getPlaybackState).not.toHaveBeenCalled()
-    expect(t.getPlayback()).toEqual(initialPlaybackState)
+    expect(t.backend.putPlaybackState).not.toHaveBeenCalled()
   })
 
   it('never interrupts local playback', async () => {
