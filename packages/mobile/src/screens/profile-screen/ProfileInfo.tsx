@@ -72,8 +72,9 @@ export const ProfileInfo = (props: ProfileInfoProps) => {
 
   const isOwner =
     params.handle === 'accountUser' ||
-    params.handle?.toLowerCase() === accountHandle?.toLowerCase() ||
-    handle === accountHandle
+    (!!accountHandle &&
+      (params.handle?.toLowerCase() === accountHandle.toLowerCase() ||
+        handle === accountHandle))
 
   const actionButtons =
     isOwner && handle ? (
