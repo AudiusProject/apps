@@ -224,6 +224,16 @@ Layout constraints, gesture conflicts between drawers, scrubbers and lists, and 
 - useDominantArtworkColors is the only thing on mobile that fills the dominant-colors store keyed by CID that getDominantColorsByTrack reads; removing it leaves that selector empty. ([L16](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/mobile/src/components/now-playing-drawer/useDominantArtworkColors.ts#L16))
 - getDominantRgb resolves to a single default color string when it cannot read the image, so callers must treat a string result as failure rather than colors. ([L43](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/mobile/src/components/now-playing-drawer/useDominantArtworkColors.ts#L43))
 
+### `src/components/now-playing-panel/NowPlayingChip.tsx`
+
+- NowPlayingChip fades in from the right after a 200ms delay so it arrives once the Now Playing panel has slid off that edge, and fades out as the panel opens.
+
+### `src/components/now-playing-panel/useNowPlayingPanelSlide.ts`
+
+- The wide-layout Now Playing panel slides in from the right with the same spring as the full-height phone Now Playing drawer (springToValue, SPRINGY at full drawer height), with overshoot clamped because an overshoot would pull the panel off the screen edge.
+- The panel slides over the content, which only gives up the panel's width once the panel has settled and takes it back as soon as it starts closing. This avoids an empty gap beside the sliding panel and avoids re-laying out the tab screens on every frame.
+- The slide snaps instead of animating when layoutKey (wide and posture) changes, so rotating or folding the device doesn't play a slide, and when Reduce Motion is on.
+
 ### `src/components/premium-content-purchase-drawer/PremiumContentPurchaseDrawer.tsx`
 
 - PremiumContentPurchaseDrawer's title paddingRight of spacing(6) matches the close icon width so the title stays visually centered. ([L132](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/mobile/src/components/premium-content-purchase-drawer/PremiumContentPurchaseDrawer.tsx#L132))

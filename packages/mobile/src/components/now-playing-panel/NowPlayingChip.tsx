@@ -1,7 +1,8 @@
 import { useUser } from '@audius/common/api'
 import { useCurrentTrack } from '@audius/common/hooks'
 import { SquareSizes } from '@audius/common/models'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet } from 'react-native'
+import Animated, { FadeInRight, FadeOutRight } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Flex, IconCaretLeft, Text, useTheme } from '@audius/harmony-native'
@@ -13,6 +14,9 @@ export const NOW_PLAYING_CHIP_HEIGHT = 52
 const CHIP_WIDTH = 300
 const ARTWORK_SIZE = 40
 const PLAY_BUTTON_SIZE = 36
+
+const entering = FadeInRight.duration(200).delay(200)
+const exiting = FadeOutRight.duration(150)
 
 const messages = {
   showNowPlaying: 'Show Now Playing'
@@ -29,7 +33,9 @@ export const NowPlayingChip = ({ onPress }: NowPlayingChipProps) => {
   const { data: user } = useUser(track?.owner_id)
 
   return (
-    <View
+    <Animated.View
+      entering={entering}
+      exiting={exiting}
       pointerEvents='box-none'
       style={[
         styles.anchor,
@@ -78,7 +84,7 @@ export const NowPlayingChip = ({ onPress }: NowPlayingChipProps) => {
           }}
         />
       </Pressable>
-    </View>
+    </Animated.View>
   )
 }
 
