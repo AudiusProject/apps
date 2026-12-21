@@ -44,9 +44,7 @@ export const ReceiveTokensModal = NiceModal.create(() => {
   const { data: coin } = useFanClub(mint)
   const { coinBalanceFormatted: balance } = useFormattedCoinBalance(
     mint ?? '',
-    'en-US',
-    isOpen,
-    3000
+    { isPolling: isOpen, pollingInterval: 3000 }
   )
   const { userBankAddress, loading: userBankLoading } = useUserbank(mint)
   const { rootWalletAddress, loading: rootWalletLoading } =
