@@ -331,7 +331,6 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
               variant={LineupVariant.MAIN}
               leadingElementId={profile.artist_pick_track_id ?? undefined}
               showArtistPick
-              maxEntries={profile.track_count}
             />
           )}
         </div>
