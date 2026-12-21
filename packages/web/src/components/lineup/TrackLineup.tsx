@@ -355,7 +355,7 @@ export const TrackLineup = ({
           isTrending,
           isFeed,
           onClick: onClickTile,
-          showArtistPick
+          showArtistPick: showArtistPick && item.id === leadingElementId
         }
         // @ts-ignore - track tile accepts extra props
         return <TrackTile {...trackProps} key={`track-${item.id}-${index}`} />
@@ -405,10 +405,14 @@ export const TrackLineup = ({
     isFeed,
     onClickTile,
     showArtistPick,
+    leadingElementId,
     TrackTile,
     CollectionTile,
     isRowLayout
   ])
+
+  const hasLeadingElement =
+    leadingElementId !== undefined && visibleItems[0]?.id === leadingElementId
 
   const isInitialLoad = isPending && tiles.length === 0
   const isEmpty =
@@ -449,11 +453,7 @@ export const TrackLineup = ({
                   direction='column'
                   gap={isRowLayout ? undefined : 'm'}
                   key={`${source}-${index}`}
-                  mb={
-                    index === 0 && leadingElementId !== undefined
-                      ? 'xl'
-                      : undefined
-                  }
+                  mb={index === 0 && hasLeadingElement ? 'xl' : undefined}
                   className={cn({ [tileStyles!]: !!tileStyles })}
                   as='li'
                 >
@@ -465,9 +465,7 @@ export const TrackLineup = ({
                     {elementAdornment &&
                       elementAdornment(visibleItems[index].id, index)}
                   </Flex>
-                  {index === 0 &&
-                  tiles.length >= 1 &&
-                  leadingElementId !== undefined ? (
+                  {index === 0 && hasLeadingElement ? (
                     leadingElementDelineator !== undefined ? (
                       leadingElementDelineator
                     ) : (

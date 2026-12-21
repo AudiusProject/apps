@@ -116,8 +116,7 @@ export const TrackTile = ({
       handle: user?.handle,
       name: user?.name,
       is_verified: user?.is_verified,
-      is_deactivated: user?.is_deactivated,
-      artist_pick_track_id: user?.artist_pick_track_id
+      is_deactivated: user?.is_deactivated
     })
   })
   const { user_id, handle, name, is_deactivated } =
@@ -200,7 +199,6 @@ export const TrackTile = ({
       handle,
       includeAddToPlaylist: !is_unlisted || isOwner,
       includeAddToAlbum: isOwner && !ddexApp,
-      includeArtistPick: isOwner,
       includeEdit: isOwner,
       ddexApp: track?.ddex_app,
       includeEmbed: !(is_unlisted || isStreamGated),

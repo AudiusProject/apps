@@ -681,7 +681,6 @@ export const TracksTable = ({
         isFavorited: track.has_current_user_saved,
         isOwner,
         isOwnerDeactivated: !!track.user?.is_deactivated,
-        isArtistPick: track.user?.artist_pick_track_id === track.track_id,
         index: cellInfo.row.index,
         trackTitle: track.name,
         trackPermalink: track.permalink

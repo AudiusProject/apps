@@ -105,7 +105,6 @@ const TrackRowTileComponent = (props: TrackRowTileProps) => {
   const { data: user } = useUser(track?.owner_id, {
     select: (user) => ({
       name: user.name,
-      artist_pick_track_id: user.artist_pick_track_id,
       is_deactivated: user.is_deactivated
     })
   })
@@ -183,9 +182,6 @@ const TrackRowTileComponent = (props: TrackRowTileProps) => {
           )} ${messages.timeLeft}`
         : formatLineupTileDuration(track.duration, isLongForm)
 
-  const isArtistPick =
-    showArtistPick && user.artist_pick_track_id === track.track_id
-
   return (
     <TrackRow
       rank={rank}
@@ -234,7 +230,7 @@ const TrackRowTileComponent = (props: TrackRowTileProps) => {
         </Flex>
       }
       context={
-        isArtistPick ? (
+        showArtistPick ? (
           <IconText icons={[{ icon: IconPin }]}>{messages.artistPick}</IconText>
         ) : undefined
       }

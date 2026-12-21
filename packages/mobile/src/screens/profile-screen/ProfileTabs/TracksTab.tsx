@@ -20,7 +20,8 @@ export const TracksTab = () => {
   const {
     handle,
     user_id,
-    track_count = 0
+    track_count = 0,
+    artist_pick_track_id
   } = useProfileUser({
     select: (user) => ({
       handle: user.handle,
@@ -64,7 +65,7 @@ export const TracksTab = () => {
       refresh={() => {
         refetch()
       }}
-      showArtistPick
+      artistPickTrackId={artist_pick_track_id}
       header={<LatestPostCard userId={user_id} />}
       disableTopTabScroll
       LineupEmptyComponent={

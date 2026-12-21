@@ -109,7 +109,6 @@ type GiantTrackTileProps = {
   fieldVisibility: FieldVisibility
   following: boolean
   genre: string
-  isArtistPick: boolean
   isOwner: boolean
   isStreamGated: boolean
   isDownloadGated: boolean
@@ -154,7 +153,6 @@ export const GiantTrackTile = ({
   fieldVisibility,
   following,
   genre,
-  isArtistPick,
   isOwner,
   isStreamGated,
   isRemix,
@@ -478,7 +476,6 @@ export const GiantTrackTile = ({
       includeRepost: hasStreamAccess,
       includeShare: true,
       includeTrackPage: false,
-      isArtistPick,
       isUnlisted,
       includeEmbed: !(isUnlisted || isStreamGated),
       includeArtistPick: true,

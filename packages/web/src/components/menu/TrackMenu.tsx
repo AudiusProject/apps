@@ -2,6 +2,7 @@ import { useContext } from 'react'
 
 import {
   useAppealAiLabel,
+  useCurrentAccountUser,
   useCurrentUserId,
   useRejectTrackCollaboration,
   useRemixContest,
@@ -33,7 +34,12 @@ import {
   OverflowAction,
   getAiLabelOverflowActions
 } from '@audius/common/store'
-import { Genre, Nullable, route } from '@audius/common/utils'
+import {
+  Genre,
+  Nullable,
+  isTrackCollaborationAccepted,
+  route
+} from '@audius/common/utils'
 import { PopupMenuItem } from '@audius/harmony'
 import { pick } from 'lodash'
 import { connect, useDispatch, useSelector } from 'react-redux'
@@ -115,7 +121,6 @@ export type OwnProps = {
   includeTrackPage?: boolean
   includePlayNext?: boolean
   includeAddToQueue?: boolean
-  isArtistPick?: boolean
   isDeleted?: boolean
   isFavorited?: boolean
   isOwner?: boolean
@@ -144,7 +149,6 @@ const TrackMenu = ({
   includeRemixContest = false,
   includePlayNext = true,
   includeAddToQueue = true,
-  isArtistPick,
   isDeleted,
   isOwner,
   isOwnerDeactivated,
@@ -178,11 +182,14 @@ const TrackMenu = ({
       ])
   })
 
-  const isCollaborator =
-    !!currentUserId &&
-    (partialTrack?.collaborators ?? []).some(
-      (collaborator) => collaborator.user_id === currentUserId
-    )
+  const isCollaborator = isTrackCollaborationAccepted(
+    partialTrack,
+    currentUserId
+  )
+  const { data: currentArtistPickId } = useCurrentAccountUser({
+    select: (user) => user.artist_pick_track_id
+  })
+  const isArtistPick = currentArtistPickId === props.trackId
 
   const toggleSaveTrack = useToggleFavoriteTrack({
     trackId: props.trackId,
@@ -495,7 +502,12 @@ const TrackMenu = ({
         )
       }
     }
-    if (trackId && isOwner && includeArtistPick && !isDeleted) {
+    if (
+      trackId &&
+      (isOwner || isCollaborator) &&
+      includeArtistPick &&
+      !isDeleted
+    ) {
       menu.items.push(artistPickMenuItem)
     }
     if (albumInfo && includeAlbumPage) {
