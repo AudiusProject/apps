@@ -1,4 +1,5 @@
 import { getUserQueryKey } from '@audius/common/api'
+import { PopupMenuItem } from '@audius/harmony'
 import { afterAll, afterEach, beforeAll, describe, expect } from 'vitest'
 
 import { queryClient } from 'services/query-client'
@@ -30,7 +31,7 @@ const renderMenu = (trackOverrides = {}, artistPickTrackId?: number) => {
       handle={artistUser.handle}
       isOwner={false}
     >
-      {(items) => (
+      {(items: PopupMenuItem[]) => (
         <ul>
           {items.map((item, index) => (
             <li key={index}>{item.text}</li>

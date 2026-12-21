@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, vi } from 'vitest'
 
 import { testTrack } from 'test/mocks/fixtures/tracks'
 import { artistUser } from 'test/mocks/fixtures/users'
@@ -6,6 +6,10 @@ import { mockEvents, mockTrackById, mockUsers } from 'test/msw/mswMocks'
 import { it, mswServer, render, screen } from 'test/test-utils'
 
 import { TrackLineup } from './TrackLineup'
+
+vi.mock('hooks/useIsContainerNarrow', () => ({
+  useIsContainerNarrow: () => false
+}))
 
 const renderLineup = (leadingElementId: number) => {
   mswServer.use(mockTrackById(testTrack), mockEvents(), mockUsers([artistUser]))
