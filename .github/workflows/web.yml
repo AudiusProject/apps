@@ -1175,7 +1175,10 @@ jobs:
 
   desktop-build-win:
     name: Desktop Build (Windows)
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: Docker's default seccomp profile on the 26.04 runner
+    # blocks socketcall(2), which 32-bit wine needs, so rcedit hangs until the
+    # job times out.
+    runs-on: ubuntu-24.04
     needs: [production-gate]
     if: github.ref == 'refs/heads/main'
     timeout-minutes: 90
