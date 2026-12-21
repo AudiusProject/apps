@@ -98,7 +98,6 @@ const TrackTileComponent = (props: TrackTileProps) => {
 
   const { data: user } = useUser(track?.owner_id, {
     select: (user) => ({
-      artist_pick_track_id: user.artist_pick_track_id,
       name: user.name,
       user_id: user.user_id,
       is_deactivated: user.is_deactivated
@@ -246,7 +245,6 @@ const TrackTileComponent = (props: TrackTileProps) => {
   const isOwner = currentUserId === track.owner_id
   const hideShare = !isOwner && track.field_visibility?.share === false
   const isReadonly = variant === 'readonly'
-  const isArtistPick = user?.artist_pick_track_id === track.track_id
 
   return (
     <TilePressBlockContext.Provider value={handlePressWithPropagationBlock}>
@@ -267,7 +265,7 @@ const TrackTileComponent = (props: TrackTileProps) => {
           isLongFormContent={
             track.genre === Genre.Podcasts || track.genre === Genre.Audiobooks
           }
-          isArtistPick={showArtistPick && isArtistPick}
+          isArtistPick={showArtistPick}
         />
         <TrackTileStats
           trackId={track.track_id}

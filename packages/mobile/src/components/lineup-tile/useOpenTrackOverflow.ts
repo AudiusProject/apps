@@ -10,7 +10,11 @@ import {
   OverflowSource,
   playbackPositionSelectors
 } from '@audius/common/store'
-import { Genre, removeNullable } from '@audius/common/utils'
+import {
+  Genre,
+  isTrackCollaborationAccepted,
+  removeNullable
+} from '@audius/common/utils'
 import { useDispatch, useSelector } from 'react-redux'
 
 const { open: openOverflowMenu } = mobileOverflowMenuUIActions
@@ -31,6 +35,7 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
     select: (track) => ({
       track_id: track.track_id,
       owner_id: track.owner_id,
+      collaborators: track.collaborators,
       genre: track.genre,
       is_unlisted: track.is_unlisted,
       is_scheduled_release: track.is_scheduled_release,
@@ -43,7 +48,7 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
       has_current_user_flagged_ai: track.has_current_user_flagged_ai
     })
   })
-  const { data: artistPickTrackId } = useUser(track?.owner_id, {
+  const { data: artistPickTrackId } = useUser(currentUserId, {
     select: (user) => user.artist_pick_track_id
   })
   const playbackStatus = useSelector(
@@ -56,7 +61,10 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
     const isLongFormContent =
       track.genre === Genre.Podcasts || track.genre === Genre.Audiobooks
     const isOwner = currentUserId === track.owner_id
-    const isArtistPick = isOwner && artistPickTrackId === track.track_id
+    const canSetArtistPick =
+      isOwner || isTrackCollaborationAccepted(track, currentUserId)
+    const isArtistPick =
+      canSetArtistPick && artistPickTrackId === track.track_id
     const canShare = !track.is_unlisted || isOwner
     const canEngage =
       includeSocial && !isOwner && !track.is_unlisted && hasStreamAccess
@@ -86,7 +94,7 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
           ? OverflowAction.MARK_AS_UNPLAYED
           : OverflowAction.MARK_AS_PLAYED
         : null,
-      isOwner && !isArtistPick ? OverflowAction.SET_ARTIST_PICK : null,
+      canSetArtistPick && !isArtistPick ? OverflowAction.SET_ARTIST_PICK : null,
       isArtistPick ? OverflowAction.UNSET_ARTIST_PICK : null,
       hideViewArtist ? null : OverflowAction.VIEW_ARTIST_PAGE,
       isOwner && !track.ddex_app ? OverflowAction.EDIT_TRACK : null,

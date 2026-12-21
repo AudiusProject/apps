@@ -293,9 +293,6 @@ const TrackPage = () => {
       isReposted={isReposted}
       isOwner={isOwner}
       currentUserId={accountUserId ?? null}
-      isArtistPick={
-        track && user ? user.artist_pick_track_id === track.track_id : false
-      }
       ddexApp={track?.ddex_app}
       isSaved={isSaved}
       isUnlisted={defaults.isUnlisted}

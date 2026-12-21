@@ -120,8 +120,7 @@ export const TrackTile = ({
       handle: user?.handle,
       name: user?.name,
       is_verified: user?.is_verified,
-      is_deactivated: user?.is_deactivated,
-      artist_pick_track_id: user?.artist_pick_track_id
+      is_deactivated: user?.is_deactivated
     })
   })
   const { user_id, is_deactivated: isOwnerDeactivated } =
@@ -153,8 +152,6 @@ export const TrackTile = ({
     comment_count: commentCount,
     comments_disabled: commentsDisabled
   } = trackWithFallback
-
-  const isArtistPick = partialUser?.artist_pick_track_id === trackId
 
   const { isFetchingNFTAccess, hasStreamAccess, isPreviewable } =
     useGatedContentAccess(trackWithFallback)
@@ -296,7 +293,6 @@ export const TrackTile = ({
         handle: partialUser?.handle || '',
         includeAddToPlaylist: !trackWithFallback.is_unlisted || isOwner,
         includeAddToAlbum: isOwner && !trackWithFallback.ddex_app,
-        includeArtistPick: isOwner,
         includeEdit: isOwner,
         ddexApp: track?.ddex_app,
         includeEmbed: !(trackWithFallback.is_unlisted || isStreamGated),
@@ -465,7 +461,7 @@ export const TrackTile = ({
                   )}
                 </Flex>
                 <Flex gap='s' alignItems='center'>
-                  {showArtistPick && isArtistPick ? (
+                  {showArtistPick ? (
                     <IconText icons={[{ icon: IconPin }]}>
                       {messages.artistPick}
                     </IconText>

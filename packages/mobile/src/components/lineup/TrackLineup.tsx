@@ -105,7 +105,7 @@ export type TrackLineupProps = {
   isTrending?: boolean
   tileVariant?: 'tile' | 'row'
   rankIconCount?: number
-  showArtistPick?: boolean
+  artistPickTrackId?: ID | null
   header?: SectionListProps<unknown>['ListHeaderComponent']
   LineupEmptyComponent?: SectionListProps<unknown>['ListEmptyComponent']
   ListFooterComponent?: SectionListProps<unknown>['ListFooterComponent']
@@ -140,7 +140,7 @@ export const TrackLineup = ({
   isTrending = false,
   tileVariant = 'tile',
   rankIconCount = 0,
-  showArtistPick = false,
+  artistPickTrackId,
   header,
   LineupEmptyComponent,
   ListFooterComponent,
@@ -360,7 +360,7 @@ export const TrackLineup = ({
               isTrending={isTrending}
               togglePlay={togglePlay}
               onPress={onPressItem}
-              showArtistPick={showArtistPick}
+              showArtistPick={entry.trackId === artistPickTrackId}
             />
             {delineator}
           </>
@@ -379,7 +379,7 @@ export const TrackLineup = ({
                 isTrending={isTrending}
                 togglePlay={togglePlay}
                 onPress={onPressItem}
-                showArtistPick={showArtistPick}
+                showArtistPick={entry.trackId === artistPickTrackId}
                 favoriteSource={favoriteSource}
                 repostSource={repostSource}
               />
@@ -402,7 +402,7 @@ export const TrackLineup = ({
       isTrending,
       togglePlay,
       onPressItem,
-      showArtistPick,
+      artistPickTrackId,
       favoriteSource,
       repostSource,
       delineatorMap

@@ -66,15 +66,13 @@ const TrackListItem = (props: TrackListItemProps) => {
     select: (user) => ({
       is_deactivated: user?.is_deactivated,
       handle: user?.handle,
-      name: user?.name,
-      artist_pick_track_id: user?.artist_pick_track_id
+      name: user?.name
     })
   })
   const {
     is_deactivated: isOwnerDeactivated = false,
     handle: userHandle,
-    name: userName,
-    artist_pick_track_id: artistPickTrackId
+    name: userName
   } = partialUser ?? {}
 
   if (forceSkeleton) {
@@ -141,7 +139,6 @@ const TrackListItem = (props: TrackListItemProps) => {
     includeRepost: true,
     includeShare: false,
     includeTrackPage: true,
-    isArtistPick: artistPickTrackId === track.track_id,
     isDeleted: deleted,
     isFavorited: track.has_current_user_saved,
     isOwner: false,

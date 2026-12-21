@@ -86,8 +86,7 @@ export const TrackRowTile = ({
       user_id: user?.user_id,
       handle: user?.handle,
       name: user?.name,
-      is_deactivated: user?.is_deactivated,
-      artist_pick_track_id: user?.artist_pick_track_id
+      is_deactivated: user?.is_deactivated
     })
   })
   const { user_id, is_deactivated: isOwnerDeactivated } =
@@ -127,8 +126,6 @@ export const TrackRowTile = ({
   const trackPosition = useSelector((state: CommonState) =>
     getTrackPosition(state, { trackId, userId: currentUserId })
   )
-  const isArtistPick =
-    showArtistPick && partialUser?.artist_pick_track_id === trackId
 
   const { isFetchingNFTAccess, hasStreamAccess, isPreviewable } =
     useGatedContentAccess(trackWithFallback)
@@ -193,7 +190,6 @@ export const TrackRowTile = ({
     handle: partialUser?.handle || '',
     includeAddToPlaylist: !isUnlisted || isOwner,
     includeAddToAlbum: isOwner && !trackWithFallback.ddex_app,
-    includeArtistPick: isOwner,
     includeEdit: isOwner,
     ddexApp: track?.ddex_app,
     includeEmbed: !(isUnlisted || isStreamGated),
@@ -316,7 +312,7 @@ export const TrackRowTile = ({
       menu={overflowMenu}
       playLabel={playLabel}
       context={
-        isArtistPick ? (
+        showArtistPick ? (
           <>
             <IconPin size='xs' color='subdued' />
             {messages.artistPick}
