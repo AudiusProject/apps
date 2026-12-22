@@ -4,17 +4,28 @@ import { useUser } from '@audius/common/api'
 import type { TimestampedComment } from '@audius/common/api'
 import type { ID } from '@audius/common/models'
 import { playbackSelectors } from '@audius/common/store'
+import {
+  getCurrentFavoriteMoment,
+  getFavoriteMomentDuringComment,
+  type FavoriteMoment
+} from '@audius/common/utils'
 import { useAppState } from '@react-native-community/hooks'
 import { Pressable, View } from 'react-native'
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated'
+import Animated, {
+  FadeInDown,
+  FadeOutDown,
+  ZoomIn
+} from 'react-native-reanimated'
 import TrackPlayer from 'react-native-track-player'
 import { useSelector } from 'react-redux'
 
-import { Flex, Text, useTheme } from '@audius/harmony-native'
+import { Flex, IconHeart, Text, useTheme } from '@audius/harmony-native'
 import { useCommentDrawer } from 'app/components/comments/CommentDrawerContext'
 import { ProfilePicture } from 'app/components/core'
 import { useContentWidth } from 'app/hooks/useContentWidth'
 import { useNavigation } from 'app/hooks/useNavigation'
+
+import { FavoriteBubble } from './FavoriteBubble'
 
 const { getSeek, getSeekCounter } = playbackSelectors
 
@@ -62,12 +73,13 @@ export const usePlaybackPosition = (isActive: boolean, mediaKey: string) => {
 type CommentBubbleProps = {
   trackId: ID
   comments: TimestampedComment[]
+  favoriteMoments: FavoriteMoment[]
   isActive: boolean
   mediaKey: string
 }
 
 export const CommentBubble = (props: CommentBubbleProps) => {
-  const { trackId, comments, isActive, mediaKey } = props
+  const { trackId, comments, favoriteMoments, isActive, mediaKey } = props
   const { spacing } = useTheme()
   const position = usePlaybackPosition(isActive, mediaKey)
 
@@ -88,6 +100,14 @@ export const CommentBubble = (props: CommentBubbleProps) => {
     return best
   }, [comments, position])
 
+  const favoriteMoment = comment
+    ? getFavoriteMomentDuringComment(
+        favoriteMoments,
+        position,
+        comment.trackTimestampS
+      )
+    : getCurrentFavoriteMoment(favoriteMoments, position)
+
   return (
     <View style={{ height: 0, zIndex: 1 }}>
       <View
@@ -106,7 +126,19 @@ export const CommentBubble = (props: CommentBubbleProps) => {
             entering={FadeInDown.duration(180)}
             exiting={FadeOutDown.duration(180)}
           >
-            <Bubble trackId={trackId} comment={comment} />
+            <Bubble
+              trackId={trackId}
+              comment={comment}
+              favoriteCount={favoriteMoment?.count}
+            />
+          </Animated.View>
+        ) : favoriteMoment ? (
+          <Animated.View
+            key={`favorite-${favoriteMoment.trackTimestampS}`}
+            entering={FadeInDown.duration(180)}
+            exiting={FadeOutDown.duration(180)}
+          >
+            <FavoriteBubble moment={favoriteMoment} />
           </Animated.View>
         ) : null}
       </View>
@@ -116,11 +148,14 @@ export const CommentBubble = (props: CommentBubbleProps) => {
 
 const Bubble = ({
   trackId,
-  comment
+  comment,
+  favoriteCount
 }: {
   trackId: ID
   comment: TimestampedComment
+  favoriteCount?: number
 }) => {
+  const { color } = useTheme()
   const navigation = useNavigation()
   const { open } = useCommentDrawer()
   const contentWidth = useContentWidth()
@@ -170,6 +205,16 @@ const Bubble = ({
           </Text>{' '}
           {comment.message}
         </Text>
+        {favoriteCount ? (
+          <Animated.View entering={ZoomIn.duration(180)}>
+            <Flex row alignItems='center' gap='xs'>
+              <IconHeart width={14} height={14} fill={color.primary.p300} />
+              <Text variant='body' size='s' strength='strong'>
+                {favoriteCount}
+              </Text>
+            </Flex>
+          </Animated.View>
+        ) : null}
       </Flex>
     </Pressable>
   )

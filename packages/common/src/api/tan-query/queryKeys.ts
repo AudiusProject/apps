@@ -25,6 +25,7 @@ export const QUERY_KEYS = {
   tracksByAlbum: 'tracksByAlbum',
   trackFileInfo: 'trackFileInfo',
   trackWaveformPeaks: 'trackWaveformPeaks',
+  trackFavoriteMoments: 'trackFavoriteMoments',
   stems: 'stems',
   user: 'user',
   userByHandle: 'userByHandle',

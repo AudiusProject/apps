@@ -373,6 +373,8 @@ models/TrackDownloadCountResponseData.ts
 models/TrackDownloadCountsResponse.ts
 models/TrackDownloadRequestBody.ts
 models/TrackElementWrite.ts
+models/TrackFavoriteMoment.ts
+models/TrackFavoriteMomentsResponse.ts
 models/TrackFavoritesResponse.ts
 models/TrackFeedItem.ts
 models/TrackId.ts

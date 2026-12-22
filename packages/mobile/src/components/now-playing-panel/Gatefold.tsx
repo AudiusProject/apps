@@ -72,6 +72,7 @@ export const Gatefold = ({ width, onClose }: GatefoldProps) => {
     isLongFormContent,
     isWaveformEnabled,
     timestampedComments,
+    favoriteMoments,
     onNext,
     onPrevious,
     onSeek
@@ -129,7 +130,7 @@ export const Gatefold = ({ width, onClose }: GatefoldProps) => {
               </Pressable>
             ) : null}
           </View>
-          <Flex pt='xl' pb='m'>
+          <Flex pv='xl'>
             <TrackInfo
               onPressTitle={handlePressTitle}
               track={track}
@@ -144,6 +145,7 @@ export const Gatefold = ({ width, onClose }: GatefoldProps) => {
               isOpen
               isPlaying={isPlaying && !isBuffering}
               comments={timestampedComments}
+              favoriteMoments={favoriteMoments}
               onPressIn={noop}
               onPressOut={noop}
             />

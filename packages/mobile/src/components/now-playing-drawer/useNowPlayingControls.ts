@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { useTimestampedComments, useUser } from '@audius/common/api'
+import {
+  useTimestampedComments,
+  useTrackFavoriteMoments,
+  useUser
+} from '@audius/common/api'
 import { useCurrentTrack, useFeatureFlag } from '@audius/common/hooks'
 import { FeatureFlags } from '@audius/common/services'
 import { playbackActions, playbackSelectors } from '@audius/common/store'
@@ -17,7 +21,8 @@ import { useCurrentTrackDuration } from './useCurrentTrackDuration'
 import { useDominantArtworkColors } from './useDominantArtworkColors'
 
 const { seekTo: seek, reset, next, previous } = playbackActions
-const { getPlaying, getTrackId, getCounter, getBuffering } = playbackSelectors
+const { getPlaying, getTrackId, getCounter, getBuffering, getPreviewing } =
+  playbackSelectors
 
 export const useNowPlayingControls = (isVisible: boolean) => {
   const dispatch = useDispatch()
@@ -25,6 +30,7 @@ export const useNowPlayingControls = (isVisible: boolean) => {
   const currentTrackId = useSelector(getTrackId)
   const isPlaying = useSelector(getPlaying)
   const isBuffering = useSelector(getBuffering)
+  const isPreviewing = useSelector(getPreviewing)
   const track = useCurrentTrack()
   const trackDuration = useCurrentTrackDuration()
   const trackId = track?.track_id
@@ -41,6 +47,10 @@ export const useNowPlayingControls = (isVisible: boolean) => {
   const timestampedComments = useTimestampedComments(
     trackId,
     (!!isNowPlayingCommentsEnabled || !!isWaveformEnabled) && isVisible
+  )
+  const favoriteMoments = useTrackFavoriteMoments(
+    trackId,
+    !!isWaveformEnabled && isVisible && !isPreviewing
   )
 
   useEffect(() => {
@@ -95,6 +105,7 @@ export const useNowPlayingControls = (isVisible: boolean) => {
     isNowPlayingCommentsEnabled: !!isNowPlayingCommentsEnabled,
     isWaveformEnabled: !!isWaveformEnabled,
     timestampedComments,
+    favoriteMoments,
     onNext,
     onPrevious,
     onSeek

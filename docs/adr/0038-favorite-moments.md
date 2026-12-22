@@ -22,3 +22,24 @@ A favorite records how far into the song the listener was, so players can pop a 
 ### `packages/common/src/api/tan-query/tracks/useFavoriteTrack.ts`
 
 - `useFavoriteTrack` reads the playing track from the store when the heart is tapped. Selecting it instead would re-render every tile in a lineup on each track change.
+
+### `packages/common/src/utils/favoriteMoments.ts`
+
+- A moment shows for four seconds and the api keeps moments at least eight seconds apart, so two never show at once.
+
+### `packages/common/src/api/tan-query/tracks/useTrackFavoriteMoments.ts`
+
+- `useTrackFavoriteMoments` is behind the `favorite_moments` flag, on by default, so hearts can be turned off without a release.
+- It returns no moments while disabled, even with some cached, because the caller disables it for previews, whose position doesn't match the song's.
+
+### `packages/mobile/src/components/now-playing-drawer/WaveformScrubber.tsx`
+
+- The waveform is drawn `RIPPLE_HEADROOM` taller than the space it takes, so a full-height bar can jump under a heart without being clipped.
+
+### `packages/mobile/src/components/now-playing-drawer/FavoriteHeart.tsx`
+
+- The heart's timeline runs with `ReduceMotion.Never` and checks `useReducedMotion` itself. By default Reanimated skips to the end of an animation when motion is reduced, which would leave the heart already faded out.
+
+### `packages/mobile/src/components/now-playing-drawer/CommentBubble.tsx`
+
+- A comment keeps the line when a favorite lands during it, and the heart and count join its end. A lone favorite by someone the listener doesn't follow gets the heart with no line, because "1 person" says nothing.
