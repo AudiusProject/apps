@@ -125,6 +125,9 @@ const getInitialBpm = (bpm: number | null | undefined) => {
 }
 
 export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
+  )
   const [{ value: isrcValue }, _ignored2, { setValue: setIsrc }] =
     useTrackField<SingleTrackEditValues[typeof ISRC]>(ISRC)
   const [{ value: releaseDate }, _ignored3, { setValue: setReleaseDate }] =
@@ -340,7 +343,7 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
       )
     }
 
-    if (isAiGenerated) {
+    if (isAiLabelsEnabled && isAiGenerated) {
       value.push(
         <SelectedValue
           key={messages.aiGenerated.value}
@@ -367,6 +370,7 @@ export const AdvancedField = ({ isUpload }: AdvancedFieldProps) => {
     musicalKey,
     commentsDisabled,
     feedbackRequested,
+    isAiLabelsEnabled,
     isAiGenerated,
     isCover
   ])
@@ -394,6 +398,9 @@ const AdvancedModalFields = ({ isUpload }: { isUpload?: boolean }) => {
   const [, , { setValue: setBpmValue }] = useField<string>(BPM)
   const { isEnabled: isFeedbackEnabled } = useFeatureFlag(
     FeatureFlags.TRACK_FEEDBACK_REQUESTS
+  )
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
   )
 
   const bpmMaskedInputProps = useBpmMaskedInput({
@@ -482,11 +489,13 @@ const AdvancedModalFields = ({ isUpload }: { isUpload?: boolean }) => {
           description={messages.feedbackRequested.description}
         />
       ) : null}
-      <SwitchRowField
-        name={AI_GENERATED}
-        header={messages.aiGenerated.header}
-        description={messages.aiGenerated.description}
-      />
+      {isAiLabelsEnabled ? (
+        <SwitchRowField
+          name={AI_GENERATED}
+          header={messages.aiGenerated.header}
+          description={messages.aiGenerated.description}
+        />
+      ) : null}
       <Divider />
       <div className={cn(layoutStyles.col, layoutStyles.gap6)}>
         <Text variant='title' size='l' tag='h3'>
