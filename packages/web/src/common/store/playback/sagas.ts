@@ -810,16 +810,14 @@ function* watchQueueAutoplay() {
 
       const currentSeed = seedTrackId ? [seedTrackId] : []
       const stationSeeds = getStationSeedTrackIds(stationSource)
-      let tracks = yield* call(
-        fetchRecommendedAutoplayTracks,
+      let tracks = yield* fetchRecommendedAutoplayTracks(
         stationSource ? stationSeeds : currentSeed,
         genre,
         exclusionList,
         currentUserId
       )
       if (stationSource && tracks.length === 0) {
-        tracks = yield* call(
-          fetchRecommendedAutoplayTracks,
+        tracks = yield* fetchRecommendedAutoplayTracks(
           currentSeed,
           genre,
           exclusionList,
