@@ -258,7 +258,11 @@ describe('TracksApi', () => {
     it('sends the song position in the metadata', async () => {
       const manageEntity = vitest
         .spyOn(entityManager, 'manageEntity')
-        .mockResolvedValueOnce({ blockHash: 'a', blockNumber: 1 })
+        .mockResolvedValueOnce({
+          transactionHash: 'a',
+          blockHash: 'a',
+          blockNumber: 1
+        })
 
       await tracks.favoriteTrack({
         userId: '7eP5n',
