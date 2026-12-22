@@ -29,8 +29,7 @@ A favorite records how far into the song the listener was, so players can pop a 
 
 ### `packages/common/src/api/tan-query/tracks/useTrackFavoriteMoments.ts`
 
-- `useTrackFavoriteMoments` is behind the `favorite_moments` flag, on by default, so hearts can be turned off without a release.
-- It returns no moments while disabled, even with some cached, because the caller disables it for previews, whose position doesn't match the song's.
+- `useTrackFavoriteMoments` returns no moments while disabled, even with some cached, because the caller disables it for previews, whose position doesn't match the song's.
 
 ### `packages/mobile/src/components/now-playing-drawer/WaveformScrubber.tsx`
 

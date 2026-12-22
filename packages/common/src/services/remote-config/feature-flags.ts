@@ -19,8 +19,7 @@ export enum FeatureFlags {
   DASHBOARD_TOP_CITIES = 'dashboard_top_cities',
   TRENDING_GENRE_NOTIFICATION = 'trending_genre_notification',
   MOBILE_LISTEN_BEFORE_SIGN_UP = 'mobile_listen_before_sign_up',
-  AI_TRACK_LABELS = 'ai_track_labels',
-  FAVORITE_MOMENTS = 'favorite_moments'
+  AI_TRACK_LABELS = 'ai_track_labels'
 }
 
 type FlagDefaults = Record<FeatureFlags, boolean>
@@ -62,6 +61,5 @@ export const flagDefaults: FlagDefaults = {
   [FeatureFlags.DASHBOARD_TOP_CITIES]: false,
   [FeatureFlags.TRENDING_GENRE_NOTIFICATION]: false,
   [FeatureFlags.MOBILE_LISTEN_BEFORE_SIGN_UP]: true,
-  [FeatureFlags.AI_TRACK_LABELS]: false,
-  [FeatureFlags.FAVORITE_MOMENTS]: true
+  [FeatureFlags.AI_TRACK_LABELS]: false
 }

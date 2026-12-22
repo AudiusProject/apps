@@ -2,9 +2,7 @@ import { Id, OptionalHashId, OptionalId } from '@audius/sdk'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useQueryContext } from '~/api/tan-query/utils'
-import { useFeatureFlag } from '~/hooks/useFeatureFlag'
 import { ID } from '~/models/Identifiers'
-import { FeatureFlags } from '~/services/remote-config'
 import type { FavoriteMoment } from '~/utils/favoriteMoments'
 
 import { QUERY_KEYS } from '../queryKeys'
@@ -33,10 +31,6 @@ export const useTrackFavoriteMoments = (
   const { audiusSdk } = useQueryContext()
   const queryClient = useQueryClient()
   const { data: currentUserId } = useCurrentUserId()
-  const { isEnabled: isFlagEnabled } = useFeatureFlag(
-    FeatureFlags.FAVORITE_MOMENTS
-  )
-  const isEnabled = enabled && !!isFlagEnabled
 
   const { data } = useQuery({
     queryKey: getTrackFavoriteMomentsQueryKey(trackId, currentUserId),
@@ -56,9 +50,9 @@ export const useTrackFavoriteMoments = (
         followedUserId: OptionalHashId.parse(followedUserId)
       }))
     },
-    enabled: isEnabled && !!trackId && trackId > 0,
+    enabled: enabled && !!trackId && trackId > 0,
     retry: false
   })
 
-  return isEnabled && data ? data : NO_MOMENTS
+  return enabled && data ? data : NO_MOMENTS
 }
