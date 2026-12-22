@@ -1,6 +1,6 @@
 # 0036. AI-generated track labels and crowd flagging
 
-- Status: Accepted
+- Status: Accepted, paused behind a flag since 2026-12-22
 - Date: 2026-12-17
 
 ## Context
@@ -18,7 +18,7 @@ Audius needs a way to mark AI-made tracks. Detection software was ruled out on D
 - Editorial rule: no reposts, playlist spots, contests or features for labeled tracks. The label is what editors check.
 - The artist can ask for a second look at a label a reviewer confirmed (not one they set). The label stays until a reviewer decides again.
 - Reviewers work in the AI Review page of the admin control panel (AudiusProject/admin-control-panel), signed in with their Audius Google account. It shows the queue and weekly counts (flags, queued, confirmed, overturned) and records the reviewer's email with each decision.
-- The toggle, label and menu items are always on. They shipped behind an `ai_track_labels` feature flag, which was dropped on Dec 17, 2026 to make the feature permanent.
+- Labels are paused as of Dec 22, 2026. Clients gate the toggle, label and menu items behind the `ai_track_labels` feature flag, and the api gates the label fields, the flag and appeal endpoints and the trending exclusion behind `aiTrackLabelsEnabled`. Both are off by default. Saved marks, flags and reviews are kept, so turning labels back on needs both switches and no data work.
 
 ## Consequences
 
