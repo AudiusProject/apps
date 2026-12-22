@@ -303,13 +303,7 @@ const ProfileHeader = ({
               </div>
             </div>
 
-            <Flex
-              gap='s'
-              justifyContent='flex-end'
-              wrap='wrap'
-              flex={1}
-              mb='s'
-            >
+            <Flex gap='s' justifyContent='flex-end' wrap='wrap' flex={1} mb='s'>
               {isArtist ? (
                 <>
                   <ProfileStationButton userId={userId} size='small' />
