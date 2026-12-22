@@ -27,6 +27,9 @@ export const AdvancedScreen = () => {
   const { isEnabled: isFeedbackEnabled } = useFeatureFlag(
     FeatureFlags.TRACK_FEEDBACK_REQUESTS
   )
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
+  )
 
   useEffect(() => {
     if (commentsDisabled && feedbackRequested) {
@@ -58,11 +61,13 @@ export const AdvancedScreen = () => {
         ) : (
           <></>
         )}
-        <SwitchRowField
-          name='is_ai_generated'
-          label={messages.aiGenerated.header}
-          description={messages.aiGenerated.description}
-        />
+        {isAiLabelsEnabled ? (
+          <SwitchRowField
+            name='is_ai_generated'
+            label={messages.aiGenerated.header}
+            description={messages.aiGenerated.description}
+          />
+        ) : null}
         <LicenseTypeField />
         <IsrcField />
         <CoverAttributionField />

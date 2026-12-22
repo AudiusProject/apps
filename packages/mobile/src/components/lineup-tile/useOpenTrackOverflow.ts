@@ -1,8 +1,9 @@
 import { useCallback } from 'react'
 
 import { useCurrentUserId, useTrack, useUser } from '@audius/common/api'
-import { useGatedTrackAccess } from '@audius/common/hooks'
+import { useFeatureFlag, useGatedTrackAccess } from '@audius/common/hooks'
 import type { ID } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
   canStartStation,
   getAiLabelOverflowActions,
@@ -50,6 +51,9 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
       can_start_station: canStartStation(track)
     })
   })
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
+  )
   const { data: artistPickTrackId } = useUser(currentUserId, {
     select: (user) => user.artist_pick_track_id
   })
@@ -106,6 +110,7 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
         : null,
       isOwner && !track.ddex_app ? OverflowAction.DELETE_TRACK : null,
       ...getAiLabelOverflowActions({
+        isEnabled: isAiLabelsEnabled,
         isOwner,
         track
       })
@@ -126,6 +131,7 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
     hasStreamAccess,
     hideViewArtist,
     playbackStatus,
+    isAiLabelsEnabled,
     dispatch
   ])
 }

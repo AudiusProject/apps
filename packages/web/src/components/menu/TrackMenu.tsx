@@ -10,7 +10,7 @@ import {
   useToggleFavoriteTrack,
   useTrack
 } from '@audius/common/api'
-import { useStartTrackStation } from '@audius/common/hooks'
+import { useFeatureFlag, useStartTrackStation } from '@audius/common/hooks'
 import {
   ShareSource,
   RepostSource,
@@ -19,6 +19,7 @@ import {
   ID,
   Name
 } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 import {
   cacheCollectionsActions,
   tracksSocialActions,
@@ -166,6 +167,9 @@ const TrackMenu = ({
   const dispatch = useDispatch()
   const { data: currentUserId } = useCurrentUserId()
   const { mutate: rejectTrackCollaboration } = useRejectTrackCollaboration()
+  const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
+    FeatureFlags.AI_TRACK_LABELS
+  )
   const { mutate: toggleAiFlag } = useToggleAiFlag()
   const { mutate: appealAiLabel } = useAppealAiLabel()
   const startTrackStation = useStartTrackStation()
@@ -432,45 +436,45 @@ const TrackMenu = ({
       }
     }
 
-    const aiMenuItems: PopupMenuItem[] =
-      isDeleted || !currentUserId
-        ? []
-        : getAiLabelOverflowActions({
-            isOwner: !!isOwner,
-            track: partialTrack
-          }).map((action) =>
-            action === OverflowAction.APPEAL_AI_LABEL
-              ? {
-                  text: messages.appealAiLabel,
-                  onClick: () =>
-                    appealAiLabel(
-                      { trackId },
-                      {
-                        onSuccess: () => toast(messages.appealedAiLabel),
-                        onError: () => toast(messages.somethingWrong)
-                      }
-                    )
-                }
-              : {
-                  text:
-                    action === OverflowAction.FLAG_AS_AI
-                      ? messages.flagAsAi
-                      : messages.unflagAsAi,
-                  onClick: () =>
-                    toggleAiFlag(
-                      { trackId },
-                      {
-                        onSuccess: () =>
-                          toast(
-                            action === OverflowAction.FLAG_AS_AI
-                              ? messages.flaggedAsAi
-                              : messages.unflaggedAsAi
-                          ),
-                        onError: () => toast(messages.somethingWrong)
-                      }
-                    )
-                }
-          )
+    const aiMenuItems: PopupMenuItem[] = isDeleted
+      ? []
+      : getAiLabelOverflowActions({
+          isEnabled: isAiLabelsEnabled && !!currentUserId,
+          isOwner: !!isOwner,
+          track: partialTrack
+        }).map((action) =>
+          action === OverflowAction.APPEAL_AI_LABEL
+            ? {
+                text: messages.appealAiLabel,
+                onClick: () =>
+                  appealAiLabel(
+                    { trackId },
+                    {
+                      onSuccess: () => toast(messages.appealedAiLabel),
+                      onError: () => toast(messages.somethingWrong)
+                    }
+                  )
+              }
+            : {
+                text:
+                  action === OverflowAction.FLAG_AS_AI
+                    ? messages.flagAsAi
+                    : messages.unflagAsAi,
+                onClick: () =>
+                  toggleAiFlag(
+                    { trackId },
+                    {
+                      onSuccess: () =>
+                        toast(
+                          action === OverflowAction.FLAG_AS_AI
+                            ? messages.flaggedAsAi
+                            : messages.unflaggedAsAi
+                        ),
+                      onError: () => toast(messages.somethingWrong)
+                    }
+                  )
+              }
+        )
 
     const menu: { items: PopupMenuItem[] } = { items: [] }
 

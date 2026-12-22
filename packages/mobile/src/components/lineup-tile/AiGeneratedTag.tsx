@@ -1,5 +1,7 @@
 import { useTrack } from '@audius/common/api'
+import { useFeatureFlag } from '@audius/common/hooks'
 import type { ID } from '@audius/common/models'
+import { FeatureFlags } from '@audius/common/services'
 
 import { IconSparkles, IconText } from '@audius/harmony-native'
 
@@ -8,11 +10,12 @@ const messages = {
 }
 
 export const AiGeneratedTag = ({ trackId }: { trackId?: ID }) => {
+  const { isEnabled } = useFeatureFlag(FeatureFlags.AI_TRACK_LABELS)
   const { data: isAiLabeled } = useTrack(trackId, {
     select: (track) => !!track.is_ai_labeled,
     enabled: !!trackId
   })
-  if (!isAiLabeled) return null
+  if (!isEnabled || !isAiLabeled) return null
   return (
     <IconText icons={[{ icon: IconSparkles }]}>{messages.aiGenerated}</IconText>
   )
