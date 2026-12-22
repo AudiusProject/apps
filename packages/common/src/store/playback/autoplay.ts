@@ -1,3 +1,4 @@
+import { isStationQueueSource } from './station'
 import { QueueSource, RepeatMode } from './types'
 
 export const AUTOPLAY_LOOKAHEAD = 5
@@ -21,7 +22,9 @@ export const shouldQueueAutoplay = ({
   skip,
   ignoreSkip
 }: ShouldQueueAutoplayArgs) => {
-  if (index < 0 || shuffle) return false
+  if (index < 0) return false
+  if (isStationQueueSource(source)) return index + AUTOPLAY_LOOKAHEAD >= length
+  if (shuffle) return false
   const isNotRepeating =
     repeatMode === RepeatMode.OFF ||
     (repeatMode === RepeatMode.SINGLE && (skip || ignoreSkip))

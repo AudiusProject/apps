@@ -29,7 +29,8 @@ import {
   playbackRateValueMap,
   gatedContentSelectors,
   OverflowActionCallbacks,
-  PurchaseableContentType
+  PurchaseableContentType,
+  canStartStation
 } from '@audius/common/store'
 import { Genre, route } from '@audius/common/utils'
 import {
@@ -294,6 +295,7 @@ const NowPlaying = g(
             ? OverflowAction.UNFAVORITE
             : OverflowAction.FAVORITE
           : null,
+        canStartStation(track) ? OverflowAction.START_STATION : null,
         isOwner ? OverflowAction.ADD_TO_ALBUM : null,
         !track?.is_unlisted || isOwner ? OverflowAction.ADD_TO_PLAYLIST : null,
         OverflowAction.VIEW_TRACK_PAGE,

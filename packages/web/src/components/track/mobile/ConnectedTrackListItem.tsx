@@ -15,7 +15,8 @@ import {
   usePremiumContentPurchaseModal,
   OverflowAction,
   PurchaseableContentType,
-  OverflowSource
+  OverflowSource,
+  canStartStation
 } from '@audius/common/store'
 import { connect, useDispatch } from 'react-redux'
 import { Dispatch } from 'redux'
@@ -60,11 +61,16 @@ const ConnectedTrackListItem = (props: ConnectedTrackListItemProps) => {
     select: (track) => {
       return {
         ownerId: track?.owner_id,
-        albumBacklink: track?.album_backlink
+        albumBacklink: track?.album_backlink,
+        canStartStation: canStartStation(track)
       }
     }
   })
-  const { ownerId, albumBacklink } = partialTrack ?? {}
+  const {
+    ownerId,
+    albumBacklink,
+    canStartStation: showStartStation
+  } = partialTrack ?? {}
   const { data: user } = useUser(ownerId)
   const dispatch = useDispatch()
   const { onOpen: openPremiumContentPurchaseModal } =
@@ -91,6 +97,7 @@ const ConnectedTrackListItem = (props: ConnectedTrackListItemProps) => {
         : isSaved
           ? OverflowAction.UNFAVORITE
           : OverflowAction.FAVORITE,
+      showStartStation && !isDeleted ? OverflowAction.START_STATION : null,
       user?.user_id === currentUserId && !ddexApp
         ? OverflowAction.ADD_TO_ALBUM
         : null,

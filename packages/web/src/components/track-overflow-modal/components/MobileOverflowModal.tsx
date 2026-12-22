@@ -23,6 +23,7 @@ type MobileOverflowModalProps = {
   onFollow?: () => void
   onUnfollow?: () => void
   onPurchase?: () => void
+  onStartStation?: () => void
 }
 
 const rowMessageMap = {
@@ -53,7 +54,8 @@ const rowMessageMap = {
   [OverflowAction.DELETE_TRACK]: 'Delete Track',
   [OverflowAction.MARK_AS_PLAYED]: 'Mark as Played',
   [OverflowAction.MARK_AS_UNPLAYED]: 'Mark as Unplayed',
-  [OverflowAction.PURCHASE_TRACK]: 'Purchase Track'
+  [OverflowAction.PURCHASE_TRACK]: 'Purchase Track',
+  [OverflowAction.START_STATION]: 'Start Station'
 }
 
 const MobileOverflowModal = ({
@@ -76,7 +78,8 @@ const MobileOverflowModal = ({
   onVisitCollectionPage,
   onFollow,
   onUnfollow,
-  onPurchase
+  onPurchase,
+  onStartStation
 }: MobileOverflowModalProps) => {
   const rowCallbacks = {
     [OverflowAction.REPOST]: onRepost,
@@ -101,6 +104,7 @@ const MobileOverflowModal = ({
     [OverflowAction.FOLLOW]: onFollow,
     [OverflowAction.UNFOLLOW]: onUnfollow,
     [OverflowAction.PURCHASE_TRACK]: onPurchase,
+    [OverflowAction.START_STATION]: onStartStation,
     [OverflowAction.REMOVE_FROM_PLAYLIST]: () => {},
     [OverflowAction.EDIT_TRACK]: () => {},
     [OverflowAction.RELEASE_NOW]: () => {},

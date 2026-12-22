@@ -15,6 +15,7 @@ import {
   isContentUSDCPurchaseGated
 } from '@audius/common/models'
 import {
+  canStartStation,
   mobileOverflowMenuUIActions,
   OverflowAction,
   OverflowSource,
@@ -278,6 +279,9 @@ const TrackListItemComponent = (props: TrackListItemComponentProps) => {
       !isLocked && (!isUnlisted || isTrackOwner)
         ? OverflowAction.ADD_TO_QUEUE
         : null,
+      !isDeleted && canStartStation(track)
+        ? OverflowAction.START_STATION
+        : null,
       !isUnlisted || isTrackOwner ? OverflowAction.SHARE : null,
       !isTrackOwner && !isLocked && !isUnlisted
         ? has_current_user_saved
@@ -334,6 +338,7 @@ const TrackListItemComponent = (props: TrackListItemComponentProps) => {
     playbackPositionStatus,
     isContextPlaylistOwner,
     dispatch,
+    track,
     track_id,
     contextPlaylistId,
     isPurchaseGated

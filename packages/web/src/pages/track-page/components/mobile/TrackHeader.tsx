@@ -10,7 +10,11 @@ import {
   AccessConditions,
   isContentTokenGated
 } from '@audius/common/models'
-import { OverflowAction, PurchaseableContentType } from '@audius/common/store'
+import {
+  OverflowAction,
+  PurchaseableContentType,
+  canStartStation
+} from '@audius/common/store'
 import {
   Nullable,
   formatReleaseDate,
@@ -191,7 +195,8 @@ const TrackHeader = ({
         release_date: track?.release_date,
         ddex_app: track?.ddex_app,
         permalink: track?.permalink,
-        share_key: track?.share_key
+        share_key: track?.share_key,
+        canStartStation: canStartStation(track)
       }
     }
   })
@@ -201,7 +206,8 @@ const TrackHeader = ({
     release_date,
     ddex_app,
     permalink,
-    share_key: shareKey
+    share_key: shareKey,
+    canStartStation: showStartStation
   } = partialTrack ?? {}
 
   const dispatch = useDispatch()
@@ -247,6 +253,7 @@ const TrackHeader = ({
         : isSaved
           ? OverflowAction.UNFAVORITE
           : OverflowAction.FAVORITE,
+      showStartStation ? OverflowAction.START_STATION : null,
       isOwner && !ddex_app ? OverflowAction.ADD_TO_ALBUM : null,
       isOwner || !isUnlisted ? OverflowAction.ADD_TO_PLAYLIST : null,
       albumInfo ? OverflowAction.VIEW_ALBUM_PAGE : null,

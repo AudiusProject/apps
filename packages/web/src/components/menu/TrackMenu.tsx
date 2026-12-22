@@ -10,6 +10,7 @@ import {
   useToggleFavoriteTrack,
   useTrack
 } from '@audius/common/api'
+import { useStartTrackStation } from '@audius/common/hooks'
 import {
   ShareSource,
   RepostSource,
@@ -32,6 +33,7 @@ import {
   useHostRemixContestModal,
   QueueSource,
   OverflowAction,
+  canStartStation,
   getAiLabelOverflowActions
 } from '@audius/common/store'
 import {
@@ -89,6 +91,7 @@ const messages = {
   editRemixContest: 'Edit Remix Contest',
   playNext: 'Play Next',
   addToQueue: 'Add to Queue',
+  startStation: 'Start Station',
   willPlayNext: 'Will play next',
   addedToQueue: 'Added to queue',
   removeCollaboration: 'Remove Me as Collaborator',
@@ -165,6 +168,7 @@ const TrackMenu = ({
   const { mutate: rejectTrackCollaboration } = useRejectTrackCollaboration()
   const { mutate: toggleAiFlag } = useToggleAiFlag()
   const { mutate: appealAiLabel } = useAppealAiLabel()
+  const startTrackStation = useStartTrackStation()
   const { onOpen: openDeleteTrackConfirmation } =
     useDeleteTrackConfirmationModal()
   const { onOpen: openHostRemixContest } = useHostRemixContestModal()
@@ -178,7 +182,14 @@ const TrackMenu = ({
         'owner_id',
         'is_ai_generated',
         'is_ai_labeled',
-        'has_current_user_flagged_ai'
+        'has_current_user_flagged_ai',
+        'genre',
+        'is_delete',
+        'is_unlisted',
+        'is_stream_gated',
+        'stream_conditions',
+        'preview_cid',
+        'access'
       ])
   })
 
@@ -406,6 +417,11 @@ const TrackMenu = ({
       }
     }
 
+    const startStationMenuItem = {
+      text: messages.startStation,
+      onClick: () => startTrackStation(trackId)
+    }
+
     const leaveCollaborationMenuItem: PopupMenuItem = {
       text: messages.removeCollaboration,
       onClick: () => {
@@ -472,6 +488,9 @@ const TrackMenu = ({
     }
     if (includeAddToQueue && !isDeleted && (!isUnlisted || isOwner)) {
       menu.items.push(addToQueueMenuItem)
+    }
+    if (!isDeleted && canStartStation(partialTrack)) {
+      menu.items.push(startStationMenuItem)
     }
     if (includeShare && !isDeleted) {
       menu.items.push(shareMenuItem)

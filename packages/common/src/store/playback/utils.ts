@@ -1,9 +1,13 @@
 import { Track, isContentUSDCPurchaseGated } from '~/models/Track'
+import { isLongFormContent } from '~/utils/isLongFormContent'
 
 import { PlayerBehavior } from './types'
 
 export function calculatePlayerBehavior(
-  track?: Track | null,
+  track?: Pick<
+    Track,
+    'preview_cid' | 'stream_conditions' | 'is_stream_gated' | 'access'
+  > | null,
   playerBehavior?: PlayerBehavior
 ) {
   if (!track) {
@@ -37,3 +41,24 @@ export function calculatePlayerBehavior(
   }
   return { shouldSkip, shouldPreview }
 }
+
+export const canStartStation = (
+  track:
+    | Pick<
+        Track,
+        | 'genre'
+        | 'is_delete'
+        | 'is_unlisted'
+        | 'preview_cid'
+        | 'stream_conditions'
+        | 'is_stream_gated'
+        | 'access'
+      >
+    | null
+    | undefined
+) =>
+  !!track &&
+  !track.is_delete &&
+  !track.is_unlisted &&
+  !isLongFormContent(track) &&
+  !calculatePlayerBehavior(track).shouldSkip

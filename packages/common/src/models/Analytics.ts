@@ -592,7 +592,8 @@ export enum PlaybackSource {
   CHAT_PLAYLIST_TRACK = 'chat_playlist_track',
   SEARCH_PAGE = 'search page',
   EXCLUSIVE_TRACKS_PAGE = 'exclusive tracks page',
-  WEEKLY_ROTATION = 'weekly rotation'
+  WEEKLY_ROTATION = 'weekly rotation',
+  STATION = 'station'
 }
 
 type PlaybackPlay = {

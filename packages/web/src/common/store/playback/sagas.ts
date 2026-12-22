@@ -12,17 +12,19 @@ import {
   Kind,
   Name,
   PlaybackSource as AnalyticsPlaybackSource,
-  Track,
-  UserTrackMetadata
+  Track
 } from '@audius/common/models'
 import { IntKeys } from '@audius/common/services'
 import {
   cacheActions,
   calculatePlayerBehavior,
+  findStationQueueSource,
   gatedContentSelectors,
   getContext,
   getResumeSeconds,
   getSDK,
+  getStationSeedTrackIds,
+  interleaveTracks,
   playbackActions,
   playbackSelectors,
   QueueSource,
@@ -41,8 +43,10 @@ import {
   waitForAccount
 } from '@audius/common/utils'
 import { Id, OptionalId } from '@audius/sdk'
+import { uniqBy } from 'lodash'
 import { EventChannel, eventChannel } from 'redux-saga'
 import {
+  all,
   call,
   delay,
   put,
@@ -655,7 +659,9 @@ function* handleQueueAutoplay({
   const length = yield* select(getLength)
   const shuffle = yield* select(getShuffle)
   const repeatMode = yield* select(getRepeat)
-  const source = yield* select(getCurrentSource)
+  const queue = yield* select(getPlaybackQueue)
+  const stationSource = findStationQueueSource(queue, index)
+  const source = stationSource ?? (yield* select(getCurrentSource))
 
   if (
     shouldQueueAutoplay({
@@ -673,7 +679,6 @@ function* handleQueueAutoplay({
       source === QueueSource.TRACK_TRACKS && trackPageTrackId
         ? [trackPageTrackId]
         : []
-    const queue = yield* select(getPlaybackQueue)
     const queuedTrackIds = queue
       .map((entry) => entry.trackId)
       .filter((id): id is number => typeof id === 'number')
@@ -690,6 +695,7 @@ function* handleQueueAutoplay({
     yield* put(
       playbackActions.queueAutoplay({
         seedTrackId: track?.track_id ?? null,
+        stationSource,
         genre: track?.genre ?? '',
         exclusionList,
         currentUserId: userId
@@ -698,41 +704,72 @@ function* handleQueueAutoplay({
   }
 }
 
+function* getAutoplayLimit() {
+  const remoteConfigInstance = yield* getContext('remoteConfigInstance')
+  return remoteConfigInstance.getRemoteVar(IntKeys.AUTOPLAY_LIMIT) || 10
+}
+
+function* fetchRelatedTracks(
+  seedTrackId: number,
+  exclusionList: number[],
+  currentUserId: Nullable<number> | undefined
+) {
+  const sdk = yield* getSDK()
+  const limit = yield* call(getAutoplayLimit)
+  try {
+    const { data = [] } = yield* call(
+      [sdk.tracks, sdk.tracks.getRelatedTracks],
+      {
+        trackId: Id.parse(seedTrackId),
+        exclusionList: exclusionList.map((id) => Id.parse(id)),
+        limit,
+        userId: OptionalId.parse(currentUserId)
+      }
+    )
+    return data
+  } catch (e) {
+    console.error('Failed to fetch related tracks for autoplay', e)
+    return []
+  }
+}
+
 function* fetchRecommendedAutoplayTracks(
-  seedTrackId: Nullable<number> | undefined,
+  seedTrackIds: number[],
   genre: string,
   exclusionList: number[],
   currentUserId: Nullable<number> | undefined
 ) {
-  const remoteConfigInstance = yield* getContext('remoteConfigInstance')
-  const sdk = yield* getSDK()
-  const limit = remoteConfigInstance.getRemoteVar(IntKeys.AUTOPLAY_LIMIT) || 10
-  const userId = OptionalId.parse(currentUserId)
-
-  let data: Awaited<ReturnType<typeof sdk.tracks.getRelatedTracks>>['data']
-  if (seedTrackId) {
-    try {
-      ;({ data } = yield* call([sdk.tracks, sdk.tracks.getRelatedTracks], {
-        trackId: Id.parse(seedTrackId),
-        exclusionList: exclusionList.map((id) => Id.parse(id)),
+  const relatedTracks = yield* all(
+    seedTrackIds.map((seedTrackId) =>
+      call(fetchRelatedTracks, seedTrackId, exclusionList, currentUserId)
+    )
+  )
+  let data = interleaveTracks(relatedTracks)
+  if (data.length === 0) {
+    const sdk = yield* getSDK()
+    const limit = yield* call(getAutoplayLimit)
+    const recommended = yield* call(
+      [sdk.tracks, sdk.tracks.getRecommendedTracks],
+      {
+        genre,
+        exclusionList,
         limit,
-        userId
-      }))
-    } catch (e) {
-      console.error('Failed to fetch related tracks for autoplay', e)
-    }
-  }
-  if (!data?.length) {
-    ;({ data } = yield* call([sdk.tracks, sdk.tracks.getRecommendedTracks], {
-      genre,
-      exclusionList,
-      limit,
-      userId
-    }))
+        userId: OptionalId.parse(currentUserId)
+      }
+    )
+    data = recommended.data ?? []
   }
   const tracks = transformAndCleanList(data, userTrackMetadataFromSDK)
   yield* call(primeTrackDataSaga, tracks)
-  return tracks
+
+  const excludedTrackIds = new Set(exclusionList)
+  const queue = yield* select(getPlaybackQueue)
+  queue.forEach((entry) => {
+    if (typeof entry.trackId === 'number') excludedTrackIds.add(entry.trackId)
+  })
+  return uniqBy(tracks, 'track_id').filter(
+    ({ track_id }) => !excludedTrackIds.has(track_id)
+  )
 }
 
 function* queueAutoplayForCurrentTrack() {
@@ -761,31 +798,51 @@ function* watchQueueAutoplay() {
   yield* takeLatest(
     playbackActions.queueAutoplay.type,
     function* (action: ReturnType<typeof playbackActions.queueAutoplay>) {
-      const { seedTrackId, genre, exclusionList, currentUserId } =
-        action.payload
+      const {
+        seedTrackId,
+        stationSource,
+        genre,
+        exclusionList,
+        currentUserId
+      } = action.payload
       const isReachable = yield* select(getIsReachable)
       if (!isReachable) return
-      const tracks: UserTrackMetadata[] = yield* call(
+
+      const currentSeed = seedTrackId ? [seedTrackId] : []
+      const stationSeeds = getStationSeedTrackIds(stationSource)
+      let tracks = yield* call(
         fetchRecommendedAutoplayTracks,
-        seedTrackId,
+        stationSource ? stationSeeds : currentSeed,
         genre,
         exclusionList,
         currentUserId
       )
-      const excludedTrackIds = new Set(exclusionList)
-      const queue = yield* select(getPlaybackQueue)
-      queue.forEach((entry) => {
-        if (typeof entry.trackId === 'number')
-          excludedTrackIds.add(entry.trackId)
-      })
-      const recommendedTracks = tracks
-        .filter(({ track_id }) => !excludedTrackIds.has(track_id))
-        .map(({ track_id }) => ({
-          trackId: track_id,
-          source: QueueSource.RECOMMENDED_TRACKS
-        }))
-      if (recommendedTracks.length === 0) return
-      yield* put(playbackActions.addToQueue({ tracks: recommendedTracks }))
+      if (stationSource && tracks.length === 0) {
+        tracks = yield* call(
+          fetchRecommendedAutoplayTracks,
+          currentSeed,
+          genre,
+          exclusionList,
+          currentUserId
+        )
+      }
+      if (tracks.length === 0) return
+
+      if (stationSource) {
+        const queue = yield* select(getPlaybackQueue)
+        const index = yield* select(getPlaybackIndex)
+        if (findStationQueueSource(queue, index) !== stationSource) return
+      }
+
+      const limit = yield* call(getAutoplayLimit)
+      yield* put(
+        playbackActions.addToQueue({
+          tracks: tracks.slice(0, limit).map(({ track_id }) => ({
+            trackId: track_id,
+            source: stationSource ?? QueueSource.RECOMMENDED_TRACKS
+          }))
+        })
+      )
     }
   )
 }

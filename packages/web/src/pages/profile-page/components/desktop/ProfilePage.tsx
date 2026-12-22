@@ -67,6 +67,7 @@ import { EditableName } from '../EditableName'
 import { LatestPostCard } from '../LatestPostCard'
 import { PostsTab } from '../PostsTab'
 import { ProfilePlayButton } from '../ProfilePlayButton'
+import { ProfileStationButton } from '../ProfileStationButton'
 
 import { AlbumsTab } from './AlbumsTab'
 import { ContestsTab } from './ContestsTab'
@@ -78,10 +79,15 @@ import {
   COVER_PHOTO_HEIGHT_PX,
   PROFILE_LEFT_COLUMN_WIDTH_PX,
   PROFILE_LOCKUP_HEIGHT_PX,
-  PROFILE_COLUMN_GAP
+  PROFILE_COLUMN_GAP,
+  STATION_TEXT_COLLAPSE_WIDTH
 } from './constants'
 
 const { profilePage } = route
+
+const messages = {
+  station: 'Station'
+}
 
 type ProfilePageProps = {
   containerRef: RefObject<HTMLDivElement>
@@ -571,7 +577,18 @@ const ProfilePage = ({ containerRef }: ProfilePageProps) => {
                 <Flex
                   css={{ zIndex: zIndex.PROFILE_EDITABLE_COMPONENTS }}
                   pr='l'
+                  gap='s'
                 >
+                  {userId ? (
+                    <ProfileStationButton
+                      userId={userId}
+                      variant='tertiary'
+                      size='large'
+                      widthToHideText={STATION_TEXT_COLLAPSE_WIDTH}
+                    >
+                      {messages.station}
+                    </ProfileStationButton>
+                  ) : null}
                   <ProfilePlayButton
                     handle={handleLower}
                     sort={tracksLineupOrder}

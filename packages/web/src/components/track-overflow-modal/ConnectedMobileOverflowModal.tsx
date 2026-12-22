@@ -4,6 +4,7 @@ import {
   useTrack,
   useCollection
 } from '@audius/common/api'
+import { useStartTrackStation } from '@audius/common/hooks'
 import {
   FavoriteSource,
   ID,
@@ -96,6 +97,7 @@ const ConnectedMobileOverflowModal = ({
     [openPremiumContentModal]
   )
   const navigate = useNavigate()
+  const startTrackStation = useStartTrackStation()
 
   const { data: track } = useTrack(
     source === OverflowSource.TRACKS ? (id as number) : null
@@ -132,7 +134,8 @@ const ConnectedMobileOverflowModal = ({
     onVisitCollectionPage,
     onFollow,
     onUnfollow,
-    onPurchase
+    onPurchase,
+    onStartStation
   } = ((): {
     onRepost?: () => void
     onUnrepost?: () => void
@@ -150,6 +153,7 @@ const ConnectedMobileOverflowModal = ({
     onFollow?: () => void
     onUnfollow?: () => void
     onPurchase?: () => void
+    onStartStation?: () => void
   } => {
     if (!id || !user) return {}
 
@@ -178,7 +182,8 @@ const ConnectedMobileOverflowModal = ({
                 contentType: PurchaseableContentType.TRACK
               },
               { source: ModalSource.OverflowMenu }
-            )
+            ),
+          onStartStation: () => startTrackStation(id as ID)
         }
       }
       case OverflowSource.COLLECTIONS: {
@@ -240,6 +245,7 @@ const ConnectedMobileOverflowModal = ({
       onFollow={onFollow}
       onUnfollow={onUnfollow}
       onPurchase={onPurchase}
+      onStartStation={onStartStation}
     />
   )
 }
