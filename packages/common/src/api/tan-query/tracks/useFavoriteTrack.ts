@@ -1,6 +1,6 @@
 import { Id } from '@audius/sdk'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useStore } from 'react-redux'
 
 import { useQueryContext } from '~/api/tan-query/utils'
 import { useAppContext } from '~/context/appContext'
@@ -8,6 +8,8 @@ import { Name } from '~/models/Analytics'
 import { ID } from '~/models/Identifiers'
 import { Track } from '~/models/Track'
 import { accountActions } from '~/store/account'
+import { CommonState } from '~/store/commonStore'
+import { getFavoriteTimestamp } from '~/store/playback'
 import { tracksSocialActions } from '~/store/social'
 
 import { useCurrentUserId } from '../users/account/useCurrentUserId'
@@ -25,19 +27,27 @@ export const useFavoriteTrack = () => {
   const { audiusSdk } = useQueryContext()
   const queryClient = useQueryClient()
   const dispatch = useDispatch()
+  const store = useStore<CommonState>()
   const { data: currentUserId } = useCurrentUserId()
   const { data: currentUser } = useUser(currentUserId)
   const {
-    analytics: { track: trackEvent }
+    analytics: { track: trackEvent },
+    getPlaybackPositionSeconds
   } = useAppContext()
 
   return useMutation({
     mutationFn: async ({ trackId }: FavoriteTrackArgs) => {
       if (!currentUserId) throw new Error('User ID is required')
+      const trackTimestampS = getFavoriteTimestamp(
+        store.getState(),
+        trackId,
+        await getPlaybackPositionSeconds()
+      )
       const sdk = await audiusSdk()
       await sdk.tracks.favoriteTrack({
         trackId: Id.parse(trackId),
-        userId: Id.parse(currentUserId)
+        userId: Id.parse(currentUserId),
+        ...(trackTimestampS !== undefined && { metadata: { trackTimestampS } })
       })
     },
     onMutate: async ({ trackId, source }) => {

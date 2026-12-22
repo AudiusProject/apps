@@ -339,7 +339,12 @@ export const FavoriteTrackSchema = z
            * Is this a save of a repost? Used to dispatch notifications
            * when a user favorites another user's repost
            */
-          isSaveOfRepost: z.optional(z.boolean())
+          isSaveOfRepost: z.optional(z.boolean()),
+          /**
+           * Seconds into the track when it was favorited. Send only while
+           * the track is playing
+           */
+          trackTimestampS: z.optional(z.number().int().min(0))
         })
         .strict()
     )

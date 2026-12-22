@@ -253,6 +253,25 @@ describe('TracksApi', () => {
       })
     })
 
+    it('sends the song position in the metadata', async () => {
+      const manageEntity = vitest.spyOn(
+        EntityManagerClient.prototype,
+        'manageEntity'
+      )
+
+      await tracks.favoriteTrack({
+        userId: '7eP5n',
+        trackId: 'x5pJ3Aj',
+        metadata: { trackTimestampS: 83 }
+      })
+
+      expect(manageEntity).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          metadata: JSON.stringify({ track_timestamp_s: 83 })
+        })
+      )
+    })
+
     it('throws an error if invalid metadata is provided', async () => {
       await expect(async () => {
         await tracks.favoriteTrack({

@@ -61,3 +61,4 @@ Extend the existing ADR for a topic rather than starting a new one.
 - [0034. Sign-up redesign and Harmony inputs on mobile](0034-mobile-sign-up-redesign.md)
 - [0035. Mono brand layer for the mobile app](0035-mobile-mono-brand-layer.md)
 - [0036. AI-generated track labels and crowd flagging](0036-ai-track-labels.md)
+- [0038. Favorite moments](0038-favorite-moments.md)
