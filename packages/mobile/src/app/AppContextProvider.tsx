@@ -5,6 +5,7 @@ import RNRestart from 'react-native-restart'
 import { useAsync } from 'react-use'
 
 import * as analytics from 'app/services/analytics'
+import { audioPlayer } from 'app/services/audio-player'
 import { audiusBackendInstance } from 'app/services/audius-backend-instance'
 import { env } from 'app/services/env'
 import { localStorage } from 'app/services/local-storage'
@@ -33,6 +34,7 @@ export const AppContextProvider = (props: AppContextProviderProps) => {
       audiusBackend: audiusBackendInstance,
       trackDownload,
       remoteConfig: remoteConfigInstance,
+      getPlaybackPositionSeconds: audioPlayer.getPosition,
       reloadApp: () => RNRestart.Restart()
     }),
     [sdk]

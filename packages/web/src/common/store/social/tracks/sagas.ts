@@ -13,6 +13,7 @@ import {
   getContext,
   gatedContentSelectors,
   confirmerActions,
+  getFavoriteTimestamp,
   modalsActions,
   getSDK
 } from '@audius/common/store'
@@ -312,10 +313,14 @@ export function* saveTrackAsync(
   })
   yield* put(event)
 
-  const saveMetadata = action.isFeed
-    ? { is_save_of_repost: track.followee_reposts.length !== 0 }
-    : { is_save_of_repost: false }
-  yield* call(confirmSaveTrack, action.trackId, user, saveMetadata)
+  const audioPlayer = yield* getContext('audioPlayer')
+  const position = yield* call([audioPlayer, audioPlayer.getPosition])
+  const trackTimestampS = getFavoriteTimestamp(
+    yield* select(),
+    action.trackId,
+    Number(position)
+  )
+  yield* call(confirmSaveTrack, action.trackId, user, trackTimestampS)
 
   const eagerlyUpdatedMetadata: Partial<Track> = {
     has_current_user_saved: true,
@@ -346,7 +351,7 @@ export function* saveTrackAsync(
 export function* confirmSaveTrack(
   trackId: ID,
   user: User,
-  metadata?: { is_save_of_repost: boolean }
+  trackTimestampS?: number
 ) {
   const sdk = yield* getSDK()
   yield* put(
@@ -355,7 +360,10 @@ export function* confirmSaveTrack(
       function* () {
         yield* call([sdk.tracks, sdk.tracks.favoriteTrack], {
           userId: Id.parse(user.user_id),
-          trackId: Id.parse(trackId)
+          trackId: Id.parse(trackId),
+          ...(trackTimestampS !== undefined && {
+            metadata: { trackTimestampS }
+          })
         })
 
         return trackId

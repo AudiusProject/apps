@@ -4,6 +4,7 @@ import { AppContext } from '@audius/common/context'
 import { useAsync } from 'react-use'
 
 import * as analytics from 'services/analytics'
+import { audioPlayer } from 'services/audio-player'
 import { audiusBackendInstance } from 'services/audius-backend/audius-backend-instance'
 import { audiusSdk } from 'services/audius-sdk'
 import { localStorage } from 'services/local-storage'
@@ -31,7 +32,8 @@ export const AppContextProvider = (props: AppContextProviderProps) => {
       audiusSdk: sdk,
       audiusBackend: audiusBackendInstance,
       remoteConfig: remoteConfigInstance,
-      trackDownload
+      trackDownload,
+      getPlaybackPositionSeconds: () => audioPlayer?.getPosition() ?? 0
     }),
     [sdk]
   )
