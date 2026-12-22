@@ -215,7 +215,7 @@ const makeBuildParams = (isProduction) => {
 const buildParams = makeBuildParams(program.env === 'production')
 
 if (program.mac) {
-  buildParams.mac = ['default']
+  buildParams.mac = ['default:universal']
 }
 if (program.win) {
   buildParams.win = ['default']
