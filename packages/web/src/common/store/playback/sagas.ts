@@ -50,6 +50,7 @@ import {
   call,
   delay,
   put,
+  race,
   select,
   spawn,
   take,
@@ -645,6 +646,7 @@ function* watchTogglePlay() {
 }
 
 const AUTOPLAY_MAX_EXCLUSIONS = 100
+const STATION_LOAD_TIMEOUT_MS = 10000
 
 function* handleQueueAutoplay({
   skip,
@@ -845,6 +847,29 @@ function* watchQueueAutoplay() {
   )
 }
 
+function* waitForStationTracks() {
+  const queue = yield* select(getPlaybackQueue)
+  const index = yield* select(getPlaybackIndex)
+  if (!findStationQueueSource(queue, index)) return false
+
+  const { added, interrupted } = yield* race({
+    added: take(playbackActions.addToQueue.type),
+    interrupted: take([
+      playbackActions.playFrom.type,
+      playbackActions.playTrackAt.type,
+      playbackActions.reset.type
+    ]),
+    timeout: delay(STATION_LOAD_TIMEOUT_MS)
+  })
+  if (interrupted) return true
+  if (!added) return false
+
+  if ((yield* select(getPlaybackIndex)) === index) {
+    yield* put(playbackActions.next({ skip: true }))
+  }
+  return true
+}
+
 function* watchNext() {
   yield* takeEvery(
     playbackActions.next.type,
@@ -852,6 +877,7 @@ function* watchNext() {
       const skip = action.payload?.skip
       const overshot = yield* select(getOvershot)
       if (overshot) {
+        if (yield* call(waitForStationTracks)) return
         yield* put(playbackActions.reset({ shouldAutoplay: false }))
         return
       }
