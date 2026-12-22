@@ -646,7 +646,7 @@ function* watchTogglePlay() {
 }
 
 const AUTOPLAY_MAX_EXCLUSIONS = 100
-const STATION_LOAD_TIMEOUT_MS = 10000
+const STATION_LOAD_TIMEOUT_MS = 30000
 
 function* handleQueueAutoplay({
   skip,
