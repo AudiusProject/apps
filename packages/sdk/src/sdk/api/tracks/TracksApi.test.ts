@@ -78,6 +78,7 @@ vitest
 
 describe('TracksApi', () => {
   let tracks: TracksApi
+  let entityManager: EntityManagerClient
 
   // eslint-disable-next-line mocha/no-setup-in-describe
   const audiusWalletClient = createAppWalletClient({ apiKey: '' })
@@ -98,15 +99,16 @@ describe('TracksApi', () => {
     const solanaClient = new SolanaClient({
       solanaWalletAdapter
     })
+    entityManager = new EntityManagerClient({
+      audiusWalletClient,
+      endpoint: 'https://discoveryprovider.audius.co'
+    })
     tracks = new TracksApi(new Configuration(), {
       storage: new Storage({
         storageNodeSelector,
         logger: new Logger()
       }),
-      entityManager: new EntityManagerClient({
-        audiusWalletClient,
-        endpoint: 'https://discoveryprovider.audius.co'
-      }),
+      entityManager,
       logger: new Logger(),
       claimableTokensClient: new ClaimableTokensClient({
         ...getDefaultClaimableTokensConfig(developmentConfig),
@@ -254,10 +256,9 @@ describe('TracksApi', () => {
     })
 
     it('sends the song position in the metadata', async () => {
-      const manageEntity = vitest.spyOn(
-        EntityManagerClient.prototype,
-        'manageEntity'
-      )
+      const manageEntity = vitest
+        .spyOn(entityManager, 'manageEntity')
+        .mockResolvedValueOnce({ blockHash: 'a', blockNumber: 1 })
 
       await tracks.favoriteTrack({
         userId: '7eP5n',
