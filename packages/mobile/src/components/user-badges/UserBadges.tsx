@@ -16,11 +16,6 @@ type UserBadgesProps = {
   badgeSize?: IconSize
   mint?: string
   hideFanClubBadge?: boolean
-  /**
-   * Use when the badges follow a name within a sentence, as a child of `Text`.
-   * React Native rests views inside `Text` on the baseline and doesn't space
-   * them from the words around them, so this does both.
-   */
   inline?: boolean
 }
 
@@ -29,7 +24,6 @@ const NON_BREAKING_SPACE = '\u00A0'
 const styles = StyleSheet.create({
   inline: {
     paddingRight: 2,
-    // Badges are taller than capital letters, so on the baseline they look high
     transform: [{ translateY: 2 }]
   }
 })
@@ -88,7 +82,6 @@ export const UserBadges = (props: UserBadgesProps) => {
 
   if (!inline) return badges
 
-  // The space keeps the badges on the same line as the end of the name
   return (
     <>
       {NON_BREAKING_SPACE}

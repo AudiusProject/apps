@@ -67,7 +67,7 @@ describe('UserBadges', () => {
     expect(screen.getByTestId('audio-badge')).toBeOnTheScreen()
     expect(screen.getByTestId('sentence')).toHaveTextContent(
       'Thank you for following Worker\u00A0!',
-      { normalizeWhitespace: false }
+      { normalizer: (text) => text }
     )
   })
 
