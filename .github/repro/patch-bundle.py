@@ -39,7 +39,7 @@ var __si; Object.defineProperty(globalThis, '__E2E_SIGNED_IN', { set: function (
 ''' + s
 if mode == 'pin':
     s, a = re.subn(r"isWideLandscape = hasAccount && [^;]+;", "isWideLandscape = hasAccount;", s)
-    s, b = re.subn(r"LEFT_NAV_PINNED_WIDTH = (exports\.LEFT_NAV_PINNED_WIDTH = )?280", "LEFT_NAV_PINNED_WIDTH = 140", s)
+    s, b = re.subn(r"LEFT_NAV_PINNED_WIDTH = (exports\.LEFT_NAV_PINNED_WIDTH = )?280", "LEFT_NAV_PINNED_WIDTH = exports.LEFT_NAV_PINNED_WIDTH = 140", s)
     s, c = re.subn(r"exports\.LEFT_NAV_PINNED_WIDTH = 280", "exports.LEFT_NAV_PINNED_WIDTH = 140", s)
     print('pin patch', a, b, c)
 i = s.find('.bar, hideStyle')

@@ -6,6 +6,7 @@ out="$tmp/results/$v"; mkdir -p "$out"
 (cd .github/repro && xcodegen generate)
 app=$(ls -d ~/repro-app/*.app | head -1)
 id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 pick() {
   xcrun simctl list runtimes -j | jq -r --arg re "$1" '[.runtimes[]|select(.platform=="iOS" and .isAvailable)|. as $r|.supportedDeviceTypes[]|select(.name|test($re))|"\($r.identifier) \(.identifier)"]|last // empty'
 }
@@ -31,13 +32,14 @@ if [ "$mode" = open ]; then
   xcrun -sdk iphonesimulator clang -fobjc-arc -target arm64-apple-ios17.0-simulator -framework Foundation \
     -Wl,-sectcreate,__TEXT,__entitlements,.github/repro/hinge.plist -o "$tmp/hinge" .github/repro/hinge.m
   codesign --force --sign - "$tmp/hinge"
-  xcrun simctl io "$udid" enumerate | grep -iE 'display|screen|port|size|width|power' | head -40
-  xcrun simctl spawn "$udid" "$tmp/hinge" 180; echo "hinge exit $?"
+  lim 30 xcrun simctl io "$udid" enumerate | grep -iE 'display|screen|port|size|width|power' | head -60
+  lim 40 xcrun simctl spawn "$udid" "$tmp/hinge" 180; echo "hinge exit $?"
   sleep 8
-  xcrun simctl io "$udid" screenshot "$state/shots/$v-opened.png"
+  date; for d in internal external; do lim 20 xcrun simctl io "$udid" screenshot --display=$d "$state/shots/$v-opened-$d.png"; done; lim 20 xcrun simctl io "$udid" screenshot "$state/shots/$v-opened.png"; date
+  sips -g pixelWidth -g pixelHeight "$state"/shots/*.png
 fi
 (
-  while sleep 0.2; do for r in "$state"/shots/*.req; do [ -f "$r" ] && { rm -f "$r"; xcrun simctl io "$udid" screenshot "${r%.req}.png" >/dev/null 2>&1; }; done; done
+  while sleep 0.2; do for r in "$state"/shots/*.req; do [ -f "$r" ] && { rm -f "$r"; lim 10 xcrun simctl io "$udid" screenshot "${r%.req}.png" >/dev/null 2>&1; }; done; done
 ) &
 shooter=$!
 (
