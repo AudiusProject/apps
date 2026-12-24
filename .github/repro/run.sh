@@ -23,7 +23,7 @@ udid=$(xcrun simctl create "$name" "$type" "$runtime")
 xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$tmp/$v.app"
 xcrun simctl privacy "$udid" grant all "$id"
-for t in test1GuestSignIn test2GuestClosesSignOn test3NowPlaying; do
+for t in test1GuestSignIn test2PlayingSignIn test3NowPlaying; do
   echo "===== $name $t"
   TEST_RUNNER_APP_ID="$id" TEST_RUNNER_KEY="$name" TEST_RUNNER_STATE_DIR="$state" xcodebuild test-without-building -project .github/repro/TabBarRepro.xcodeproj -scheme UITests \
     -destination "id=$udid" -derivedDataPath "$tmp/ui" -only-testing "UITests/TabBarTests/$t" \

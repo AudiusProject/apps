@@ -24,6 +24,7 @@ final class TabBarTests: XCTestCase {
   override func setUp() { continueAfterFailure = true; _ = skipIdleWaits; started = Date() }
   var started = Date()
 
+  let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   let env = ProcessInfo.processInfo.environment
   var key: String { env["KEY"] ?? "none" }
   var dir: String { env["STATE_DIR"] ?? "/tmp" }
@@ -35,6 +36,10 @@ final class TabBarTests: XCTestCase {
     return (try? String(contentsOfFile: "\(dir)/\(key).state", encoding: .utf8)) ?? "(no state)"
   }
   func command(_ c: String) { try? c.write(toFile: "\(dir)/\(key).cmd", atomically: true, encoding: .utf8) }
+  func tail() -> String {
+    let l = state().split(separator: "\n")
+    return ([String(l.first ?? "")] + l.dropFirst().suffix(6).map(String.init)).joined(separator: "\n")
+  }
   func path() -> String { String(state().split(separator: "\n").first ?? "") }
   func shot(_ name: String) {
     let test = self.name.filter { $0.isNumber }
@@ -45,7 +50,7 @@ final class TabBarTests: XCTestCase {
   var shots = 0
   func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
   func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
-    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+    springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
   }
   func still(_ x: CGFloat, _ y: CGFloat) { point(x, y).tap() }
   func moving(_ x: CGFloat, _ y: CGFloat) {
@@ -94,7 +99,7 @@ final class TabBarTests: XCTestCase {
   func openSignOn() {
     still(16 + (size.width - 32) / 10, size.height - 42)
     wait(2.5)
-    log("feed tapped as guest: \(state())")
+    log("feed tapped as guest: \(path())")
     shot("sign-on")
   }
   func signIn() {
@@ -118,34 +123,35 @@ final class TabBarTests: XCTestCase {
     shot("signed-in")
   }
 
+  func bothWays(_ label: String, order: [Int]) {
+    pressTabs(label, order: order, movingTaps: true)
+    pressTabs(label, order: order, movingTaps: false)
+  }
+
   func test1GuestSignIn() {
     launch()
-    pressTabs("guest", order: [2, 1], movingTaps: false)
-    pressTabs("guest-moving", order: [2, 1], movingTaps: true)
     openSignOn()
     signIn()
-    pressTabs("signed-in", order: [0, 1, 2, 3, 4], movingTaps: false)
-    pressTabs("signed-in-moving", order: [0, 1, 2, 3, 4], movingTaps: true)
+    bothWays("signed-in", order: [3, 1, 4, 0, 2])
     command("sign-out")
     wait(6)
     log("signed out: \(path())")
-    pressTabs("signed-out", order: [2, 1], movingTaps: false)
     openSignOn()
     signIn()
-    pressTabs("signed-in-again", order: [0, 1, 2, 3, 4], movingTaps: false)
-    pressTabs("signed-in-again-moving", order: [0, 1, 2, 3, 4], movingTaps: true)
+    bothWays("signed-in-again", order: [3, 1, 4, 0, 2])
     XCTAssertEqual(failures, [])
   }
 
-  func test2GuestClosesSignOn() {
+  func test2PlayingSignIn() {
     launch()
+    command("play")
+    wait(12)
     openSignOn()
-    let close = app.buttons["Close"].firstMatch
-    if close.exists { close.tap() }
+    signIn()
+    bothWays("signed-in-playing", order: [3, 1, 4, 0, 2])
+    moving(size.width * 0.4, size.height - 107)
     wait(2)
-    log("closed: \(path())")
-    pressTabs("closed", order: [2, 1], movingTaps: false)
-    pressTabs("closed-moving", order: [2, 1], movingTaps: true)
+    log("play bar after sign-in -> \(path().contains("NowPlaying:true") ? "OK" : "DEAD") | \(tail())")
     XCTAssertEqual(failures, [])
   }
 
@@ -153,44 +159,48 @@ final class TabBarTests: XCTestCase {
     launch()
     command("play")
     wait(12)
-    log("playing? \(path())")
-    shot("play-bar")
     let barY = size.height - 107
-    func set(_ label: String, _ want: String) {
+    func check(_ label: String, _ want: String) {
       let ok = path().contains(want)
-      log("\(label) -> \(ok ? "OK" : "DEAD") | \(state())")
+      log("\(label) -> \(ok ? "OK" : "DEAD") | \(tail())")
       if !ok { failures.append(label) }
     }
-    for delay in [0.25, 0.5, 0.75, 1.5, 3.0] {
-      still(size.width * 0.4, barY)
-      wait(3)
-      set("open bar", "NowPlaying:true")
-      let q = all("Queue").map { $0.frame }.filter { $0.minY < size.height && $0.width > 36 }.first ?? .zero
-      log("queue frame \(q)")
-      shot("open-\(delay)")
-      swipeDown()
-      wait(3)
-      for movingTap in [false, true] {
+    moving(size.width * 0.4, barY)
+    wait(3)
+    check("open bar", "NowPlaying:true")
+    let q = all("Queue").map { $0.frame }.filter { $0.minY < size.height && $0.width > 36 }.first ?? .zero
+    log("queue frame \(q)")
+    shot("open")
+    swipeDown()
+    wait(3)
+    for round in 1...3 {
+      for delay in [0.0, 0.3] {
         still(size.width * 0.4, barY)
         wait(delay)
-        if movingTap { moving(q.midX, q.midY) } else { still(q.midX, q.midY) }
+        moving(q.midX, q.midY)
         wait(1.5)
-        set("queue \(movingTap ? "moving" : "still") \(delay)s after open", "Queue:true")
-        shot("queue-\(delay)-\(movingTap)")
-        if path().contains("Queue:true") { swipeDown(); wait(2) }
+        check("queue \(delay)s after open #\(round)", "Queue:true")
+        if path().contains("Queue:true") { still(size.width / 2, size.height * 0.08); wait(1.5) }
         swipeDown()
-        wait(3)
+        wait(delay)
+        moving(size.width * 0.4, barY)
+        wait(1.5)
+        check("bar \(delay)s after close #\(round)", "NowPlaying:true")
+        swipeDown()
+        wait(2.5)
         log("closed? \(path())")
-        still(size.width * 0.4, barY)
-        wait(3)
-        swipeDown()
-        wait(delay)
-        if movingTap { moving(size.width * 0.4, barY) } else { still(size.width * 0.4, barY) }
-        wait(1.5)
-        set("bar \(movingTap ? "moving" : "still") \(delay)s after close", "NowPlaying:true")
-        shot("bar-\(delay)-\(movingTap)")
-        if path().contains("NowPlaying:true") { swipeDown(); wait(3) }
       }
+    }
+    for round in 1...3 {
+      point(size.width / 2, size.height * 0.6).press(
+        forDuration: 0.05, thenDragTo: point(size.width / 2, size.height * 0.3), withVelocity: .fast, thenHoldForDuration: 0)
+      wait(0.4)
+      shot("scrolled-\(round)")
+      moving(size.width * 0.4, round == 2 ? size.height - 60 : size.height - 48)
+      wait(1.5)
+      check("bar after scrolling #\(round)", "NowPlaying:true")
+      shot("scrolled-bar-\(round)")
+      if path().contains("NowPlaying:true") { swipeDown(); wait(2.5) }
     }
     XCTAssertEqual(failures, [])
   }
