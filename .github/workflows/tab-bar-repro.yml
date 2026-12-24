@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tab-bar-repro-${{ github.sha }}
+  group: tab-bar-repro-64379b5c455b9d210be68a7b35f376b0513a83b4
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +38,7 @@ jobs:
         with:
           path: ~/repro-bundles
           key: repro-bundles-${{ hashFiles('.github/repro/e2e.patch', '.github/repro/fix.patch', '.github/repro/e2e/**') }}
+          restore-keys: repro-bundles-
       - name: Restore built app
         id: app
         uses: actions/cache/restore@v4
@@ -46,7 +47,7 @@ jobs:
           key: repro-app-xcode27.2-${{ hashFiles('packages/mobile/ios/Podfile.lock', 'patches/*.patch') }}
           restore-keys: repro-app-xcode27.2-
       - name: Install dependencies
-        if: steps.bundles.outputs.cache-hit != 'true' || steps.app.outputs.cache-matched-key == ''
+        if: steps.bundles.outputs.cache-matched-key == '' || steps.app.outputs.cache-matched-key == ''
         env:
           CI: true
           SKIP_POD_INSTALL: true
@@ -56,10 +57,10 @@ jobs:
           python3 -m pip install --break-system-packages --upgrade setuptools
           npm ci --prefer-offline
       - name: Build dependencies
-        if: steps.bundles.outputs.cache-hit != 'true' || steps.app.outputs.cache-matched-key == ''
+        if: steps.bundles.outputs.cache-matched-key == '' || steps.app.outputs.cache-matched-key == ''
         run: npx turbo run build --filter=@audius/mobile
       - name: Bundle JS variants
-        if: steps.bundles.outputs.cache-hit != 'true' || steps.app.outputs.cache-matched-key == ''
+        if: steps.bundles.outputs.cache-matched-key == '' || steps.app.outputs.cache-matched-key == ''
         run: |
           mkdir -p "$HOME/repro-bundles"
           cp -R .github/repro/e2e packages/mobile/e2e
@@ -72,7 +73,7 @@ jobs:
               --bundle-output "$HOME/repro-bundles/$v/main.jsbundle" --assets-dest "$HOME/repro-bundles/$v")
           done
       - name: Save bundles
-        if: steps.bundles.outputs.cache-hit != 'true'
+        if: steps.bundles.outputs.cache-matched-key == ''
         uses: actions/cache/save@v4
         with:
           path: ~/repro-bundles
@@ -125,6 +126,7 @@ jobs:
         with:
           path: ~/repro-bundles
           key: repro-bundles-${{ hashFiles('.github/repro/e2e.patch', '.github/repro/fix.patch', '.github/repro/e2e/**') }}
+          restore-keys: repro-bundles-
       - name: Restore built app
         id: app
         uses: actions/cache/restore@v4
