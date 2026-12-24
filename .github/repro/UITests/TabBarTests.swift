@@ -75,7 +75,7 @@ final class TabBarTests: XCTestCase {
   var playing = false
   var signedIn = false
   func bar() -> (CGFloat, CGFloat) {
-    if !land { return (nav, size.width - nav) }
+    if !land || size.width < size.height { return land ? (0, size.width) : (nav, size.width - nav) }
     if playing { return (0, size.width - min(420, (size.width * 0.42).rounded())) }
     return signedIn ? (280, size.width - 280) : (0, size.width)
   }
@@ -102,6 +102,38 @@ final class TabBarTests: XCTestCase {
       wait(1)
     }
   }
+  func turn(_ o: UIDeviceOrientation) {
+    XCUIDevice.shared.orientation = o
+    wait(4)
+    size = app.frame.size
+    log("turned \(size)")
+  }
+
+  func test9TurnWhileSigningIn() {
+    launch()
+    turn(.portrait)
+    still(16 + (size.width - 32) / 10, size.height - 42)
+    wait(2.5)
+    log("sign-on: \(path())")
+    turn(.landscapeLeft)
+    shot("turned-wide")
+    submit(typing: false)
+    bothWays("opened-while-signing-in", order: [3, 1, 4, 0, 2])
+    XCTAssertEqual(failures, [])
+  }
+
+  func test10TurnBackWhileSigningIn() {
+    launch()
+    still(16 + (size.width - 32) / 10, size.height - 42)
+    wait(2.5)
+    log("sign-on: \(path())")
+    turn(.portrait)
+    shot("turned-narrow")
+    submit(typing: false)
+    bothWays("closed-while-signing-in", order: [3, 1, 4, 0, 2])
+    XCTAssertEqual(failures, [])
+  }
+
   func launch(signedIn: Bool = false) {
     try? FileManager.default.removeItem(atPath: "\(dir)/\(key).state")
     app.launchArguments = ["-e2eKey", key] + (signedIn ? ["-e2eSignedIn", "1"] : [])

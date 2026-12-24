@@ -113,7 +113,7 @@ jobs:
       matrix:
         variant: [base]
         device: [phone]
-        tests: [test1GuestSignIn, test2PlayingSignIn]
+        tests: [test9TurnWhileSigningIn, test10TurnBackWhileSigningIn]
         push: [blocked]
         mode: [land]
     steps:
