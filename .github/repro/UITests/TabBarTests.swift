@@ -122,14 +122,19 @@ final class TabBarTests: XCTestCase {
     shot("signed-in")
   }
 
-  func closeSheet() {
-    pressTabs("before-closing-sheet", order: [3, 1], movingTaps: true)
-    if path().contains("EnablePushNotifications") {
-      still(size.width / 2, 40)
-      wait(2)
-      log("sheet closed: \(path())")
-      shot("sheet-closed")
+  func closeSheet(_ button: Bool) {
+    guard path().contains("EnablePushNotifications") else { return }
+    if button {
+      still(size.width / 2, size.height * (size.width > 450 ? 0.865 : 0.896))
+      wait(1.5)
+      shot("sheet-button")
+      dismissSystem()
+    } else {
+      swipeDown()
     }
+    wait(1.5)
+    log("sheet closed: \(path())")
+    shot("sheet-closed")
   }
 
   func bothWays(_ label: String, order: [Int]) {
@@ -141,14 +146,14 @@ final class TabBarTests: XCTestCase {
     launch()
     openSignOn()
     signIn()
-    closeSheet()
+    closeSheet(false)
     bothWays("signed-in", order: [3, 1, 4, 0, 2])
     command("sign-out")
     wait(10)
     log("signed out: \(path())")
     openSignOn()
     signIn()
-    closeSheet()
+    closeSheet(true)
     bothWays("signed-in-again", order: [3, 1, 4, 0, 2])
     XCTAssertEqual(failures, [])
   }
@@ -159,7 +164,7 @@ final class TabBarTests: XCTestCase {
     wait(12)
     openSignOn()
     signIn()
-    closeSheet()
+    closeSheet(false)
     bothWays("signed-in-playing", order: [3, 1, 4, 0, 2])
     moving(size.width * 0.4, size.height - 107)
     wait(2)

@@ -15,6 +15,8 @@ print('query client patch', n)
 s, n = re.subn(r'"path=" \+', 'globalThis.__EX(store) + " path=" +', s, count=1)
 if not n: s, n = re.subn(r"`path=\$\{", '`${globalThis.__EX(store)} path=${', s, count=1)
 print('state patch', n)
+s, n = re.subn(r"(lag = Math\.max\(lag \* 0\.8, t - last - 100\);)", r"\1 if (t - last > 600) globalThis.__E2E_PUSH('JS-STALL ' + (t - last));", s)
+print('stall patch', n)
 s = '''globalThis.__EX = function (store) { try {
   var st = store.getState();
   var q = globalThis.__QC ? globalThis.__QC.getQueryCache().getAll().filter(function (x) { return /account|wallet/i.test(String(x.queryKey[0])); }).map(function (x) {

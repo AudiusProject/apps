@@ -25,6 +25,18 @@ udid=$(xcrun simctl create "$name" "$type" "$runtime")
 xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$tmp/$v.app"
 xcrun simctl privacy "$udid" grant all "$id"
+(
+  hot=0; taken=0
+  while sleep 3; do
+    line=$(ps -Ao pcpu,pid,comm -r | sed -n 2,4p | awk '{n=split($3" "$4,a,"/"); printf "%s %s | ", $1, a[n]}')
+    pid=$(pgrep -f 'Audius Music.app/Audius Music' | head -1)
+    cpu=$(ps -o pcpu= -p "${pid:-1}" | cut -d. -f1 | tr -d ' ')
+    echo "$(date -u +%H:%M:%S)   CPU app=$cpu top: $line" >> "$state/$name.timeline"
+    if [ "${cpu:-0}" -gt 85 ]; then hot=$((hot+1)); else hot=0; fi
+    if [ $hot -ge 4 ] && [ $taken -lt 3 ]; then taken=$((taken+1)); hot=0; sample "$pid" 2 -file "$state/$name.sample$taken" >/dev/null 2>&1; echo "$(date -u +%H:%M:%S)   SAMPLE $taken" >> "$state/$name.timeline"; fi
+  done
+) &
+sampler=$!
 for t in $3; do
   echo "===== $name $t"
   xcrun simctl terminate "$udid" "$id" >/dev/null 2>&1
@@ -32,8 +44,10 @@ for t in $3; do
     -destination "id=$udid" -derivedDataPath "$tmp/ui" -only-testing "UITests/TabBarTests/$t" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 420 2>&1 \
     | tee "$out/$t.log" | grep --line-buffered -E '^E2E\||Test Case .*(passed|failed)|error:'
-  echo "--- timeline $t"; tail -90 "$state/$name.timeline"; rm -f "$state/$name.timeline"
+  echo "--- timeline $t"; tail -400 "$state/$name.timeline"; rm -f "$state/$name.timeline"
 done
+kill $sampler
+for f in "$state/$name".sample*; do [ -f "$f" ] && { echo "--- $f"; sed -n '/Call graph/,/Total number/p' "$f" | cut -c1-170 | head -90; }; done
 cd "$state/shots" && for f in "$v"-*.png; do
   sips -s format jpeg -s formatOptions 45 -Z 520 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1
   echo "SHOT|${f%.png}|$(base64 -i "${f%.png}.jpg" | tr -d '\n')"
