@@ -325,6 +325,12 @@ describe('FixedDecimal', function () {
       )
     })
 
+    it('returns the same value when there are no digits to remove', function () {
+      expect(new FixedDecimal('1234.56').round(2).toString()).toBe('1234.56')
+      expect(new FixedDecimal('-1234.56').round(2).toString()).toBe('-1234.56')
+      expect(new FixedDecimal(5).round().toString()).toBe('5')
+    })
+
     it('rounding carries', function () {
       expect(new FixedDecimal('999.5').round().toString()).toBe('1000.0')
       expect(new FixedDecimal('-999.5').round().toString()).toBe('-1000.0')
@@ -433,6 +439,11 @@ describe('FixedDecimal', function () {
     it('rounds up negative numbers when appropriate', function () {
       expect(new FixedDecimal('-1234.5678').toFixed(2)).toBe('-1234.57')
       expect(new FixedDecimal('-1234.5678').toFixed()).toBe('-1235')
+    })
+
+    it('keeps all decimals when decimalPlaces matches', function () {
+      expect(new FixedDecimal('1234.56').toFixed(2)).toBe('1234.56')
+      expect(new FixedDecimal(5).toFixed()).toBe('5')
     })
 
     it('rounds down negative numbers when appropriate', function () {
@@ -554,6 +565,33 @@ describe('FixedDecimal', function () {
           trailingZeroDisplay: 'stripIfInteger'
         })
       ).toBe('1')
+    })
+
+    it.each(['ceil', 'floor', 'trunc', 'halfExpand', 'expand'] as const)(
+      'does not round with %s when maximumFractionDigits is at least the number of decimals',
+      function (roundingMode) {
+        const format = (value: string, maximumFractionDigits?: number) =>
+          new FixedDecimal(value).toLocaleString('en-US', {
+            roundingMode,
+            ...(maximumFractionDigits !== undefined && {
+              maximumFractionDigits
+            })
+          })
+        expect(format('1', 2)).toBe('1')
+        expect(format('0.5', 2)).toBe('0.5')
+        expect(format('-0.5', 2)).toBe('-0.5')
+        expect(format('1234.56', 2)).toBe('1,234.56')
+        expect(format('1234.56')).toBe('1,234.56')
+      }
+    )
+
+    it('pads to minimumFractionDigits when maximumFractionDigits exceeds the number of decimals', function () {
+      expect(
+        new FixedDecimal('0.5').toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 4
+        })
+      ).toBe('0.50')
     })
 
     it('truncates by default when maximumFractionDigit is set', function () {
