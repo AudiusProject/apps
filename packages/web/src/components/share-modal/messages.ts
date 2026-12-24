@@ -22,16 +22,16 @@ export const messages = {
   resetLinkError: 'Could not reset the link. Please try again.',
   toast: (asset: ShareType) => `Copied Link to ${shareTypeMap[asset]}`,
   trackShareText: (title: string, handle: string) =>
-    `Check out ${title} by ${handle} on @audius $AUDIO`,
+    `Check out ${title} by ${handle} on @audius`,
   contestShareText: (title: string, handle: string) =>
-    `Check out ${handle}'s remix contest for ${title} on @audius $AUDIO`,
-  profileShareText: (handle: string) => `Check out ${handle} on @audius $AUDIO`,
+    `Check out ${handle}'s remix contest for ${title} on @audius`,
+  profileShareText: (handle: string) => `Check out ${handle} on @audius`,
   albumShareText: (albumName: string, handle: string) =>
-    `Check out ${albumName} by ${handle} @audius $AUDIO`,
+    `Check out ${albumName} by ${handle} on @audius`,
   playlistShareText: (playlistName: string, handle: string) =>
-    `Check out ${playlistName} by ${handle} @audius $AUDIO`,
+    `Check out ${playlistName} by ${handle} on @audius`,
   weeklyRotationShareText: (handle: string) =>
-    `Check out ${handle}'s Weekly Rotation on @audius $AUDIO`,
+    `Check out ${handle}'s Weekly Rotation on @audius`,
   shareDescription: 'Spread the word! Share with your friends and fans!',
   hiddenTrackShareDescription:
     'Anyone with the link can listen to this hidden track. Reset the link to stop old links from working.',

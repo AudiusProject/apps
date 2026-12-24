@@ -27,7 +27,7 @@ const messages = {
   share: 'Share with your fans and let them know you’re here!',
   shareButton: 'Share With Your Fans',
   tweet:
-    'I just joined @audius and uploaded my first track! Check out my profile $AUDIO'
+    'I just joined @audius and uploaded my first track! Check out my profile'
 }
 
 const Title = () => {
