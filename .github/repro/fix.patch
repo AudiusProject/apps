@@ -51,6 +51,22 @@ index 6c2b0b3..62c2ee2 100644
          finished: ({ finished }) => {
            if (finished) {
              onFinished?.()
+diff --git a/packages/mobile/src/screens/app-screen/AppTabBar.tsx b/packages/mobile/src/screens/app-screen/AppTabBar.tsx
+index 12452d3..81ff806 100644
+--- a/packages/mobile/src/screens/app-screen/AppTabBar.tsx
++++ b/packages/mobile/src/screens/app-screen/AppTabBar.tsx
+@@ -71,7 +71,10 @@ export const AppTabBar = (props: TabBarProps) => {
+     <>
+       {isWide ? null : <NowPlayingDrawer translationAnim={translationAnim} />}
+       <OtaUpdateBanner />
+-      <Reanimated.View style={[styles.bar, hideStyle]}>
++      <Reanimated.View
++        pointerEvents='box-none'
++        style={[styles.bar, hideStyle]}
++      >
+         <BottomTabBar
+           translationAnim={translationAnim}
+           navigation={navigation}
 diff --git a/packages/mobile/src/screens/root-screen/RootScreen.tsx b/packages/mobile/src/screens/root-screen/RootScreen.tsx
 index 9da97d1..387421e 100644
 --- a/packages/mobile/src/screens/root-screen/RootScreen.tsx
