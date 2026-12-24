@@ -24,18 +24,25 @@ final class TabBarTests: XCTestCase {
   override func setUp() { continueAfterFailure = true; _ = skipIdleWaits; started = Date() }
   var started = Date()
 
-  func log(_ s: String) { print("E2E| \(Int(Date().timeIntervalSince(started)))s \(s.replacingOccurrences(of: "\n", with: "\nE2E|   "))") }
-  func state() -> String {
-    let el = app.staticTexts["e2e-log"].firstMatch
-    return el.waitForExistence(timeout: 5) ? el.label : "(no overlay)"
+  let env = ProcessInfo.processInfo.environment
+  var key: String { env["KEY"] ?? "none" }
+  var dir: String { env["STATE_DIR"] ?? "/tmp" }
+  func log(_ s: String) {
+    print("E2E| \(Int(Date().timeIntervalSince(started)))s \(s.replacingOccurrences(of: "\n", with: "\nE2E|   "))")
   }
+  func state() -> String {
+    Thread.sleep(forTimeInterval: 0.35)
+    return (try? String(contentsOfFile: "\(dir)/\(key).state", encoding: .utf8)) ?? "(no state)"
+  }
+  func command(_ c: String) { try? c.write(toFile: "\(dir)/\(key).cmd", atomically: true, encoding: .utf8) }
   func path() -> String { String(state().split(separator: "\n").first ?? "") }
   func shot(_ name: String) {
-    let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    a.name = name
-    a.lifetime = .keepAlways
-    add(a)
+    let test = self.name.filter { $0.isNumber }
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(
+      to: URL(fileURLWithPath: "\(dir)/shots/\(key)-\(test)-\(shots)-\(name).png"))
+    shots += 1
   }
+  var shots = 0
   func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
   func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
     app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
@@ -74,8 +81,10 @@ final class TabBarTests: XCTestCase {
     }
   }
   func launch() {
+    try? FileManager.default.removeItem(atPath: "\(dir)/\(key).state")
+    app.launchArguments = ["-e2eKey", key]
     app.launch()
-    XCTAssertTrue(app.staticTexts["e2e-log"].firstMatch.waitForExistence(timeout: 60))
+    for _ in 0..<60 where !path().contains("Trending") { wait(1) }
     wait(8)
     dismissSystem()
     size = app.frame.size
@@ -85,7 +94,7 @@ final class TabBarTests: XCTestCase {
   func openSignOn() {
     still(16 + (size.width - 32) / 10, size.height - 42)
     wait(2.5)
-    log("feed tapped as guest: \(path())")
+    log("feed tapped as guest: \(state())")
     shot("sign-on")
   }
   func signIn() {
@@ -117,8 +126,8 @@ final class TabBarTests: XCTestCase {
     signIn()
     pressTabs("signed-in", order: [0, 1, 2, 3, 4], movingTaps: false)
     pressTabs("signed-in-moving", order: [0, 1, 2, 3, 4], movingTaps: true)
-    still(6, 336)
-    wait(5)
+    command("sign-out")
+    wait(6)
     log("signed out: \(path())")
     pressTabs("signed-out", order: [2, 1], movingTaps: false)
     openSignOn()
@@ -142,30 +151,47 @@ final class TabBarTests: XCTestCase {
 
   func test3NowPlaying() {
     launch()
-    still(size.width / 2, size.height * 0.45)
-    wait(6)
+    command("play")
+    wait(12)
     log("playing? \(path())")
     shot("play-bar")
     let barY = size.height - 107
-    for delay in [0.25, 0.6, 1.2, 2.5] {
-      moving(size.width * 0.4, barY)
-      wait(delay)
-      let queue = all("Queue")
-      log("delay \(delay) queue buttons \(queue.map { $0.frame })")
-      if let q = queue.max(by: { $0.frame.width < $1.frame.width }) { moving(q.frame.midX, q.frame.midY) }
-      wait(2)
-      shot("queue-after-\(delay)")
-      log("after queue tap\n\(state())")
-      swipeDown()
-      wait(2.5)
-      swipeDown()
-      wait(delay)
-      moving(size.width * 0.4, barY)
-      wait(2)
-      shot("bar-after-\(delay)")
-      log("after bar tap\n\(state())")
-      swipeDown()
-      wait(2.5)
+    func set(_ label: String, _ want: String) {
+      let ok = path().contains(want)
+      log("\(label) -> \(ok ? "OK" : "DEAD") | \(state())")
+      if !ok { failures.append(label) }
     }
+    for delay in [0.25, 0.5, 0.75, 1.5, 3.0] {
+      still(size.width * 0.4, barY)
+      wait(3)
+      set("open bar", "NowPlaying:true")
+      let q = all("Queue").map { $0.frame }.filter { $0.minY < size.height && $0.width > 36 }.first ?? .zero
+      log("queue frame \(q)")
+      shot("open-\(delay)")
+      swipeDown()
+      wait(3)
+      for movingTap in [false, true] {
+        still(size.width * 0.4, barY)
+        wait(delay)
+        if movingTap { moving(q.midX, q.midY) } else { still(q.midX, q.midY) }
+        wait(1.5)
+        set("queue \(movingTap ? "moving" : "still") \(delay)s after open", "Queue:true")
+        shot("queue-\(delay)-\(movingTap)")
+        if path().contains("Queue:true") { swipeDown(); wait(2) }
+        swipeDown()
+        wait(3)
+        log("closed? \(path())")
+        still(size.width * 0.4, barY)
+        wait(3)
+        swipeDown()
+        wait(delay)
+        if movingTap { moving(size.width * 0.4, barY) } else { still(size.width * 0.4, barY) }
+        wait(1.5)
+        set("bar \(movingTap ? "moving" : "still") \(delay)s after close", "NowPlaying:true")
+        shot("bar-\(delay)-\(movingTap)")
+        if path().contains("NowPlaying:true") { swipeDown(); wait(3) }
+      }
+    }
+    XCTAssertEqual(failures, [])
   }
 }
