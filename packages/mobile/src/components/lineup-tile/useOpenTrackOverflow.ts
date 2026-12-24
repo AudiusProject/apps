@@ -5,6 +5,7 @@ import { useFeatureFlag, useGatedTrackAccess } from '@audius/common/hooks'
 import type { ID } from '@audius/common/models'
 import { FeatureFlags } from '@audius/common/services'
 import {
+  canStartStation,
   getAiLabelOverflowActions,
   mobileOverflowMenuUIActions,
   OverflowAction,
@@ -46,7 +47,8 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
       has_current_user_reposted: track.has_current_user_reposted,
       is_ai_generated: track.is_ai_generated,
       is_ai_labeled: track.is_ai_labeled,
-      has_current_user_flagged_ai: track.has_current_user_flagged_ai
+      has_current_user_flagged_ai: track.has_current_user_flagged_ai,
+      can_start_station: canStartStation(track)
     })
   })
   const { isEnabled: isAiLabelsEnabled } = useFeatureFlag(
@@ -76,6 +78,7 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
     const overflowActions = [
       !track.is_unlisted || isOwner ? OverflowAction.PLAY_NEXT : null,
       !track.is_unlisted || isOwner ? OverflowAction.ADD_TO_QUEUE : null,
+      track.can_start_station ? OverflowAction.START_STATION : null,
       includeSocial && canShare ? OverflowAction.SHARE : null,
       canEngage
         ? track.has_current_user_saved

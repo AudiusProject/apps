@@ -26,6 +26,7 @@ import {
   OverflowAction,
   OverflowSource,
   playbackSelectors,
+  canStartStation,
   CommonState
 } from '@audius/common/store'
 import { Genre, formatLineupTileDuration } from '@audius/common/utils'
@@ -259,6 +260,7 @@ export const TrackTile = ({
       const overflowActions = [
         repostAction,
         favoriteAction,
+        canStartStation(track) ? OverflowAction.START_STATION : null,
         addToAlbumAction,
         !is_unlisted || isOwner ? OverflowAction.ADD_TO_PLAYLIST : null,
         isLongFormContent
@@ -279,6 +281,7 @@ export const TrackTile = ({
       ddexApp,
       is_unlisted,
       album_backlink,
+      track,
       clickOverflow
     ]
   )

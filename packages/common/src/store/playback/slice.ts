@@ -161,6 +161,7 @@ export type HydratePayload = {
 
 type QueueAutoplayPayload = {
   seedTrackId?: Nullable<ID>
+  stationSource?: Nullable<string>
   genre: string
   exclusionList: number[]
   currentUserId: Nullable<ID> | undefined

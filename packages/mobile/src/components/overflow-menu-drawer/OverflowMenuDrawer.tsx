@@ -77,6 +77,7 @@ const overflowRowConfig = ({
   },
   [OverflowAction.PLAY_NEXT]: { text: 'Play Next' },
   [OverflowAction.ADD_TO_QUEUE]: { text: 'Add to Queue' },
+  [OverflowAction.START_STATION]: { text: 'Start Station' },
   [OverflowAction.PLAY_COLLECTION_NEXT]: { text: 'Play Next' },
   [OverflowAction.ADD_COLLECTION_TO_QUEUE]: { text: 'Add to Queue' },
   [OverflowAction.FLAG_AS_AI]: { text: 'Flag as AI-Generated' },

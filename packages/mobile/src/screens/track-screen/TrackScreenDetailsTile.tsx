@@ -38,6 +38,7 @@ import type {
 import { FeatureFlags } from '@audius/common/services'
 import type { CommonState, PlaybackTrack } from '@audius/common/store'
 import {
+  canStartStation,
   getAiLabelOverflowActions,
   playbackSelectors,
   reachabilitySelectors,
@@ -500,6 +501,7 @@ export const TrackScreenDetailsTile = ({
       isOwner && !ddexApp ? OverflowAction.ADD_TO_ALBUM : null
     const overflowActions = [
       isOwner && !isRemix ? OverflowAction.HOST_REMIX_CONTEST : null,
+      canStartStation(track as Track) ? OverflowAction.START_STATION : null,
       addToAlbumAction,
       !isUnlisted || isOwner ? OverflowAction.ADD_TO_PLAYLIST : null,
       isOwner

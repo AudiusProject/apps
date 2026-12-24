@@ -41,6 +41,7 @@ import { useCoverPhoto } from 'hooks/useCoverPhoto'
 import { useProfilePicture } from 'hooks/useProfilePicture'
 
 import { ProfilePlayButton } from '../ProfilePlayButton'
+import { ProfileStationButton } from '../ProfileStationButton'
 
 import { BuyFanClubButton } from './BuyFanClubButton'
 import GrowingCoverPhoto from './GrowingCoverPhoto'
@@ -302,13 +303,16 @@ const ProfileHeader = ({
               </div>
             </div>
 
-            <Flex gap='s' justifyContent='flex-end' flex={1}>
+            <Flex gap='s' justifyContent='flex-end' wrap='wrap' flex={1} mb='s'>
               {isArtist ? (
-                <ProfilePlayButton
-                  handle={handle}
-                  sort={tracksSort}
-                  size='small'
-                />
+                <>
+                  <ProfileStationButton userId={userId} size='small' />
+                  <ProfilePlayButton
+                    handle={handle}
+                    sort={tracksSort}
+                    size='small'
+                  />
+                </>
               ) : null}
               {following ? <SubscribeButton userId={userId} /> : null}
               {mode === 'owner' ? (

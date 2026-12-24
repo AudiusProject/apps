@@ -14,6 +14,7 @@ import {
 import type { Track } from '@audius/common/models'
 import { FeatureFlags } from '@audius/common/services'
 import {
+  canStartStation,
   getAiLabelOverflowActions,
   castSelectors,
   reachabilitySelectors,
@@ -197,6 +198,7 @@ export const ActionsBar = ({ track }: ActionsBarProps) => {
       const overflowActions = [
         OverflowAction.VIEW_COMMENTS,
         OverflowAction.SHARE,
+        canStartStation(track) ? OverflowAction.START_STATION : null,
         isOwner && !track?.ddex_app ? OverflowAction.ADD_TO_ALBUM : null,
         !isUnlisted || isOwner ? OverflowAction.ADD_TO_PLAYLIST : null,
         isLongFormContent

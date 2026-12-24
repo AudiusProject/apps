@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 
 import { AUTOPLAY_LOOKAHEAD, shouldQueueAutoplay } from './autoplay'
+import { getStationQueueSource } from './station'
 import { QueueSource, RepeatMode } from './types'
 
 const base = {
@@ -51,5 +52,16 @@ describe('shouldQueueAutoplay', () => {
 
   it('leaves a lone track from a track page alone', () => {
     expect(check({ length: 1, source: QueueSource.TRACK_TRACKS })).toBe(false)
+  })
+
+  it('keeps a station going while shuffling or repeating', () => {
+    const station = { index: 19, source: getStationQueueSource([1]) }
+    expect(check({ ...station, shuffle: true })).toBe(true)
+    expect(check({ ...station, repeatMode: RepeatMode.ALL })).toBe(true)
+    expect(check({ ...station, repeatMode: RepeatMode.SINGLE })).toBe(true)
+  })
+
+  it('waits while a station has plenty of tracks left', () => {
+    expect(check({ index: 0, source: getStationQueueSource([1]) })).toBe(false)
   })
 })

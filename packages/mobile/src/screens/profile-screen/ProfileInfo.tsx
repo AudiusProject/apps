@@ -20,6 +20,7 @@ import { EditProfileButton } from './EditProfileButton'
 import { MessageButton } from './MessageButton'
 import { MessageLockedButton } from './MessageLockedButton'
 import { ProfilePlayButton } from './ProfilePlayButton'
+import { ProfileStationButton } from './ProfileStationButton'
 import { SendCoinsButton } from './SendCoinsButton'
 import { SubscribeButton } from './SubscribeButton'
 
@@ -130,7 +131,12 @@ export const ProfileInfo = (props: ProfileInfoProps) => {
             <FollowsYouBadge userId={user_id} />
           </Flex>
         </Flex>
-        {isArtist ? <ProfilePlayButton handle={handle} /> : null}
+        {isArtist ? (
+          <Flex direction='row' gap='xs'>
+            {isReachable ? <ProfileStationButton userId={user_id} /> : null}
+            <ProfilePlayButton handle={handle} />
+          </Flex>
+        ) : null}
       </Flex>
     </Flex>
   )

@@ -11,6 +11,7 @@ import {
   useTrack,
   useUser
 } from '@audius/common/api'
+import { useStartTrackStation } from '@audius/common/hooks'
 import {
   ShareSource,
   RepostSource,
@@ -112,6 +113,7 @@ const TrackOverflowMenuDrawer = ({ render }: Props) => {
   const { mutate: rejectTrackCollaboration } = useRejectTrackCollaboration()
   const { mutate: toggleAiFlag } = useToggleAiFlag()
   const { mutate: appealAiLabel } = useAppealAiLabel()
+  const startTrackStation = useStartTrackStation()
 
   const handlePurchasePress = useCallback(() => {
     if (track?.track_id) {
@@ -314,7 +316,8 @@ const TrackOverflowMenuDrawer = ({ render }: Props) => {
         })
       )
       toast({ content: messages.addedToQueue })
-    }
+    },
+    [OverflowAction.START_STATION]: () => startTrackStation(id)
   }
 
   return render(callbacks)
