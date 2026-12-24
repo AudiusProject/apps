@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tab-bar-repro-64379b5c455b9d210be68a7b35f376b0513a83b4
+  group: tab-bar-repro-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -113,10 +113,7 @@ jobs:
       matrix:
         variant: [base, fix]
         device: [phone, duo]
-        tests: [test1GuestSignIn test2PlayingSignIn, test3NowPlaying]
-        exclude:
-          - variant: base
-            tests: test3NowPlaying
+        tests: [test1GuestSignIn, test2PlayingSignIn]
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app && brew install xcodegen

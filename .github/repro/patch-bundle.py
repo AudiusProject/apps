@@ -7,6 +7,20 @@ print('command patch', n)
 if variant == 'fix' and "box-none',\n" not in s[max(0, s.find('styles.bar, hideStyle') - 200):s.find('styles.bar, hideStyle')]:
     s, m = re.subn(r"style: \[styles(\d*)\.bar, hideStyle\]", r"pointerEvents: 'box-none', style: [styles\1.bar, hideStyle]", s, count=1)
     print('play bar patch', m)
+s, n = re.subn(r'exports\.queryClient = new ', 'exports.queryClient = globalThis.__QC = new ', s)
+print('query client patch', n)
+s, n = re.subn(r'"path=" \+', 'globalThis.__EX(store) + " path=" +', s, count=1)
+if not n: s, n = re.subn(r"`path=\$\{", '`${globalThis.__EX(store)} path=${', s, count=1)
+print('state patch', n)
+s = '''globalThis.__EX = function (store) { try {
+  var st = store.getState();
+  var q = globalThis.__QC ? globalThis.__QC.getQueryCache().getAll().filter(function (x) { return /account|wallet/i.test(String(x.queryKey[0])); }).map(function (x) {
+    var d = x.state.data; var v = d == null ? d : (typeof d === 'object' ? (d.currentUser || (d.user && d.user.user_id) || d.user_id || 'obj') : d);
+    return x.queryKey.map(String).join('/').slice(0, 40) + '=' + v + ':' + x.state.status[0] + x.state.fetchStatus[0] + x.getObserversCount(); }).join(' ') : 'noqc';
+  var o = st.signOn || {};
+  return 'q{' + q + '} signOn{' + [o.status, o.startedSignUpProcess, o.finishedSignUpProcess].join(',') + '} setup=' + (st.backend && st.backend.isSetup);
+} catch (e) { return 'ex ' + e; } };
+''' + s
 i = s.find('.bar, hideStyle')
 print(s[max(0, i - 200):i + 60])
 open(path, 'w', encoding='utf-8').write(s)

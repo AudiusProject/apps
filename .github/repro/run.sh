@@ -32,6 +32,7 @@ for t in $3; do
     -destination "id=$udid" -derivedDataPath "$tmp/ui" -only-testing "UITests/TabBarTests/$t" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 420 2>&1 \
     | tee "$out/$t.log" | grep --line-buffered -E '^E2E\||Test Case .*(passed|failed)|error:'
+  echo "--- timeline $t"; tail -90 "$state/$name.timeline"; rm -f "$state/$name.timeline"
 done
 cd "$state/shots" && for f in "$v"-*.png; do
   sips -s format jpeg -s formatOptions 45 -Z 520 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1
