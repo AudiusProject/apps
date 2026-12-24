@@ -107,12 +107,11 @@ final class TabBarTests: XCTestCase {
     still(size.width * (wide ? 0.70 : 0.736), size.height * (wide ? 0.749 : 0.729))
     wait(2)
     shot("sign-in-form")
-    let email = all("Email").map { $0.frame }
-    log("email fields \(email)")
-    if let f = email.last { still(f.midX, f.midY) }
+    still(size.width * 0.4, size.height * (wide ? 0.448 : 0.496))
     wait(1.2)
     app.typeText("e2e@example.com\n")
     wait(0.8)
+    shot("email-typed")
     app.typeText("Passw0rd!x")
     wait(0.5)
     shot("typed")
@@ -199,9 +198,9 @@ final class TabBarTests: XCTestCase {
     for round in 1...3 {
       point(size.width / 2, size.height * 0.6).press(
         forDuration: 0.05, thenDragTo: point(size.width / 2, size.height * 0.3), withVelocity: .fast, thenHoldForDuration: 0)
-      wait(0.4)
+      wait(round == 1 ? 0.4 : 2)
       shot("scrolled-\(round)")
-      moving(size.width * 0.4, round == 2 ? size.height - 60 : size.height - 48)
+      moving(size.width * 0.4, size.height - 46)
       wait(1.5)
       check("bar after scrolling #\(round)", "NowPlaying:true")
       shot("scrolled-bar-\(round)")

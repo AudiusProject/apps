@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tab-bar-repro
+  group: tab-bar-repro-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -112,6 +112,10 @@ jobs:
       matrix:
         variant: [base, fix]
         device: [phone, duo]
+        tests: [test1GuestSignIn test2PlayingSignIn, test3NowPlaying]
+        exclude:
+          - variant: base
+            tests: test3NowPlaying
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app && brew install xcodegen
@@ -129,4 +133,4 @@ jobs:
           key: repro-app-xcode27.2-${{ hashFiles('packages/mobile/ios/Podfile.lock', 'patches/*.patch') }}
           restore-keys: repro-app-xcode27.2-
       - name: Run
-        run: .github/repro/run.sh ${{ matrix.variant }} ${{ matrix.device }}
+        run: .github/repro/run.sh ${{ matrix.variant }} ${{ matrix.device }} '${{ matrix.tests }}'
