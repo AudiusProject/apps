@@ -1,5 +1,5 @@
 import re, sys
-path, variant = sys.argv[1:3]
+path, variant, push = sys.argv[1:4]
 s = open(path, encoding='utf-8').read()
 s, n = re.subn(r"(g\.__E2E_PUSH\([^;\n]*\bcmd\b[^;\n]*\);)",
   r"\1 if (cmd.indexOf('json:') === 0) { JSON.parse(cmd.slice(5)).forEach(function (a) { store.dispatch(a); }); return; }", s, count=1)
@@ -8,6 +8,9 @@ if variant == 'fix' and "box-none',\n" not in s[max(0, s.find('styles.bar, hideS
     s, m = re.subn(r"style: \[styles(\d*)\.bar, hideStyle\]", r"pointerEvents: 'box-none', style: [styles\1.bar, hideStyle]", s, count=1)
     print('play bar patch', m)
 s, n = re.subn(r'exports\.queryClient = new ', 'exports.queryClient = globalThis.__QC = new ', s)
+s, a = re.subn(r"exports\.checkNotifications = [^;]+;", "exports.checkNotifications = function () { return Promise.resolve({ status: '" + push + "', settings: {} }); };", s)
+s, b = re.subn(r"this\.fetchDeviceToken\(\)", 'Promise.resolve("e2etoken")', s)
+print('push patches', a, b, [s[m.start()-80:m.end()+80] for m in re.finditer('checkNotifications', s)][:6])
 print('query client patch', n)
 s, n = re.subn(r'"path=" \+', 'globalThis.__EX(store) + " path=" +', s, count=1)
 if not n: s, n = re.subn(r"`path=\$\{", '`${globalThis.__EX(store)} path=${', s, count=1)

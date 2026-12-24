@@ -15,7 +15,7 @@ curl -s -d x localhost:8099/ping >/dev/null || { nohup python3 .github/repro/ser
 echo "app $app $id: $target"
 cp -R "$app" "$tmp/$v.app"
 cp -R ~/repro-bundles/"$v"/. "$tmp/$v.app/"
-python3 .github/repro/patch-bundle.py "$tmp/$v.app/main.jsbundle" "$v"
+python3 .github/repro/patch-bundle.py "$tmp/$v.app/main.jsbundle" "$v" "${4:-denied}"
 codesign --force --sign - "$tmp/$v.app"
 xcodebuild build-for-testing -project .github/repro/TabBarRepro.xcodeproj -scheme UITests \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$tmp/ui" CODE_SIGNING_ALLOWED=NO > "$out/build.log" 2>&1 || tail -40 "$out/build.log"

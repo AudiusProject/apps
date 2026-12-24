@@ -123,6 +123,7 @@ final class TabBarTests: XCTestCase {
   }
 
   func closeSheet() {
+    pressTabs("before-closing-sheet", order: [3, 1], movingTaps: true)
     if path().contains("EnablePushNotifications") {
       still(size.width / 2, 40)
       wait(2)
@@ -143,7 +144,7 @@ final class TabBarTests: XCTestCase {
     closeSheet()
     bothWays("signed-in", order: [3, 1, 4, 0, 2])
     command("sign-out")
-    wait(45)
+    wait(10)
     log("signed out: \(path())")
     openSignOn()
     signIn()

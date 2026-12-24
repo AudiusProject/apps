@@ -111,9 +111,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [base, fix]
+        variant: [base]
         device: [phone, duo]
-        tests: [test1GuestSignIn, test2PlayingSignIn]
+        tests: [test1GuestSignIn]
+        push: [denied, blocked]
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app && brew install xcodegen
@@ -132,4 +133,4 @@ jobs:
           key: repro-app-xcode27.2-${{ hashFiles('packages/mobile/ios/Podfile.lock', 'patches/*.patch') }}
           restore-keys: repro-app-xcode27.2-
       - name: Run
-        run: .github/repro/run.sh ${{ matrix.variant }} ${{ matrix.device }} '${{ matrix.tests }}'
+        run: .github/repro/run.sh ${{ matrix.variant }} ${{ matrix.device }} '${{ matrix.tests }}' ${{ matrix.push }}
