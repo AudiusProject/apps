@@ -1,5 +1,5 @@
 import re, sys
-path, variant, push = sys.argv[1:4]
+path, variant, push, mode = sys.argv[1:5]
 s = open(path, encoding='utf-8').read()
 s, n = re.subn(r"(g\.__E2E_PUSH\([^;\n]*\bcmd\b[^;\n]*\);)",
   r"\1 if (cmd.indexOf('json:') === 0) { JSON.parse(cmd.slice(5)).forEach(function (a) { store.dispatch(a); }); return; }", s, count=1)
@@ -26,6 +26,11 @@ s = '''globalThis.__EX = function (store) { try {
   return 'q{' + q + '} signOn{' + [o.status, o.startedSignUpProcess, o.finishedSignUpProcess].join(',') + '} setup=' + (st.backend && st.backend.isSetup);
 } catch (e) { return 'ex ' + e; } };
 ''' + s
+if mode == 'pin':
+    s, a = re.subn(r"isWideLandscape = hasAccount && [^;]+;", "isWideLandscape = hasAccount;", s)
+    s, b = re.subn(r"LEFT_NAV_PINNED_WIDTH = (exports\.LEFT_NAV_PINNED_WIDTH = )?280", "LEFT_NAV_PINNED_WIDTH = 140", s)
+    s, c = re.subn(r"exports\.LEFT_NAV_PINNED_WIDTH = 280", "exports.LEFT_NAV_PINNED_WIDTH = 140", s)
+    print('pin patch', a, b, c)
 i = s.find('.bar, hideStyle')
 print(s[max(0, i - 200):i + 60])
 open(path, 'w', encoding='utf-8').write(s)

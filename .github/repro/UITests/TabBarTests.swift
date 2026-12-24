@@ -27,6 +27,7 @@ final class TabBarTests: XCTestCase {
   let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   let env = ProcessInfo.processInfo.environment
   var key: String { env["KEY"] ?? "none" }
+  var nav: CGFloat { CGFloat(Double(env["NAV"] ?? "0") ?? 0) }
   var dir: String { env["STATE_DIR"] ?? "/tmp" }
   func log(_ s: String) {
     print("E2E| \(Int(Date().timeIntervalSince(started)))s \(s.replacingOccurrences(of: "\n", with: "\nE2E|   "))")
@@ -43,8 +44,8 @@ final class TabBarTests: XCTestCase {
   func path() -> String { String(state().split(separator: "\n").first ?? "") }
   func shot(_ name: String) {
     let test = self.name.filter { $0.isNumber }
-    try? XCUIScreen.main.screenshot().pngRepresentation.write(
-      to: URL(fileURLWithPath: "\(dir)/shots/\(key)-\(test)-\(shots)-\(name).png"))
+    try? "x".write(toFile: "\(dir)/shots/\(key)-\(test)-\(shots)-\(name).req", atomically: true, encoding: .utf8)
+    wait(1)
     shots += 1
   }
   var shots = 0
@@ -64,9 +65,9 @@ final class TabBarTests: XCTestCase {
     app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
   }
   func pressTabs(_ label: String, order: [Int], movingTaps: Bool) {
-    let w = (size.width - 32) / 5
+    let w = (size.width - nav - 32) / 5
     for i in order {
-      let x = 16 + w * (CGFloat(i) + 0.5)
+      let x = nav + 16 + w * (CGFloat(i) + 0.5)
       let y = size.height - 42
       if movingTaps { moving(x, y) } else { still(x, y) }
       wait(1.2)
@@ -104,12 +105,14 @@ final class TabBarTests: XCTestCase {
   }
   func signIn() {
     let wide = size.width > 450
+    if size.width < 600 {
     still(size.width * (wide ? 0.70 : 0.736), size.height * (wide ? 0.749 : 0.729))
     wait(2)
     shot("sign-in-form")
     still(size.width * 0.4, size.height * (wide ? 0.448 : 0.496))
     wait(1.2)
     shot("email-focused")
+    }
     command("json:" + #"[{"type":"SIGN_ON/SET_VALUE_FIELD","field":"email","value":"e2e@example.com"},{"type":"SIGN_ON/SET_VALUE_FIELD","field":"password","value":"Passw0rd!x"},{"type":"SIGN_ON/SIGN_IN","email":"e2e@example.com","password":"Passw0rd!x"}]"#)
     for _ in 0..<20 {
       wait(0.5)
@@ -135,6 +138,19 @@ final class TabBarTests: XCTestCase {
     wait(1.5)
     log("sheet closed: \(path())")
     shot("sheet-closed")
+  }
+
+  func test4WideSignIn() {
+    launch()
+    openSignOn()
+    signIn()
+    closeSheet(false)
+    bothWays("signed-in", order: [3, 1, 4, 0, 2])
+    app.terminate()
+    wait(2)
+    launch()
+    bothWays("reopened", order: [3, 1, 4, 0, 2])
+    XCTAssertEqual(failures, [])
   }
 
   func bothWays(_ label: String, order: [Int]) {
