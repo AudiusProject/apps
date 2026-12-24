@@ -19,12 +19,14 @@ codesign --force --sign - "$tmp/$v.app"
 xcodebuild build-for-testing -project .github/repro/TabBarRepro.xcodeproj -scheme UITests \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$tmp/ui" CODE_SIGNING_ALLOWED=NO > "$out/build.log" 2>&1 || tail -40 "$out/build.log"
 runtime="${target%% *}"; type="${target##* }"; name="$v-${type##*.}"
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 udid=$(xcrun simctl create "$name" "$type" "$runtime")
 xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$tmp/$v.app"
 xcrun simctl privacy "$udid" grant all "$id"
 for t in test1GuestSignIn test2PlayingSignIn test3NowPlaying; do
   echo "===== $name $t"
+  xcrun simctl terminate "$udid" "$id" >/dev/null 2>&1
   TEST_RUNNER_APP_ID="$id" TEST_RUNNER_KEY="$name" TEST_RUNNER_STATE_DIR="$state" xcodebuild test-without-building -project .github/repro/TabBarRepro.xcodeproj -scheme UITests \
     -destination "id=$udid" -derivedDataPath "$tmp/ui" -only-testing "UITests/TabBarTests/$t" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 420 2>&1 \

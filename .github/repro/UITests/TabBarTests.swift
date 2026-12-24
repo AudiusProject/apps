@@ -107,13 +107,16 @@ final class TabBarTests: XCTestCase {
     still(size.width * (wide ? 0.70 : 0.736), size.height * (wide ? 0.749 : 0.729))
     wait(2)
     shot("sign-in-form")
-    log("fields \(app.textFields.count) \(app.secureTextFields.count) sign in \(all("Sign In").map { $0.frame })")
-    if let f = app.textFields.allElementsBoundByIndex.first { f.tap(); f.typeText("e2e@example.com") }
-    let secure = app.secureTextFields.firstMatch
-    if secure.waitForExistence(timeout: 5) { secure.tap(); secure.typeText("Passw0rd!x") }
+    let email = all("Email").map { $0.frame }
+    log("email fields \(email)")
+    if let f = email.last { still(f.midX, f.midY) }
+    wait(1.2)
+    app.typeText("e2e@example.com\n")
+    wait(0.8)
+    app.typeText("Passw0rd!x")
     wait(0.5)
     shot("typed")
-    all("Sign In").last(where: { $0.isHittable })?.tap()
+    app.typeText("\n")
     for _ in 0..<20 {
       wait(0.5)
       dismissSystem()
