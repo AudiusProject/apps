@@ -172,6 +172,10 @@ Platform-specific workarounds for iOS, Android, Hermes, polyfills and the status
 - useShareToStory tracks the success event before cleanup because Android pauses JS timers in the background and deferred work may never run if the user stays in the other app. ([L576](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/mobile/src/components/share-drawer/useShareToStory.tsx#L576))
 - useShareToStory defers cleanup until the app is active again because updating UI while the target app opens can pull Audius back to the foreground on Android. ([L586](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/mobile/src/components/share-drawer/useShareToStory.tsx#L586))
 
+### `src/components/user-badges/UserBadges.tsx`
+
+- UserBadges needs `inline` when it sits inside a Text, because React Native rests nested views on the baseline and puts no space around them. The badges are taller than the capitals, so `inline` lowers them to line up. The non-breaking space before them keeps them on the same line as the end of the name, and is left out when there are no badges to show.
+
 ### `src/components/user-link/UserLink.tsx`
 
 - UserLink's outer Pressable must not also navigate to Profile: on iOS a tap reached both it and the inner TextLink, pushing two Profile screens, so TextLink alone owns the push. ([L57](https://github.com/AudiusProject/apps/blob/b3133cffff63955fb8091c067255b8334b9fd956/packages/mobile/src/components/user-link/UserLink.tsx#L57))

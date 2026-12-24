@@ -61,7 +61,7 @@ const UserListItem = (props: UserListItemProps) => {
         <Flex direction='column'>
           <Text variant='body' size='s'>
             {user.name}
-            <UserBadges userId={user.user_id} badgeSize='xs' />
+            <UserBadges userId={user.user_id} badgeSize='xs' inline />
           </Text>
           <Text variant='body' size='xs' color='default'>
             @{user.handle}

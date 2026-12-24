@@ -168,12 +168,10 @@ const DrawerContent = ({ data, onClose }: DrawerContentProps) => {
           <Text style={styles.callToActionText}>
             {messages.followRequired(
               user ? (
-                <View
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-                >
-                  <Text style={styles.callToActionText}>{user.name}</Text>
-                  <UserBadges userId={user.user_id} badgeSize='xs' />
-                </View>
+                <>
+                  {user.name}
+                  <UserBadges userId={user.user_id} badgeSize='xs' inline />
+                </>
               ) : null
             )}
           </Text>
@@ -215,12 +213,10 @@ const DrawerContent = ({ data, onClose }: DrawerContentProps) => {
           <Text style={styles.callToActionText}>
             {messages.noAction}
             {user ? (
-              <View
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-              >
-                <Text style={styles.callToActionText}>{user.name}</Text>
-                <UserBadges userId={user.user_id} badgeSize='xs' />
-              </View>
+              <>
+                {user.name}
+                <UserBadges userId={user.user_id} badgeSize='xs' inline />
+              </>
             ) : null}
           </Text>
           <Button
