@@ -9,8 +9,11 @@ import type { ID } from '@audius/common/models'
 import { playbackActions, playbackSelectors } from '@audius/common/store'
 import {
   formatSeconds,
+  getCurrentFavoriteMoment,
+  isBigFavoriteMoment,
   makeWaveformPeaks,
-  resampleWaveformPeaks
+  resampleWaveformPeaks,
+  type FavoriteMoment
 } from '@audius/common/utils'
 import { useAppState } from '@react-native-community/hooks'
 import type {
@@ -40,6 +43,8 @@ import { ProfilePicture } from 'app/components/core'
 import { light } from 'app/haptics'
 import { useNavigation } from 'app/hooks/useNavigation'
 
+import { FavoriteHeart } from './FavoriteHeart'
+
 const { seekTo } = playbackActions
 const { getSeek, getSeekCounter } = playbackSelectors
 
@@ -62,17 +67,39 @@ const IDLE_WAVELENGTH = 18
 const IDLE_CYCLE_MS = 1400
 const REVEAL_MS = 700
 const REVEAL_BAR_SHARE = 0.4
+const RIPPLE_HEADROOM = 22
+const RIPPLE_S = 1
+const HEART_INSET = 12
+const HEART_BAR_SPAN = 2
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value))
 
+type Ripple = { bar: number; isBig: boolean }
+
+const rippleScale = (i: number, { bar, isBig }: Ripple, seconds: number) => {
+  'worklet'
+  const distance = Math.abs(i + 0.3 - bar)
+  const t = seconds - distance * 0.022
+  let lift = 0
+  if (t > 0 && t < 0.34) lift = Math.sin((Math.PI * t) / 0.34)
+  if (isBig && t > 0.42 && t < 0.74) {
+    lift = 0.6 * Math.sin((Math.PI * (t - 0.42)) / 0.32)
+  }
+  const spread = isBig ? 3.5 : 2.4
+  const falloff = Math.exp(-(distance * distance) / (2 * spread * spread))
+  return 1 + (isBig ? 0.42 : 0.34) * lift * falloff
+}
+
 const buildPath = (
   barCount: number,
   peaks: number[],
   phase: number,
-  reveal: number
+  reveal: number,
+  ripple: Ripple | null,
+  rippleSeconds: number
 ) => {
   'worklet'
   let d = ''
@@ -92,9 +119,10 @@ const buildPath = (
       const eased = 1 - (1 - t) * (1 - t) * (1 - t)
       h = idle + (target - idle) * eased
     }
+    if (ripple) h *= rippleScale(i, ripple, rippleSeconds)
     h = Math.round(h)
     const x = i * (BAR_WIDTH + BAR_GAP)
-    d += `M${x} ${HEIGHT - h}h${BAR_WIDTH}v${h}h-${BAR_WIDTH}z`
+    d += `M${x} ${RIPPLE_HEADROOM + HEIGHT - h}h${BAR_WIDTH}v${h}h-${BAR_WIDTH}z`
   }
   return d
 }
@@ -199,6 +227,7 @@ type WaveformScrubberProps = {
   isOpen: boolean
   isPlaying: boolean
   comments: TimestampedComment[]
+  favoriteMoments: FavoriteMoment[]
   onPressIn: () => void
   onPressOut: () => void
 }
@@ -211,6 +240,7 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
     isOpen,
     isPlaying,
     comments,
+    favoriteMoments,
     onPressIn,
     onPressOut
   } = props
@@ -277,11 +307,62 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
     wasLoadingRef.current = false
   }, [isLoading, isOpen, reduceMotion, phase, reveal])
 
+  const favoriteMoment = getCurrentFavoriteMoment(favoriteMoments, position)
+  const heart = useMemo(() => {
+    if (!favoriteMoment || !targetPeaks.length || !duration) return null
+    const bar = (favoriteMoment.trackTimestampS / duration) * barCount
+    const nearbyPeaks = targetPeaks.slice(
+      Math.max(0, Math.round(bar) - HEART_BAR_SPAN),
+      Math.round(bar) + HEART_BAR_SPAN + 1
+    )
+    return {
+      key: `${trackId}-${favoriteMoment.trackTimestampS}`,
+      bar,
+      isBig: isBigFavoriteMoment(favoriteMoment),
+      x: clamp(bar * (BAR_WIDTH + BAR_GAP), HEART_INSET, width - HEART_INSET),
+      barTop: HEIGHT * (1 - Math.max(0, ...nearbyPeaks))
+    }
+  }, [favoriteMoment, targetPeaks, duration, barCount, trackId, width])
+
+  const ripple = useSharedValue<Ripple | null>(null)
+  const rippleSeconds = useSharedValue(0)
+  const heartRef = useRef(heart)
+  heartRef.current = heart
+  const heartKey = heart?.key
+
+  useEffect(() => {
+    if (!heartKey || !heartRef.current || reduceMotion) return
+    const { bar, isBig } = heartRef.current
+    ripple.value = { bar, isBig }
+    rippleSeconds.value = 0
+    rippleSeconds.value = withTiming(
+      RIPPLE_S,
+      { duration: RIPPLE_S * 1000, easing: Easing.linear },
+      (finished) => {
+        if (finished) ripple.value = null
+      }
+    )
+  }, [heartKey, reduceMotion, ripple, rippleSeconds])
+
   const pathProps = useAnimatedProps(() => ({
-    d: buildPath(barCount, peaksValue.value, phase.value, reveal.value)
+    d: buildPath(
+      barCount,
+      peaksValue.value,
+      phase.value,
+      reveal.value,
+      ripple.value,
+      rippleSeconds.value
+    )
   }))
   const playedPathProps = useAnimatedProps(() => ({
-    d: buildPath(barCount, peaksValue.value, phase.value, reveal.value)
+    d: buildPath(
+      barCount,
+      peaksValue.value,
+      phase.value,
+      reveal.value,
+      ripple.value,
+      rippleSeconds.value
+    )
   }))
 
   const fraction =
@@ -392,13 +473,13 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
           <Animated.View
             pointerEvents='none'
             entering={FadeIn.duration(200)}
-            style={StyleSheet.absoluteFill}
+            style={styles.bars}
           >
-            <Svg width={width} height={HEIGHT}>
+            <Svg width={width} height={HEIGHT + RIPPLE_HEADROOM}>
               <AnimatedPath animatedProps={pathProps} fill={unplayedColor} />
             </Svg>
             <Animated.View style={[styles.fill, fillStyle]}>
-              <Svg width={width} height={HEIGHT}>
+              <Svg width={width} height={HEIGHT + RIPPLE_HEADROOM}>
                 <AnimatedPath
                   animatedProps={playedPathProps}
                   fill={color.primary.p300}
@@ -406,6 +487,14 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
               </Svg>
             </Animated.View>
           </Animated.View>
+        ) : null}
+        {heart ? (
+          <FavoriteHeart
+            key={heart.key}
+            x={heart.x}
+            barTop={heart.barTop}
+            isBig={heart.isBig}
+          />
         ) : null}
       </View>
       <View style={styles.avatarRow}>
@@ -438,6 +527,13 @@ const styles = StyleSheet.create({
   waveform: {
     height: HEIGHT,
     width: '100%'
+  },
+  bars: {
+    position: 'absolute',
+    top: -RIPPLE_HEADROOM,
+    left: 0,
+    right: 0,
+    bottom: 0
   },
   fill: {
     position: 'absolute',

@@ -1,4 +1,5 @@
 import {
+  Fragment,
   MouseEvent,
   useCallback,
   useEffect,
@@ -9,6 +10,7 @@ import {
 
 import {
   useTimestampedComments,
+  useTrackFavoriteMoments,
   useTrackWaveformPeaks,
   useUser,
   type TimestampedComment
@@ -19,7 +21,11 @@ import {
   playbackActions,
   playbackSelectors
 } from '@audius/common/store'
-import { makeWaveformPeaks, resampleWaveformPeaks } from '@audius/common/utils'
+import {
+  getCurrentFavoriteMoment,
+  makeWaveformPeaks,
+  resampleWaveformPeaks
+} from '@audius/common/utils'
 import { Box, Tooltip, useTheme } from '@audius/harmony'
 import { Id } from '@audius/sdk'
 import { keyframes } from '@emotion/react'
@@ -31,8 +37,14 @@ import { useDeferredElement } from 'pages/search-explore-page/components/desktop
 import { audioPlayer } from 'services/audio-player'
 import { push } from 'utils/navigation'
 
+import {
+  FavoriteHeart,
+  FavoritePill,
+  FavoriteRipple
+} from './TrackTileFavoriteMoment'
+
 const { seekTo } = playbackActions
-const { getSeek, getSeekCounter } = playbackSelectors
+const { getPreviewing, getSeek, getSeekCounter } = playbackSelectors
 
 const messages = {
   seek: (title: string) => `Seek within ${title}`,
@@ -45,6 +57,7 @@ const BAR_GAP = 1
 const MIN_BAR_HEIGHT = 2
 const AVATAR_SIZE = 24
 const MAX_AVATARS = 24
+const HEART_INSET = 16
 const POLL_MS = 250
 const PENDING_SEEK_TTL_MS = 15000
 const PENDING_SEEK_POLL_MS = 50
@@ -57,21 +70,17 @@ const fadeIn = keyframes`
   to { opacity: 1; }
 `
 
-const buildPath = (peaks: number[], height: number) => {
+const buildPath = (barHeights: number[], height: number) => {
   let d = ''
-  for (let i = 0; i < peaks.length; i++) {
-    const h = Math.max(MIN_BAR_HEIGHT, Math.round(peaks[i] * height))
+  for (let i = 0; i < barHeights.length; i++) {
+    const h = barHeights[i]
     const x = i * (BAR_WIDTH + BAR_GAP)
     d += `M${x} ${height - h}h${BAR_WIDTH}v${h}h-${BAR_WIDTH}z`
   }
   return d
 }
 
-const useTrackProgress = (
-  isActive: boolean,
-  isPlaying: boolean,
-  duration: number
-) => {
+const useTrackPosition = (isActive: boolean, isPlaying: boolean) => {
   const [position, setPosition] = useState(0)
   const seek = useSelector((state: CommonState) => getSeek(state))
   const seekCounter = useSelector((state: CommonState) => getSeekCounter(state))
@@ -98,7 +107,7 @@ const useTrackProgress = (
     return () => window.clearInterval(interval)
   }, [isActive, isPlaying])
 
-  return duration > 0 ? clamp(position / duration, 0, 1) : 0
+  return position
 }
 
 type CommentAvatarProps = {
@@ -198,7 +207,9 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
   const { color } = useTheme()
   const [measureRef, { width }] = useMeasure<HTMLDivElement>()
   const { ref: inViewRef, inView } = useDeferredElement()
-  const progress = useTrackProgress(isActive, isPlaying, duration)
+  const position = useTrackPosition(isActive, isPlaying)
+  const progress = duration > 0 ? clamp(position / duration, 0, 1) : 0
+  const isPreviewing = useSelector(getPreviewing)
 
   const isActiveRef = useRef(isActive)
   isActiveRef.current = isActive
@@ -236,15 +247,53 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
   )
 
   const barCount = Math.max(0, Math.floor(width / (BAR_WIDTH + BAR_GAP)))
-  const path = useMemo(() => {
-    if (!barCount || !isPeaksSettled) return ''
-    return buildPath(
-      realPeaks
-        ? resampleWaveformPeaks(realPeaks, barCount)
-        : makeWaveformPeaks(trackId, barCount),
-      height
+  const barHeights = useMemo(() => {
+    if (!barCount || !isPeaksSettled) return []
+    const peaks = realPeaks
+      ? resampleWaveformPeaks(realPeaks, barCount)
+      : makeWaveformPeaks(trackId, barCount)
+    return peaks.map((peak) =>
+      Math.max(MIN_BAR_HEIGHT, Math.round(peak * height))
     )
   }, [trackId, barCount, realPeaks, isPeaksSettled, height])
+  const path = useMemo(
+    () => buildPath(barHeights, height),
+    [barHeights, height]
+  )
+
+  const favoriteMoments = useTrackFavoriteMoments(
+    trackId,
+    isActive && !isPreviewing
+  )
+  const favoriteMoment =
+    path && duration > 0
+      ? getCurrentFavoriteMoment(favoriteMoments, position)
+      : undefined
+  const favoriteFraction = favoriteMoment
+    ? clamp(favoriteMoment.trackTimestampS / duration, 0, 1)
+    : 0
+  const favoriteBar = Math.floor(favoriteFraction * barCount)
+  const favoriteX = clamp(
+    favoriteFraction * width,
+    HEART_INSET,
+    width - HEART_INSET
+  )
+  const favoriteKey = favoriteMoment
+    ? `${trackId}-${favoriteMoment.trackTimestampS}`
+    : undefined
+  const renderRipple = (fill: string) =>
+    favoriteMoment ? (
+      <FavoriteRipple
+        key={favoriteKey}
+        moment={favoriteMoment}
+        bar={favoriteBar}
+        barHeights={barHeights}
+        barWidth={BAR_WIDTH}
+        barGap={BAR_GAP}
+        height={height}
+        fill={fill}
+      />
+    ) : null
 
   const avatars = useMemo(() => {
     if (!width || !duration) return []
@@ -318,11 +367,13 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
               position: 'absolute',
               inset: 0,
               display: 'block',
+              overflow: 'visible',
               animation: `${fadeIn} 200ms ease-out`
             }}
             aria-hidden
           >
             <path d={path} fill={color.neutral.n150} />
+            {renderRipple(color.neutral.n150)}
           </svg>
           <Box
             css={{
@@ -331,13 +382,18 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
               left: 0,
               bottom: 0,
               width: `${progress * 100}%`,
-              overflow: 'hidden',
+              clipPath: 'inset(-50% 0 0)',
               transition: isPlaying ? `width ${POLL_MS}ms linear` : undefined
             }}
             aria-hidden
           >
-            <svg width={width} height={height} css={{ display: 'block' }}>
+            <svg
+              width={width}
+              height={height}
+              css={{ display: 'block', overflow: 'visible' }}
+            >
               <path d={path} fill={color.primary.p300} />
+              {renderRipple(color.primary.p300)}
             </svg>
           </Box>
         </>
@@ -351,6 +407,17 @@ export const TrackTileWaveform = (props: TrackTileWaveformProps) => {
           onOpenComment={onOpenComment}
         />
       ))}
+      {favoriteMoment ? (
+        <Fragment key={favoriteKey}>
+          <FavoritePill moment={favoriteMoment} x={favoriteX} />
+          <FavoriteHeart
+            moment={favoriteMoment}
+            x={favoriteX}
+            bar={favoriteBar}
+            barHeights={barHeights}
+          />
+        </Fragment>
+      ) : null}
     </Box>
   )
 }

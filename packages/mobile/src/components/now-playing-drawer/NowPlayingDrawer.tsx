@@ -103,7 +103,7 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
   },
   trackInfoContainer: {
     marginHorizontal: spacing(6),
-    marginBottom: spacing(3)
+    marginBottom: spacing(6)
   },
   scrubberContainer: {
     marginHorizontal: spacing(6)
@@ -277,6 +277,7 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
     isNowPlayingCommentsEnabled,
     isWaveformEnabled,
     timestampedComments,
+    favoriteMoments,
     onNext,
     onPrevious
   } = useNowPlayingControls(isOpen)
@@ -396,6 +397,7 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
                 isOpen={isOpen}
                 isPlaying={isPlaying && !isBuffering}
                 comments={timestampedComments}
+                favoriteMoments={favoriteMoments}
                 onPressIn={onPressScrubberIn}
                 onPressOut={onPressScrubberOut}
               />
@@ -414,6 +416,7 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
             <CommentBubble
               trackId={trackId}
               comments={timestampedComments}
+              favoriteMoments={favoriteMoments}
               isActive={isOpen && isPlaying && !isBuffering}
               mediaKey={mediaKey}
             />

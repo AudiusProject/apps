@@ -35,6 +35,7 @@ import type {
   TrackDownloadCountResponse,
   TrackDownloadCountsResponse,
   TrackDownloadRequestBody,
+  TrackFavoriteMomentsResponse,
   TrackFavoritesResponse,
   TrackInspect,
   TrackInspectList,
@@ -87,6 +88,8 @@ import {
     TrackDownloadCountsResponseToJSON,
     TrackDownloadRequestBodyFromJSON,
     TrackDownloadRequestBodyToJSON,
+    TrackFavoriteMomentsResponseFromJSON,
+    TrackFavoriteMomentsResponseToJSON,
     TrackFavoritesResponseFromJSON,
     TrackFavoritesResponseToJSON,
     TrackInspectFromJSON,
@@ -268,6 +271,12 @@ export interface GetTrackDownloadCountRequest {
 
 export interface GetTrackDownloadCountsRequest {
     id: Array<string>;
+}
+
+export interface GetTrackFavoriteMomentsRequest {
+    trackId: string;
+    userId?: string;
+    shareKey?: string;
 }
 
 export interface GetTrackRemixParentsRequest {
@@ -1763,6 +1772,54 @@ export class TracksApi extends runtime.BaseAPI {
      */
     async getTrackDownloadCounts(params: GetTrackDownloadCountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TrackDownloadCountsResponse> {
         const response = await this.getTrackDownloadCountsRaw(params, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * @hidden
+     * Where in the song listeners were when they favorited it, ordered by position. Favorites within a few seconds of each other are grouped. Counts only established accounts, and only favorites made during playback.
+     * Gets the moments in a track that people favorited
+     */
+    async getTrackFavoriteMomentsRaw(params: GetTrackFavoriteMomentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TrackFavoriteMomentsResponse>> {
+        if (params.trackId === null || params.trackId === undefined) {
+            throw new runtime.RequiredError('trackId','Required parameter params.trackId was null or undefined when calling getTrackFavoriteMoments.');
+        }
+
+        const queryParameters: any = {};
+
+        if (params.userId !== undefined) {
+            queryParameters['user_id'] = params.userId;
+        }
+
+        if (params.shareKey !== undefined) {
+            queryParameters['share_key'] = params.shareKey;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (!headerParameters["Authorization"] && this.configuration && this.configuration.accessToken) {
+            const token = await this.configuration.accessToken("OAuth2", ["read"]);
+            if (token) {
+                headerParameters["Authorization"] = token;
+            }
+        }
+
+        const response = await this.request({
+            path: `/tracks/{track_id}/favorites/moments`.replace(`{${"track_id"}}`, encodeURIComponent(String(params.trackId))),
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TrackFavoriteMomentsResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Where in the song listeners were when they favorited it, ordered by position. Favorites within a few seconds of each other are grouped. Counts only established accounts, and only favorites made during playback.
+     * Gets the moments in a track that people favorited
+     */
+    async getTrackFavoriteMoments(params: GetTrackFavoriteMomentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TrackFavoriteMomentsResponse> {
+        const response = await this.getTrackFavoriteMomentsRaw(params, initOverrides);
         return await response.value();
     }
 

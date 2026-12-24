@@ -350,6 +350,8 @@ export * from './TrackDownloadCountResponseData';
 export * from './TrackDownloadCountsResponse';
 export * from './TrackDownloadRequestBody';
 export * from './TrackElementWrite';
+export * from './TrackFavoriteMoment';
+export * from './TrackFavoriteMomentsResponse';
 export * from './TrackFavoritesResponse';
 export * from './TrackFeedItem';
 export * from './TrackId';

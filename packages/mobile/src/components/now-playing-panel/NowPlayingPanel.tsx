@@ -68,6 +68,7 @@ export const NowPlayingPanel = ({
     isNowPlayingCommentsEnabled,
     isWaveformEnabled,
     timestampedComments,
+    favoriteMoments,
     onNext,
     onPrevious
   } = controls
@@ -143,7 +144,7 @@ export const NowPlayingPanel = ({
                 </Pressable>
               ) : null}
             </View>
-            <Flex ph='xl' pt='xl' pb='m'>
+            <Flex ph='xl' pv='xl'>
               <TrackInfo
                 onPressTitle={handlePressTitle}
                 track={track}
@@ -159,6 +160,7 @@ export const NowPlayingPanel = ({
                   isOpen
                   isPlaying={isPlaying && !isBuffering}
                   comments={timestampedComments}
+                  favoriteMoments={favoriteMoments}
                   onPressIn={noop}
                   onPressOut={noop}
                 />
@@ -176,6 +178,7 @@ export const NowPlayingPanel = ({
               <CommentBubble
                 trackId={trackId}
                 comments={timestampedComments}
+                favoriteMoments={favoriteMoments}
                 isActive={isPlaying && !isBuffering}
                 mediaKey={mediaKey}
               />
