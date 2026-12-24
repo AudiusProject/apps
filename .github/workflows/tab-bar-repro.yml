@@ -113,7 +113,7 @@ jobs:
       matrix:
         variant: [base]
         device: [duo]
-        tests: [test4WideSignIn]
+        tests: [test0Calibrate]
         push: [blocked]
         mode: [open]
     steps:

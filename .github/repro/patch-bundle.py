@@ -29,6 +29,8 @@ s = '''globalThis.__EX = function (store) { try {
 s, a = re.subn(r"animatedProps: (drawerContentAnimatedProps|contentAnimatedProps),", r"onLayout: globalThis.__LO('\1'), animatedProps: \1,", s)
 s, b = re.subn(r"((?:const|var|let) isOpen = drawerType === 'permanent' \? true : open;)", r"\1 globalThis.__DP(drawerType, drawerWidth, open, layout);", s)
 print('layout patch', a, b)
+s, a = re.subn(r"(function dispatchEvent\(target, topLevelType, nativeEvent\) \{)", r"\1 if (topLevelType === 'topTouchStart' && globalThis.__E2E_PUSH) globalThis.__E2E_PUSH('TOUCH ' + Math.round(nativeEvent.pageX) + ',' + Math.round(nativeEvent.pageY));", s)
+print('touch patch', a)
 s = '''globalThis.__LO = function (n) { return function (e) { var l = e.nativeEvent.layout; globalThis.__E2E_PUSH && globalThis.__E2E_PUSH('LAYOUT ' + n + ' ' + [l.x, l.y, l.width, l.height].map(Math.round).join(',')); }; };
 var __dp = '';
 globalThis.__DP = function (t, w, o, l) { var k = [t, Math.round(w), o, Math.round(l.width) + 'x' + Math.round(l.height)].join(' '); if (k !== __dp && globalThis.__E2E_PUSH) { __dp = k; globalThis.__E2E_PUSH('NAV ' + k); } };

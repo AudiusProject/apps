@@ -100,10 +100,6 @@ final class TabBarTests: XCTestCase {
     for _ in 0..<60 where !path().contains("Trending") { wait(1) }
     wait(8)
     dismissSystem()
-    if open {
-      XCUIDevice.shared.orientation = .landscapeLeft
-      wait(4)
-    }
     size = app.frame.size
     log("size \(size) \(path())")
     shot("launched")
@@ -232,6 +228,22 @@ final class TabBarTests: XCTestCase {
     closeSheet(false)
     bothWays("typed-later", order: [3, 1, 4, 0, 2])
     XCTAssertEqual(failures, [])
+  }
+
+  func test0Calibrate() {
+    launch()
+    for (name, o) in [("asis", UIDeviceOrientation.unknown), ("portrait", .portrait), ("left", .landscapeLeft), ("right", .landscapeRight)] {
+      if o != .unknown { XCUIDevice.shared.orientation = o; wait(3) }
+      log("\(name) app \(app.frame) springboard \(springboard.frame) device \(XCUIDevice.shared.orientation.rawValue)")
+      shot(name)
+      for (who, el) in [("app", app), ("springboard", springboard)] {
+        for p in [CGVector(dx: 200, dy: 300), CGVector(dx: 400, dy: 300), CGVector(dx: 200, dy: 500)] {
+          el.coordinate(withNormalizedOffset: .zero).withOffset(p).press(forDuration: 1.2)
+          wait(0.4)
+          log("\(name) \(who) \(p.dx),\(p.dy) -> \(state().split(separator: "\n").suffix(3).joined(separator: " | "))")
+        }
+      }
+    }
   }
 
   func test6SignInCollapsed() {
