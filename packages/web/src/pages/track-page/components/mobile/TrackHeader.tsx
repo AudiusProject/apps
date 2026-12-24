@@ -45,6 +45,7 @@ import { GatedContentSection } from 'components/track/GatedContentSection'
 import { TrackArtwork } from 'components/track/TrackArtwork'
 import { TrackDogEar } from 'components/track/TrackDogEar'
 import { TrackMetadataList } from 'components/track/TrackMetadataList'
+import { TrackStationButton } from 'components/track/TrackStationButton'
 import HoverInfo from 'components/track-flair/HoverInfo'
 import { Size } from 'components/track-flair/types'
 import { useRequiresAccountCallback } from 'hooks/useRequiresAccount'
@@ -351,11 +352,14 @@ const TrackHeader = ({
           <UserLink center userId={userId} variant='visible' size='l' />
         </div>
         {showPlay ? (
-          <PlayButton
-            disabled={!hasStreamAccess}
-            playing={isPlaying && !isPreviewing}
-            onPlay={onPlay}
-          />
+          <Flex gap='s' w='100%'>
+            <PlayButton
+              disabled={!hasStreamAccess}
+              playing={isPlaying && !isPreviewing}
+              onPlay={onPlay}
+            />
+            <TrackStationButton trackId={trackId} fullWidth />
+          </Flex>
         ) : null}
         {showPreview ? (
           <PreviewButton
