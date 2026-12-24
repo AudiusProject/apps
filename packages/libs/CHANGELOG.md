@@ -1,5 +1,32 @@
 # @audius/sdk
 
+## 6.0.31
+
+### Patch Changes
+
+- Updated dependencies [c0b3f49]
+- Updated dependencies [25aff45]
+- Updated dependencies [c30cebc]
+- Updated dependencies [bf2fc37]
+- Updated dependencies [2633593]
+- Updated dependencies [c59fe5b]
+- Updated dependencies [277b3b5]
+- Updated dependencies [66aca9f]
+- Updated dependencies [e7fae88]
+- Updated dependencies [98cd931]
+- Updated dependencies [6bdda07]
+- Updated dependencies [6e30f1f]
+- Updated dependencies [aeba05f]
+- Updated dependencies [5a1a3a0]
+- Updated dependencies [4042e05]
+- Updated dependencies [1408b93]
+- Updated dependencies [737c197]
+- Updated dependencies [de6f379]
+- Updated dependencies [196ef51]
+- Updated dependencies [71aa373]
+- Updated dependencies [f5ec685]
+  - @audius/sdk@18.0.0
+
 ## 6.0.30
 
 ### Patch Changes
