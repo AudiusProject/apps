@@ -103,9 +103,11 @@ final class TabBarTests: XCTestCase {
     shot("sign-on")
   }
   func signIn() {
-    all("Sign In").last(where: { $0.isHittable })?.tap()
-    wait(1.5)
+    let wide = size.width > 450
+    still(size.width * (wide ? 0.70 : 0.736), size.height * (wide ? 0.749 : 0.729))
+    wait(2)
     shot("sign-in-form")
+    log("fields \(app.textFields.count) \(app.secureTextFields.count) sign in \(all("Sign In").map { $0.frame })")
     if let f = app.textFields.allElementsBoundByIndex.first { f.tap(); f.typeText("e2e@example.com") }
     let secure = app.secureTextFields.firstMatch
     if secure.waitForExistence(timeout: 5) { secure.tap(); secure.typeText("Passw0rd!x") }
