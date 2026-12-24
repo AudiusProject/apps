@@ -26,6 +26,17 @@ s = '''globalThis.__EX = function (store) { try {
   return 'q{' + q + '} signOn{' + [o.status, o.startedSignUpProcess, o.finishedSignUpProcess].join(',') + '} setup=' + (st.backend && st.backend.isSetup);
 } catch (e) { return 'ex ' + e; } };
 ''' + s
+s, a = re.subn(r"animatedProps: (drawerContentAnimatedProps|contentAnimatedProps),", r"onLayout: globalThis.__LO('\1'), animatedProps: \1,", s)
+s, b = re.subn(r"((?:const|var|let) isOpen = drawerType === 'permanent' \? true : open;)", r"\1 globalThis.__DP(drawerType, drawerWidth, open, layout);", s)
+print('layout patch', a, b)
+s = '''globalThis.__LO = function (n) { return function (e) { var l = e.nativeEvent.layout; globalThis.__E2E_PUSH && globalThis.__E2E_PUSH('LAYOUT ' + n + ' ' + [l.x, l.y, l.width, l.height].map(Math.round).join(',')); }; };
+var __dp = '';
+globalThis.__DP = function (t, w, o, l) { var k = [t, Math.round(w), o, Math.round(l.width) + 'x' + Math.round(l.height)].join(' '); if (k !== __dp && globalThis.__E2E_PUSH) { __dp = k; globalThis.__E2E_PUSH('NAV ' + k); } };
+var __si; Object.defineProperty(globalThis, '__E2E_SIGNED_IN', { set: function (v) { __si = v; }, get: function () {
+  if (__si !== undefined) return __si;
+  try { return !!globalThis.nativeModuleProxy.SettingsManager.getConstants().settings.e2eSignedIn; } catch (e) { globalThis.__E2E_PUSH && globalThis.__E2E_PUSH('settings ' + e); return false; }
+} });
+''' + s
 if mode == 'pin':
     s, a = re.subn(r"isWideLandscape = hasAccount && [^;]+;", "isWideLandscape = hasAccount;", s)
     s, b = re.subn(r"LEFT_NAV_PINNED_WIDTH = (exports\.LEFT_NAV_PINNED_WIDTH = )?280", "LEFT_NAV_PINNED_WIDTH = 140", s)

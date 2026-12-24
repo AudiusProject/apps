@@ -44,6 +44,12 @@ final class TabBarTests: XCTestCase {
   func path() -> String { String(state().split(separator: "\n").first ?? "") }
   func shot(_ name: String) {
     let test = self.name.filter { $0.isNumber }
+    if nav < 200 {
+      try? XCUIScreen.main.screenshot().pngRepresentation.write(
+        to: URL(fileURLWithPath: "\(dir)/shots/\(key)-\(test)-\(shots)-\(name).png"))
+      shots += 1
+      return
+    }
     try? "x".write(toFile: "\(dir)/shots/\(key)-\(test)-\(shots)-\(name).req", atomically: true, encoding: .utf8)
     wait(1)
     shots += 1
@@ -86,9 +92,9 @@ final class TabBarTests: XCTestCase {
       wait(1)
     }
   }
-  func launch() {
+  func launch(signedIn: Bool = false) {
     try? FileManager.default.removeItem(atPath: "\(dir)/\(key).state")
-    app.launchArguments = ["-e2eKey", key]
+    app.launchArguments = ["-e2eKey", key] + (signedIn ? ["-e2eSignedIn", "1"] : [])
     app.launch()
     for _ in 0..<60 where !path().contains("Trending") { wait(1) }
     wait(8)
@@ -146,9 +152,11 @@ final class TabBarTests: XCTestCase {
     signIn()
     closeSheet(false)
     bothWays("signed-in", order: [3, 1, 4, 0, 2])
-    app.terminate()
-    wait(2)
-    launch()
+    XCTAssertEqual(failures, [])
+  }
+
+  func test5Reopened() {
+    launch(signedIn: true)
     bothWays("reopened", order: [3, 1, 4, 0, 2])
     XCTAssertEqual(failures, [])
   }

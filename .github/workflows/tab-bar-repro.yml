@@ -113,9 +113,9 @@ jobs:
       matrix:
         variant: [base]
         device: [duo]
-        tests: [test4WideSignIn]
+        tests: [test4WideSignIn test5Reopened]
         push: [blocked]
-        mode: [pin, open]
+        mode: [pin]
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app && brew install xcodegen
