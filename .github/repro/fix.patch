@@ -1,0 +1,15 @@
+diff --git a/packages/mobile/src/screens/root-screen/RootScreen.tsx b/packages/mobile/src/screens/root-screen/RootScreen.tsx
+index 9da97d1..387421e 100644
+--- a/packages/mobile/src/screens/root-screen/RootScreen.tsx
++++ b/packages/mobile/src/screens/root-screen/RootScreen.tsx
+@@ -229,7 +229,9 @@ export const RootScreen = () => {
+           <Stack.Screen
+             name='SignOnStack'
+             options={
+-              isListeningFirst ? { presentation: 'fullScreenModal' } : undefined
++              isListeningFirst
++                ? { presentation: isAndroid ? 'fullScreenModal' : 'transparentModal' }
++                : undefined
+             }
+           >
+             {() => (
