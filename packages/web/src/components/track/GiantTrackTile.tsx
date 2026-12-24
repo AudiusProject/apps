@@ -73,6 +73,7 @@ import { GiantTrackTileProgressInfo } from './GiantTrackTileProgressInfo'
 import { PlayPauseButton } from './PlayPauseButton'
 import { TrackDogEar } from './TrackDogEar'
 import { TrackMetadataList } from './TrackMetadataList'
+import { TrackStationButton } from './TrackStationButton'
 import { TrackStats } from './TrackStats'
 import { TrackTileWaveform } from './desktop/TrackTileWaveform'
 
@@ -591,8 +592,9 @@ export const GiantTrackTile = ({
             </Flex>
 
             <Flex
-              gap='xl'
+              gap='l'
               alignItems='center'
+              wrap='wrap'
               className={cn(fadeIn, styles.playSection)}
             >
               {showPlay ? (
@@ -602,6 +604,13 @@ export const GiantTrackTile = ({
                   playing={playing && !previewing}
                   onPlay={onPlay}
                   trackId={trackId}
+                />
+              ) : null}
+              {hasStreamAccess ? (
+                <TrackStationButton
+                  className={styles.playbackButton}
+                  trackId={trackId}
+                  size='large'
                 />
               ) : null}
               {showPreview ? (

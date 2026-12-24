@@ -14,7 +14,8 @@ import {
 import {
   useCurrentTrack,
   useFeatureFlag,
-  useGatedContentAccess
+  useGatedContentAccess,
+  useStartTrackStation
 } from '@audius/common/hooks'
 import {
   Name,
@@ -77,6 +78,7 @@ import {
   IconPause,
   IconPlay,
   IconRepeatOff,
+  IconTowerBroadcast,
   IconVisibilityHidden,
   IconTrending,
   MusicBadge,
@@ -133,6 +135,8 @@ const messages = {
   resume: 'Resume',
   replay: 'Replay',
   preview: 'Preview',
+  station: 'Station',
+  startStation: 'Start Station',
   hidden: 'Hidden',
   releases: (releaseDate: string) =>
     `Releases ${formatReleaseDate({ date: releaseDate, withHour: true })}`
@@ -146,6 +150,10 @@ const useStyles = makeStyles(({ palette, spacing }) => ({
     height: 224,
     width: 224,
     alignSelf: 'center'
+  },
+  playbackButton: {
+    flex: 1,
+    paddingHorizontal: spacing(3)
   }
 }))
 
@@ -236,6 +244,7 @@ export const TrackScreenDetailsTile = ({
   const hideRepost = isUnlisted || !isReachable || !hasStreamAccess
   const hideOverflow = !isReachable || (isUnlisted && !isOwner)
   const hideShare = isUnlisted && !isOwner
+  const shouldShowStation = isReachable && canStartStation(track as Track)
 
   const remixParentTrackId = remixOf?.tracks?.[0]?.parent_track_id
   const isRemix = !!remixParentTrackId
@@ -427,6 +436,12 @@ export const TrackScreenDetailsTile = ({
   const handlePressPreview = useCallback(
     () => play({ isPreview: true }),
     [play]
+  )
+
+  const startTrackStation = useStartTrackStation()
+  const handlePressStation = useCallback(
+    () => startTrackStation(trackId),
+    [startTrackStation, trackId]
   )
 
   const handlePressFavorites = useCallback(() => {
@@ -658,13 +673,26 @@ export const TrackScreenDetailsTile = ({
           <DetailsProgressInfo track={track} />
         ) : null}
         {hasStreamAccess ? (
-          <Button
-            iconLeft={isPlayingFullAccess ? IconPause : PlayIcon}
-            onPress={handlePressPlay}
-            fullWidth
-          >
-            {isPlayingFullAccess ? messages.pause : playText}
-          </Button>
+          <Flex direction='row' gap='s' w='100%'>
+            <Button
+              iconLeft={isPlayingFullAccess ? IconPause : PlayIcon}
+              onPress={handlePressPlay}
+              style={styles.playbackButton}
+            >
+              {isPlayingFullAccess ? messages.pause : playText}
+            </Button>
+            {shouldShowStation ? (
+              <Button
+                variant='secondary'
+                iconLeft={IconTowerBroadcast}
+                accessibilityLabel={messages.startStation}
+                onPress={handlePressStation}
+                style={styles.playbackButton}
+              >
+                {messages.station}
+              </Button>
+            ) : null}
+          </Flex>
         ) : null}
         {shouldShowPreview ? <PreviewButton /> : null}
         <DetailsTileActionButtons
