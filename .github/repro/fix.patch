@@ -1,3 +1,56 @@
+diff --git a/packages/mobile/src/components/drawer/Drawer.tsx b/packages/mobile/src/components/drawer/Drawer.tsx
+index 6c2b0b3..62c2ee2 100644
+--- a/packages/mobile/src/components/drawer/Drawer.tsx
++++ b/packages/mobile/src/components/drawer/Drawer.tsx
+@@ -34,6 +34,8 @@ const BORDER_RADIUS = 40
+ const BACKGROUND_OPACITY = 0.5
+ 
+ const OVERFLOW_FRICTION = 4
++const OPEN_REST_DISPLACEMENT = 0.5
++const OPEN_REST_SPEED = 5
+ 
+ export const useStyles = makeStyles(({ palette }) => ({
+   drawer: {
+@@ -134,7 +136,9 @@ export const springToValue = ({
+   drawerHeight,
+   finished,
+   velocity,
+-  overshootClamping
++  overshootClamping,
++  restDisplacementThreshold,
++  restSpeedThreshold
+ }: {
+   animation: Animated.Value
+   value: number
+@@ -143,6 +147,8 @@ export const springToValue = ({
+   finished?: ({ finished }: { finished: boolean }) => void
+   velocity?: number
+   overshootClamping?: boolean
++  restDisplacementThreshold?: number
++  restSpeedThreshold?: number
+ }) => {
+   let tension: number
+   let friction: number
+@@ -164,7 +170,9 @@ export const springToValue = ({
+     friction,
+     useNativeDriver: true,
+     velocity,
+-    overshootClamping
++    overshootClamping,
++    restDisplacementThreshold,
++    restSpeedThreshold
+   }).start(finished)
+ }
+ 
+@@ -238,6 +246,8 @@ export const Drawer: DrawerComponent = ({
+         animationStyle,
+         drawerHeight,
+         velocity,
++        restDisplacementThreshold: OPEN_REST_DISPLACEMENT,
++        restSpeedThreshold: OPEN_REST_SPEED,
+         finished: ({ finished }) => {
+           if (finished) {
+             onFinished?.()
 diff --git a/packages/mobile/src/screens/root-screen/RootScreen.tsx b/packages/mobile/src/screens/root-screen/RootScreen.tsx
 index 9da97d1..387421e 100644
 --- a/packages/mobile/src/screens/root-screen/RootScreen.tsx

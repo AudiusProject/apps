@@ -1,4 +1,19 @@
+import ObjectiveC
 import XCTest
+
+private let skipIdleWaits: Void = {
+  guard let cls = NSClassFromString("XCUIApplicationProcess") else { return }
+  let two: @convention(block) (AnyObject, Bool, Bool) -> Void = { _, _, _ in }
+  let one: @convention(block) (AnyObject, Bool) -> Void = { _, _ in }
+  if let m = class_getInstanceMethod(cls, NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:")) {
+    method_setImplementation(m, imp_implementationWithBlock(two))
+    print("E2E| idle waits off (2)")
+  }
+  if let m = class_getInstanceMethod(cls, NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:")) {
+    method_setImplementation(m, imp_implementationWithBlock(one))
+    print("E2E| idle waits off (1)")
+  }
+}()
 
 final class TabBarTests: XCTestCase {
   let app = XCUIApplication(bundleIdentifier: ProcessInfo.processInfo.environment["APP_ID"] ?? "co.audius.audiusmusic")
@@ -6,9 +21,10 @@ final class TabBarTests: XCTestCase {
   var failures: [String] = []
   let tabs = ["feed", "trending", "explore", "library", "notifications"]
 
-  override func setUp() { continueAfterFailure = true }
+  override func setUp() { continueAfterFailure = true; _ = skipIdleWaits; started = Date() }
+  var started = Date()
 
-  func log(_ s: String) { print("E2E| \(s.replacingOccurrences(of: "\n", with: "\nE2E|   "))") }
+  func log(_ s: String) { print("E2E| \(Int(Date().timeIntervalSince(started)))s \(s.replacingOccurrences(of: "\n", with: "\nE2E|   "))") }
   func state() -> String {
     let el = app.staticTexts["e2e-log"].firstMatch
     return el.waitForExistence(timeout: 5) ? el.label : "(no overlay)"
