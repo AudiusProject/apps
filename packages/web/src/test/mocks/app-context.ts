@@ -18,5 +18,6 @@ export const createMockAppContext = (
   trackDownload: {} as any,
   audiusSdk: undefined,
   remoteConfig: createMockRemoteConfig(featureFlags),
-  localStorage: createMockLocalStorage() as unknown as LocalStorage
+  localStorage: createMockLocalStorage() as unknown as LocalStorage,
+  getPlaybackPositionSeconds: () => 0
 })

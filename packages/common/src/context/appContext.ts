@@ -28,6 +28,7 @@ type AppContextType = {
   audiusSdk?: AudiusSdkWithServices
   remoteConfig: RemoteConfigInstance
   localStorage: LocalStorage
+  getPlaybackPositionSeconds: () => number | Promise<number>
   reloadApp?: () => void
 }
 

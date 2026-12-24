@@ -25,6 +25,12 @@ export interface FavoriteRequestBody {
      * @memberof FavoriteRequestBody
      */
     isSaveOfRepost?: boolean;
+    /**
+     * Seconds into the track when it was favorited. Send only while the track is playing. Ignored for playlists and albums.
+     * @type {number}
+     * @memberof FavoriteRequestBody
+     */
+    trackTimestampS?: number;
 }
 
 /**
@@ -47,6 +53,7 @@ export function FavoriteRequestBodyFromJSONTyped(json: any, ignoreDiscriminator:
     return {
         
         'isSaveOfRepost': !exists(json, 'is_save_of_repost') ? undefined : json['is_save_of_repost'],
+        'trackTimestampS': !exists(json, 'track_timestamp_s') ? undefined : json['track_timestamp_s'],
     };
 }
 
@@ -60,6 +67,7 @@ export function FavoriteRequestBodyToJSON(value?: FavoriteRequestBody | null): a
     return {
         
         'is_save_of_repost': value.isSaveOfRepost,
+        'track_timestamp_s': value.trackTimestampS,
     };
 }
 
