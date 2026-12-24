@@ -233,20 +233,22 @@ export const DetailsTileNoAccess = (props: DetailsTileNoAccessProps) => {
     [navigation]
   )
 
-  const renderLockedFollowGatedDescription = useCallback(
+  const renderFollowGatedDescription = useCallback(
     (args: { entity: User; prefix: string; suffix?: string }) => {
       const { entity, prefix, suffix } = args
       return (
         <View style={styles.descriptionContainer}>
-          <Text style={styles.description}>{prefix}</Text>
-          <Text
-            style={[styles.description, styles.name]}
-            onPress={handlePressArtistName(entity.handle)}
-          >
-            {entity.name}
+          <Text>
+            <Text style={styles.description}>{prefix}</Text>
+            <Text
+              style={[styles.description, styles.name]}
+              onPress={handlePressArtistName(entity.handle)}
+            >
+              {entity.name}
+            </Text>
+            <UserBadges userId={entity.user_id} badgeSize='xs' inline />
+            {suffix ? <Text style={styles.description}>{suffix}</Text> : null}
           </Text>
-          <UserBadges userId={entity.user_id} badgeSize='xs' />
-          {suffix ? <Text style={styles.description}>{suffix}</Text> : null}
         </View>
       )
     },
@@ -258,7 +260,7 @@ export const DetailsTileNoAccess = (props: DetailsTileNoAccessProps) => {
       if (!followee) return null
       return (
         <>
-          {renderLockedFollowGatedDescription({
+          {renderFollowGatedDescription({
             entity: followee,
             prefix: messages.lockedFollowGatedPrefix
           })}
@@ -330,7 +332,7 @@ export const DetailsTileNoAccess = (props: DetailsTileNoAccessProps) => {
     styles.description,
     styles.name,
     followee,
-    renderLockedFollowGatedDescription,
+    renderFollowGatedDescription,
     handleFollowArtist,
     handleTokenPress,
     token?.ticker,
@@ -339,31 +341,9 @@ export const DetailsTileNoAccess = (props: DetailsTileNoAccessProps) => {
     handlePurchasePress
   ])
 
-  const renderUnlockingFollowGatedDescription = useCallback(
-    (args: { entity: User; prefix: string; suffix: string }) => {
-      const { entity, prefix, suffix } = args
-      return (
-        <View style={styles.descriptionContainer}>
-          <Text>
-            <Text style={styles.description}>{prefix}</Text>
-            <Text
-              style={[styles.description, styles.name]}
-              onPress={handlePressArtistName(entity.handle)}
-            >
-              {entity.name}
-            </Text>
-            <UserBadges userId={entity.user_id} badgeSize='xs' />
-            <Text style={styles.description}>{suffix}</Text>
-          </Text>
-        </View>
-      )
-    },
-    [styles, handlePressArtistName]
-  )
-
   const renderUnlockingDescription = useCallback(() => {
     if (followee) {
-      return renderUnlockingFollowGatedDescription({
+      return renderFollowGatedDescription({
         entity: followee,
         prefix: messages.unlockingFollowGatedPrefix,
         suffix: messages.unlockingFollowGatedSuffix
@@ -374,7 +354,7 @@ export const DetailsTileNoAccess = (props: DetailsTileNoAccessProps) => {
       'No entity for stream conditions... should not have reached here.'
     )
     return null
-  }, [followee, renderUnlockingFollowGatedDescription])
+  }, [followee, renderFollowGatedDescription])
 
   const isUnlocking = gatedTrackStatus === 'UNLOCKING'
 

@@ -15,10 +15,11 @@ import {
   IconButton,
   Flex,
   Text,
+  TextLink,
   FollowButton
 } from '@audius/harmony-native'
 import { ProfilePicture } from 'app/components/core'
-import { UserLink } from 'app/components/user-link'
+import { UserBadges } from 'app/components/user-badges'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 const { followUser, unfollowUser } = usersSocialActions
@@ -115,7 +116,13 @@ export const ArtistRecommendations = (props: ArtistRecommendationsProps) => {
         Featuring{' '}
         {suggestedArtistNames.map((artist) => (
           <Fragment key={artist.user_id}>
-            <UserLink variant='visible' userId={artist.user_id} />
+            <TextLink
+              variant='visible'
+              to={{ screen: 'Profile', params: { id: artist.user_id } }}
+            >
+              {artist.name}
+            </TextLink>
+            <UserBadges userId={artist.user_id} badgeSize='xs' inline />
             <Text>, </Text>
           </Fragment>
         ))}

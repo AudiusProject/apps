@@ -234,7 +234,7 @@ export const DetailsTileHasAccess = ({
             >
               {entity.name}
             </Text>
-            <UserBadges userId={entity.user_id} badgeSize='xs' />
+            <UserBadges userId={entity.user_id} badgeSize='xs' inline />
             <Text style={styles.description}>{suffix}</Text>
           </Text>
         </View>
