@@ -42,3 +42,12 @@ A favorite records how far into the song the listener was, so players can pop a 
 ### `packages/mobile/src/components/now-playing-drawer/CommentBubble.tsx`
 
 - A comment keeps the line when a favorite lands during it, and the heart and count join its end. A lone favorite by someone the listener doesn't follow gets the heart with no line, because "1 person" says nothing.
+
+### `packages/web/src/components/track/desktop/TrackTileFavoriteMoment.tsx`
+
+- The pill sits in the row of comment pictures, over any it covers, because the web tile has no comment line to share. A spacer before it shrinks near the end of the waveform, which keeps the pill inside without measuring its text.
+- The ripple is a second set of bars drawn over the path and stretched with CSS, so the waveform itself is never redrawn while a heart shows.
+
+### `packages/web/src/components/track/desktop/TrackTileWaveform.tsx`
+
+- The played part is cut off with `clip-path` instead of `overflow: hidden`, which lets a bar jump above the waveform without uncovering the unplayed side.
