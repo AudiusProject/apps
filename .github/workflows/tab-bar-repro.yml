@@ -112,10 +112,10 @@ jobs:
       fail-fast: false
       matrix:
         variant: [base]
-        device: [duo]
-        tests: [test4WideSignIn test5Reopened]
+        device: [phone, duo]
+        tests: [test6SignInCollapsed, test7SignInAfterScroll]
         push: [blocked]
-        mode: [pin, open]
+        mode: [closed]
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app && brew install xcodegen

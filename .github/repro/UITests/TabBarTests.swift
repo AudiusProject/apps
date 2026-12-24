@@ -161,6 +161,62 @@ final class TabBarTests: XCTestCase {
     XCTAssertEqual(failures, [])
   }
 
+  func scroll(_ from: CGFloat, _ to: CGFloat) {
+    point(size.width / 2, size.height * from).press(
+      forDuration: 0.05, thenDragTo: point(size.width / 2, size.height * to), withVelocity: .fast, thenHoldForDuration: 0)
+    wait(1.5)
+  }
+  func openSignInForm() {
+    command("json:" + #"[{"type":"SIGN_ON/OPEN_SIGN_ON","signIn":true}]"#)
+    wait(3)
+    log("form open: \(path())")
+    shot("form")
+  }
+  func submit(typing: Bool) {
+    let wide = size.width > 450
+    if typing {
+      still(size.width * 0.4, size.height * (wide ? 0.448 : 0.496))
+      wait(1.5)
+      shot("email-focused")
+    }
+    command("json:" + #"[{"type":"SIGN_ON/SET_VALUE_FIELD","field":"email","value":"e2e@example.com"},{"type":"SIGN_ON/SET_VALUE_FIELD","field":"password","value":"Passw0rd!x"},{"type":"SIGN_ON/SIGN_IN","email":"e2e@example.com","password":"Passw0rd!x"}]"#)
+    for _ in 0..<20 {
+      wait(0.5)
+      if !path().contains("SignOnStack") { break }
+    }
+    log("signed in: \(path())")
+    wait(3)
+    dismissSystem()
+    shot("signed-in")
+  }
+
+  func test6SignInCollapsed() {
+    launch()
+    scroll(0.75, 0.3)
+    scroll(0.75, 0.3)
+    shot("collapsed")
+    openSignInForm()
+    submit(typing: true)
+    closeSheet(false)
+    pressTabs("collapsed", order: [3, 1, 4, 0, 2], movingTaps: false)
+    scroll(0.35, 0.6)
+    shot("scrolled-up")
+    bothWays("expanded", order: [3, 1, 4, 0, 2])
+    XCTAssertEqual(failures, [])
+  }
+
+  func test7SignInAfterScroll() {
+    launch()
+    scroll(0.75, 0.3)
+    scroll(0.4, 0.55)
+    shot("scrolled-back")
+    openSignInForm()
+    submit(typing: true)
+    closeSheet(false)
+    bothWays("after-scroll", order: [3, 1, 4, 0, 2])
+    XCTAssertEqual(failures, [])
+  }
+
   func bothWays(_ label: String, order: [Int]) {
     pressTabs(label, order: order, movingTaps: true)
     pressTabs(label, order: order, movingTaps: false)
