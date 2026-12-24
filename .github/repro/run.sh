@@ -35,11 +35,11 @@ if [ "$mode" = open ]; then
   lim 30 xcrun simctl io "$udid" enumerate | grep -iE 'display|screen|port|size|width|power' | head -60
   lim 40 xcrun simctl spawn "$udid" "$tmp/hinge" 180; echo "hinge exit $?"
   sleep 8
-  date; for d in internal external; do lim 20 xcrun simctl io "$udid" screenshot --display=$d "$state/shots/$v-opened-$d.png"; done; lim 20 xcrun simctl io "$udid" screenshot "$state/shots/$v-opened.png"; date
+  lim 20 xcrun simctl io "$udid" screenshot --display=3 "$state/shots/$v-opened.png"
   sips -g pixelWidth -g pixelHeight "$state"/shots/*.png
 fi
 (
-  while sleep 0.2; do for r in "$state"/shots/*.req; do [ -f "$r" ] && { rm -f "$r"; lim 10 xcrun simctl io "$udid" screenshot "${r%.req}.png" >/dev/null 2>&1; }; done; done
+  while sleep 0.2; do for r in "$state"/shots/*.req; do [ -f "$r" ] && { rm -f "$r"; lim 10 xcrun simctl io "$udid" screenshot --display=3 "${r%.req}.png" >/dev/null 2>&1; }; done; done
 ) &
 shooter=$!
 (

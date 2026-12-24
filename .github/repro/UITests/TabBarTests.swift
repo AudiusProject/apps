@@ -27,7 +27,8 @@ final class TabBarTests: XCTestCase {
   let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   let env = ProcessInfo.processInfo.environment
   var key: String { env["KEY"] ?? "none" }
-  var nav: CGFloat { CGFloat(Double(env["NAV"] ?? "0") ?? 0) }
+  var open: Bool { env["NAV"] == "280" }
+  var nav: CGFloat { open && size.width < size.height ? 0 : CGFloat(Double(env["NAV"] ?? "0") ?? 0) }
   var dir: String { env["STATE_DIR"] ?? "/tmp" }
   func log(_ s: String) {
     print("E2E| \(Int(Date().timeIntervalSince(started)))s \(s.replacingOccurrences(of: "\n", with: "\nE2E|   "))")
@@ -44,7 +45,7 @@ final class TabBarTests: XCTestCase {
   func path() -> String { String(state().split(separator: "\n").first ?? "") }
   func shot(_ name: String) {
     let test = self.name.filter { $0.isNumber }
-    if nav < 200 {
+    if !open {
       try? XCUIScreen.main.screenshot().pngRepresentation.write(
         to: URL(fileURLWithPath: "\(dir)/shots/\(key)-\(test)-\(shots)-\(name).png"))
       shots += 1
@@ -57,7 +58,7 @@ final class TabBarTests: XCTestCase {
   var shots = 0
   func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
   func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
-    springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+    (open ? app : springboard).coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
   }
   func still(_ x: CGFloat, _ y: CGFloat) { point(x, y).tap() }
   func moving(_ x: CGFloat, _ y: CGFloat) {
@@ -99,6 +100,10 @@ final class TabBarTests: XCTestCase {
     for _ in 0..<60 where !path().contains("Trending") { wait(1) }
     wait(8)
     dismissSystem()
+    if open {
+      XCUIDevice.shared.orientation = .landscapeLeft
+      wait(4)
+    }
     size = app.frame.size
     log("size \(size) \(path())")
     shot("launched")
