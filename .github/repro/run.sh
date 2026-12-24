@@ -1,6 +1,6 @@
 #!/bin/bash
 set -u
-v="$1"
+v="$1"; device="$2"
 tmp="${RUNNER_TEMP:?}"
 out="$tmp/results/$v"; mkdir -p "$out"
 (cd .github/repro && xcodegen generate)
@@ -9,34 +9,26 @@ id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
 pick() {
   xcrun simctl list runtimes -j | jq -r --arg re "$1" '[.runtimes[]|select(.platform=="iOS" and .isAvailable)|. as $r|.supportedDeviceTypes[]|select(.name|test($re))|"\($r.identifier) \(.identifier)"]|last // empty'
 }
-phone=$(pick '^iPhone 1[78] Pro$'); duo=$(pick 'Duo')
+case "$device" in duo) target=$(pick 'Duo');; *) target=$(pick '^iPhone 1[78] Pro$');; esac
 state="$tmp/state"; mkdir -p "$state/shots"
 curl -s -d x localhost:8099/ping >/dev/null || { nohup python3 .github/repro/server.py "$state" >/dev/null 2>&1 & sleep 2; }
-echo "app $app $id: $phone / $duo"
+echo "app $app $id: $target"
 cp -R "$app" "$tmp/$v.app"
 cp -R ~/repro-bundles/"$v"/. "$tmp/$v.app/"
 codesign --force --sign - "$tmp/$v.app"
 xcodebuild build-for-testing -project .github/repro/TabBarRepro.xcodeproj -scheme UITests \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$tmp/ui" CODE_SIGNING_ALLOWED=NO > "$out/build.log" 2>&1 || tail -40 "$out/build.log"
-one() {
-  runtime="$1"; type="$2"; name="$v-${type##*.}"
-  udid=$(xcrun simctl create "$name" "$type" "$runtime") || return
-  xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
-  xcrun simctl install "$udid" "$tmp/$v.app" || return
+runtime="${target%% *}"; type="${target##* }"; name="$v-${type##*.}"
+udid=$(xcrun simctl create "$name" "$type" "$runtime")
+xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
+xcrun simctl install "$udid" "$tmp/$v.app"
+xcrun simctl privacy "$udid" grant all "$id"
+for t in test1GuestSignIn test2GuestClosesSignOn test3NowPlaying; do
+  echo "===== $name $t"
   TEST_RUNNER_APP_ID="$id" TEST_RUNNER_KEY="$name" TEST_RUNNER_STATE_DIR="$state" xcodebuild test-without-building -project .github/repro/TabBarRepro.xcodeproj -scheme UITests \
-    -destination "id=$udid" -derivedDataPath "$tmp/ui" -resultBundlePath "$tmp/$name.xcresult" \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 780 -maximum-test-execution-time-allowance 780 \
-    > "$out/$name.log" 2>&1
-  xcrun simctl shutdown "$udid"
-}
-one $phone & a=$!
-one $duo & b=$!
-wait $a $b
-for type in "${phone##* }" "${duo##* }"; do
-  name="$v-${type##*.}"
-  echo "===== $name"
-  grep '^E2E|' "$out/$name.log" | head -900
-  grep -E "Test Case .*(passed|failed)|error:" "$out/$name.log" | head -20
+    -destination "id=$udid" -derivedDataPath "$tmp/ui" -only-testing "UITests/TabBarTests/$t" \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 420 2>&1 \
+    | tee "$out/$t.log" | grep --line-buffered -E '^E2E\||Test Case .*(passed|failed)|error:'
 done
 cd "$state/shots" && for f in "$v"-*.png; do
   sips -s format jpeg -s formatOptions 45 -Z 520 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1

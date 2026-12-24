@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  repro:
+  build:
     runs-on: xcode-27
     timeout-minutes: 180
     steps:
@@ -103,23 +103,30 @@ jobs:
         with:
           path: ~/repro-app
           key: repro-app-xcode27.2-${{ hashFiles('packages/mobile/ios/Podfile.lock', 'patches/*.patch') }}
-      - name: Run base
-        timeout-minutes: 50
-        run: .github/repro/run.sh base
-      - name: Upload base
-        if: always()
-        uses: actions/upload-artifact@v4
+  test:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, fix]
+        device: [phone, duo]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app && brew install xcodegen
+      - name: Restore bundles
+        id: bundles
+        uses: actions/cache/restore@v4
         with:
-          name: results-base
-          path: ${{ runner.temp }}/results/base
-          retention-days: 5
-      - name: Run fix
-        timeout-minutes: 50
-        run: .github/repro/run.sh fix
-      - name: Upload fix
-        if: always()
-        uses: actions/upload-artifact@v4
+          path: ~/repro-bundles
+          key: repro-bundles-${{ hashFiles('.github/repro/e2e.patch', '.github/repro/fix.patch', '.github/repro/e2e/**') }}
+      - name: Restore built app
+        id: app
+        uses: actions/cache/restore@v4
         with:
-          name: results-fix
-          path: ${{ runner.temp }}/results/fix
-          retention-days: 5
+          path: ~/repro-app
+          key: repro-app-xcode27.2-${{ hashFiles('packages/mobile/ios/Podfile.lock', 'patches/*.patch') }}
+          restore-keys: repro-app-xcode27.2-
+      - name: Run
+        run: .github/repro/run.sh ${{ matrix.variant }} ${{ matrix.device }}
