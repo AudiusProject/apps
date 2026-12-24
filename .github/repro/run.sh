@@ -17,6 +17,12 @@ echo "app $app $id: $target"
 cp -R "$app" "$tmp/$v.app"
 cp -R ~/repro-bundles/"$v"/. "$tmp/$v.app/"
 python3 .github/repro/patch-bundle.py "$tmp/$v.app/main.jsbundle" "$v" "${4:-denied}" "${5:-closed}"
+if [ "${5:-closed}" = land ]; then
+  /usr/libexec/PlistBuddy -c 'Delete UISupportedInterfaceOrientations' -c 'Add UISupportedInterfaceOrientations array' \
+    -c 'Add UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait' \
+    -c 'Add UISupportedInterfaceOrientations:1 string UIInterfaceOrientationLandscapeLeft' \
+    -c 'Add UISupportedInterfaceOrientations:2 string UIInterfaceOrientationLandscapeRight' "$tmp/$v.app/Info.plist"
+fi
 codesign --force --sign - "$tmp/$v.app"
 xcodebuild build-for-testing -project .github/repro/TabBarRepro.xcodeproj -scheme UITests \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$tmp/ui" CODE_SIGNING_ALLOWED=NO > "$out/build.log" 2>&1 || tail -40 "$out/build.log"
@@ -27,7 +33,7 @@ xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$tmp/$v.app"
 xcrun simctl privacy "$udid" grant all "$id"
 mode="${5:-closed}"
-case "$mode" in pin) nav=140;; open) nav=280;; *) nav=0;; esac
+case "$mode" in pin) nav=140;; open) nav=280;; land) nav=281;; *) nav=0;; esac
 if [ "$mode" = open ]; then
   xcrun -sdk iphonesimulator clang -fobjc-arc -target arm64-apple-ios17.0-simulator -framework Foundation \
     -Wl,-sectcreate,__TEXT,__entitlements,.github/repro/hinge.plist -o "$tmp/hinge" .github/repro/hinge.m

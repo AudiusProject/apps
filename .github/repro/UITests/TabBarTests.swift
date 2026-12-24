@@ -58,7 +58,7 @@ final class TabBarTests: XCTestCase {
   var shots = 0
   func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
   func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
-    (open ? app : springboard).coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+    (open || land ? app : springboard).coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
   }
   func still(_ x: CGFloat, _ y: CGFloat) { point(x, y).tap() }
   func moving(_ x: CGFloat, _ y: CGFloat) {
@@ -71,10 +71,19 @@ final class TabBarTests: XCTestCase {
   func all(_ label: String) -> [XCUIElement] {
     app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
   }
+  var land: Bool { env["NAV"] == "281" }
+  var playing = false
+  var signedIn = false
+  func bar() -> (CGFloat, CGFloat) {
+    if !land { return (nav, size.width - nav) }
+    if playing { return (0, size.width - min(420, (size.width * 0.42).rounded())) }
+    return signedIn ? (280, size.width - 280) : (0, size.width)
+  }
   func pressTabs(_ label: String, order: [Int], movingTaps: Bool) {
-    let w = (size.width - nav - 32) / 5
+    let (left, width) = bar()
+    let w = (width - 32) / 5
     for i in order {
-      let x = nav + 16 + w * (CGFloat(i) + 0.5)
+      let x = left + 16 + w * (CGFloat(i) + 0.5)
       let y = size.height - 42
       if movingTaps { moving(x, y) } else { still(x, y) }
       wait(1.2)
@@ -100,12 +109,17 @@ final class TabBarTests: XCTestCase {
     for _ in 0..<60 where !path().contains("Trending") { wait(1) }
     wait(8)
     dismissSystem()
+    if land {
+      XCUIDevice.shared.orientation = .landscapeLeft
+      wait(4)
+    }
     size = app.frame.size
     log("size \(size) \(path())")
     shot("launched")
   }
   func openSignOn() {
-    still(16 + (size.width - 32) / 10, size.height - 42)
+    signedIn = false
+    still(16 + (bar().1 - 32) / 10, size.height - 42)
     wait(2.5)
     log("feed tapped as guest: \(path())")
     shot("sign-on")
@@ -126,6 +140,7 @@ final class TabBarTests: XCTestCase {
       dismissSystem()
       if !path().contains("SignOnStack") { break }
     }
+    signedIn = true
     log("signed in: \(path())")
     wait(3)
     dismissSystem()
@@ -185,6 +200,7 @@ final class TabBarTests: XCTestCase {
       wait(0.5)
       if !path().contains("SignOnStack") { break }
     }
+    signedIn = true
     log("signed in: \(path())")
     wait(3)
     dismissSystem()
@@ -212,6 +228,7 @@ final class TabBarTests: XCTestCase {
       wait(0.5)
       if !path().contains("SignOnStack") { break }
     }
+    signedIn = true
     log("signed in: \(path())")
     shot("after-submit")
     wait(3)
@@ -298,6 +315,8 @@ final class TabBarTests: XCTestCase {
     launch()
     command("play")
     wait(12)
+    playing = true
+    shot("playing")
     openSignOn()
     signIn()
     closeSheet(false)
