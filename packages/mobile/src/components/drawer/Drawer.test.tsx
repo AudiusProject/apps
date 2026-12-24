@@ -83,7 +83,9 @@ describe('Drawer', () => {
           translationAnim={translationAnim}
           disableSafeAreaView
           shouldBackgroundDim={false}
-        />
+        >
+          {null}
+        </Drawer>
       )
     })
     act(() => {
