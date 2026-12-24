@@ -190,6 +190,45 @@ final class TabBarTests: XCTestCase {
     shot("signed-in")
   }
 
+  func type(_ text: String) {
+    let cls = NSClassFromString("Typer") as AnyObject
+    let r = cls.perform(NSSelectorFromString("type:"), with: text)?.takeUnretainedValue()
+    log("\(r ?? "no typer" as AnyObject)")
+    wait(1.5)
+  }
+  func submitTyped() {
+    let wide = size.width > 450
+    still(size.width * 0.4, size.height * (wide ? 0.448 : 0.496))
+    wait(1.5)
+    type("e2e@example.com")
+    shot("email-typed")
+    type("\n")
+    shot("password-focused")
+    type("Passw0rd!x")
+    shot("password-typed")
+    type("\n")
+    for _ in 0..<20 {
+      wait(0.5)
+      if !path().contains("SignOnStack") { break }
+    }
+    log("signed in: \(path())")
+    shot("after-submit")
+    wait(3)
+    shot("after-submit-later")
+    let labels = springboard.buttons.allElementsBoundByIndex.prefix(12).map { $0.label }
+    log("system buttons \(labels)")
+  }
+
+  func test8TypedSignIn() {
+    launch()
+    openSignInForm()
+    submitTyped()
+    pressTabs("typed", order: [3, 1, 4, 0, 2], movingTaps: false)
+    closeSheet(false)
+    bothWays("typed-later", order: [3, 1, 4, 0, 2])
+    XCTAssertEqual(failures, [])
+  }
+
   func test6SignInCollapsed() {
     launch()
     scroll(0.75, 0.3)

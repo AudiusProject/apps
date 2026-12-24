@@ -113,7 +113,7 @@ jobs:
       matrix:
         variant: [base]
         device: [phone, duo]
-        tests: [test6SignInCollapsed, test7SignInAfterScroll]
+        tests: [test8TypedSignIn]
         push: [blocked]
         mode: [closed]
     steps:
