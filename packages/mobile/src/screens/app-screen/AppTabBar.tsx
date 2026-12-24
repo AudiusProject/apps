@@ -71,7 +71,7 @@ export const AppTabBar = (props: TabBarProps) => {
     <>
       {isWide ? null : <NowPlayingDrawer translationAnim={translationAnim} />}
       <OtaUpdateBanner />
-      <Reanimated.View style={[styles.bar, hideStyle]}>
+      <Reanimated.View pointerEvents='box-none' style={[styles.bar, hideStyle]}>
         <BottomTabBar
           translationAnim={translationAnim}
           navigation={navigation}
