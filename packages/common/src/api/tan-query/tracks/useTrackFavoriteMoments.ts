@@ -14,6 +14,19 @@ import { getTrackQueryKey } from './useTrack'
 
 const NO_MOMENTS: FavoriteMoment[] = []
 
+const SAMPLE_USER = OptionalHashId.parse('eJ57D') ?? undefined
+const SAMPLE_MOMENTS: FavoriteMoment[] = [
+  { trackTimestampS: 20, count: 1, followedUserId: SAMPLE_USER },
+  { trackTimestampS: 40, count: 10 },
+  { trackTimestampS: 60, count: 12, followedUserId: SAMPLE_USER },
+  { trackTimestampS: 80, count: 1 },
+  { trackTimestampS: 100, count: 2 },
+  { trackTimestampS: 120, count: 12, followedUserId: SAMPLE_USER },
+  { trackTimestampS: 135, count: 10 },
+  { trackTimestampS: 150, count: 12, followedUserId: SAMPLE_USER },
+  { trackTimestampS: 160, count: 12, followedUserId: SAMPLE_USER }
+]
+
 export const getTrackFavoriteMomentsQueryKey = (
   trackId: ID | null | undefined,
   currentUserId: ID | null | undefined
@@ -54,5 +67,6 @@ export const useTrackFavoriteMoments = (
     retry: false
   })
 
+  if (enabled) return SAMPLE_MOMENTS
   return enabled && data ? data : NO_MOMENTS
 }
