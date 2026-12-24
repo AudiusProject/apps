@@ -413,6 +413,12 @@
     min-width: 0 !important;
   }
 
+  .playSection > .playbackButton:has(+ .playbackButton),
+  .playSection > .playbackButton + .playbackButton {
+    flex: 1 1 0 !important;
+    width: auto !important;
+  }
+
   .playbackButton {
     height: var(--harmony-unit-12) !important;
     font-size: var(--harmony-font-l) !important;
