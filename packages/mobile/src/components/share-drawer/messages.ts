@@ -15,7 +15,7 @@ export const messages = {
   hiddenPlaylistShareHelperText:
     'Spread the word! Share your playlist with friends and fans! Hidden playlists will be visible to anyone on the internet with the link.',
   directMessage: 'Direct Message',
-  x: 'X (Formerly Twitter)',
+  x: 'X',
   instagramStory: 'Instagram Story',
   snapchat: 'Snapchat',
   tikTokVideo: 'TikTok',
@@ -32,14 +32,14 @@ export const messages = {
   shareSheet: 'More...',
   toast: (asset: ShareType) => `Copied Link to ${shareTypeMap[asset]}`,
   trackShareText: (title: string, handle: string) =>
-    `Check out ${title} by ${handle} on @audius $AUDIO`,
+    `Check out ${title} by ${handle} on @audius`,
   contestShareText: (title: string, handle: string) =>
-    `Check out ${handle}'s remix contest for ${title} on @audius $AUDIO`,
-  profileShareText: (handle: string) => `Check out ${handle} on @audius $AUDIO`,
+    `Check out ${handle}'s remix contest for ${title} on @audius`,
+  profileShareText: (handle: string) => `Check out ${handle} on @audius`,
   albumShareText: (albumName: string, handle: string) =>
-    `Check out ${albumName} by ${handle} @audius $AUDIO`,
+    `Check out ${albumName} by ${handle} on @audius`,
   playlistShareText: (playlistName: string, handle: string) =>
-    `Check out ${playlistName} by ${handle} @audius $AUDIO`,
+    `Check out ${playlistName} by ${handle} on @audius`,
   milestoneCountLabel: {
     listens: 'Plays'
   },
@@ -53,21 +53,21 @@ export const messages = {
     title: string,
     playlistName: string,
     handle: string
-  ) => `${title} by ${handle} is featured on ${playlistName} on @audius $AUDIO`,
+  ) => `${title} by ${handle} is featured on ${playlistName} on @audius`,
   milestoneCountShareText: (
     title: string,
     count: string,
     label: string,
     handle: string
-  ) => `${title} by ${handle} just hit ${count} ${label} on @audius $AUDIO`,
+  ) => `${title} by ${handle} just hit ${count} ${label} on @audius`,
   milestoneRankShareText: (
     title: string,
     rank: number,
     label: string,
     handle: string
-  ) => `${title} by ${handle} is #${rank} ${label} on @audius $AUDIO`,
+  ) => `${title} by ${handle} is #${rank} ${label} on @audius`,
   weeklyRotationShareText: (handle: string) =>
-    `Check out ${handle}'s Weekly Rotation on @audius $AUDIO`,
+    `Check out ${handle}'s Weekly Rotation on @audius`,
   loadingStoryModalTitle: 'Generating Story',
   loadingInstagramStorySubtitle: 'Preparing to open Instagram',
   loadingSnapchatSubtitle: 'Preparing to open Snapchat',

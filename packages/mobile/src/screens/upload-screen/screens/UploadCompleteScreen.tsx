@@ -29,8 +29,7 @@ const messages = {
   title: 'Upload',
   complete: 'Upload Complete',
   share: 'Share your new track with your fans!',
-  xShareText: (title: string) =>
-    `Check out my new track, ${title} on @audius $AUDIO`,
+  xShareText: (title: string) => `Check out my new track, ${title} on @audius`,
   copyLink: 'Copy Link',
   linkCopied: 'Link Copied!',
   shareToast: 'Copied Link to Track',

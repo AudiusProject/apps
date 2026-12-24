@@ -40,7 +40,7 @@ const messages = {
   your: 'Your',
   reached: 'has reached over',
   followerAchievementText: (followersCount: number) =>
-    `I just hit over ${followersCount} followers on @audius! $AUDIO`,
+    `I just hit over ${followersCount} followers on @audius!`,
   achievementText: (
     type: string,
     name: string,
@@ -49,7 +49,7 @@ const messages = {
   ) => {
     const achievementText =
       achievement === Achievement.Listens ? 'plays' : achievement
-    return `My ${type} ${name} has more than ${value} ${achievementText} on @audius\nCheck it out! $AUDIO`
+    return `My ${type} ${name} has more than ${value} ${achievementText} on @audius\nCheck it out!`
   }
 }
 

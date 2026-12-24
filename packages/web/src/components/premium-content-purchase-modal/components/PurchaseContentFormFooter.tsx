@@ -45,7 +45,7 @@ const messages = {
   purchasing: 'Purchasing',
   shareButtonContent: 'I just purchased a track on Audius!',
   shareXText: (contentType: string, title: string, handle: string) =>
-    `I bought the ${contentType} ${title} by ${handle} on @Audius! $AUDIO`,
+    `I bought the ${contentType} ${title} by ${handle} on @Audius!`,
   reposted: 'Reposted',
   repost: 'Repost',
   finishSigningUp: 'Finish Signing Up',

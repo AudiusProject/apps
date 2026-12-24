@@ -26,7 +26,7 @@ const messages = {
   is: 'is',
   trending: 'on Trending right now!',
   xShareText: (entityTitle: string) =>
-    `My track ${entityTitle} is trending on @audius! Check it out! $AUDIO`
+    `My track ${entityTitle} is trending on @audius! Check it out!`
 }
 
 type TrendingTrackNotificationProps = {

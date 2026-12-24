@@ -29,9 +29,7 @@ import { getEntityLink } from './utils'
 const messages = {
   title: 'Purchase Successful',
   xShare: (title: string, sellerUsername: string, type: string) =>
-    `I bought the ${lowerCase(
-      type
-    )} ${title} by ${sellerUsername} on @Audius! $AUDIO`,
+    `I bought the ${lowerCase(type)} ${title} by ${sellerUsername} on @Audius!`,
   body: (
     content: TrackEntity | CollectionEntity,
     entityType: Entity.Track | Entity.Album,

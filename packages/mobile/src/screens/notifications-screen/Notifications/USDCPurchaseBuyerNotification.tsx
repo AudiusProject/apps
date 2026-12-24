@@ -29,9 +29,7 @@ import { getEntityRoute } from '../Notification/utils'
 const messages = {
   title: 'Purchase Successful',
   xShare: (title: string, sellerUsername: string, type: string) =>
-    `I bought the ${lowerCase(
-      type
-    )} ${title} by ${sellerUsername} on @Audius! $AUDIO`,
+    `I bought the ${lowerCase(type)} ${title} by ${sellerUsername} on @Audius!`,
   body: (content: TrackEntity | CollectionEntity, sellerUser: User) => (
     <>
       {'You just purchased '}
