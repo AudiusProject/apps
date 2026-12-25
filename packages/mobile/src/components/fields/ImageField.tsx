@@ -6,8 +6,11 @@ import type { ImageStyle, ViewStyle } from 'react-native'
 import { Animated, Pressable, View } from 'react-native'
 import type { Options } from 'react-native-image-crop-picker'
 
-import { IconCloudUpload, Image as HarmonyImage } from '@audius/harmony-native'
-import LoadingSpinner from 'app/components/loading-spinner'
+import {
+  IconCloudUpload,
+  Image as HarmonyImage,
+  LoadingSpinner
+} from '@audius/harmony-native'
 import { usePressScaleAnimation } from 'app/hooks/usePressScaleAnimation'
 import type { StylesProps } from 'app/styles'
 import { makeStyles } from 'app/styles'

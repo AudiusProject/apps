@@ -17,17 +17,13 @@ const styles = StyleSheet.create({
 })
 
 export type LoadingSpinnerProps = {
-  /**
-   * @deprecated The color of the spinner
-   */
-  color?: string
   fill?: string
   style?: StyleProp<ViewStyle>
 }
 
 export const LoadingSpinner = (props: LoadingSpinnerProps) => {
   const { color: themeColors } = useTheme()
-  const color = props.color ?? props.fill ?? themeColors.neutral.n400
+  const color = props.fill ?? themeColors.neutral.n400
   const ref = useRef<AnimatedLottieView>(null)
 
   useEnterForeground(

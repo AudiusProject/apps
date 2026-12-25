@@ -5,10 +5,10 @@ import {
   Flex,
   IconAudiusLogo,
   IconValidationCheck,
-  Text
+  Text,
+  LoadingSpinner
 } from '@audius/harmony-native'
 import { AppDrawer } from 'app/components/drawer'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { ProgressBar } from 'app/components/progress-bar'
 
 const messages = {

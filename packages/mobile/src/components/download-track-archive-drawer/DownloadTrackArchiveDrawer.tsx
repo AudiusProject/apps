@@ -13,12 +13,12 @@ import {
   IconFolder,
   IconReceive,
   Text,
-  TextLink
+  TextLink,
+  LoadingSpinner
 } from '@audius/harmony-native'
 import Drawer from 'app/components/drawer'
 
 import { DrawerHeader } from '../core/DrawerHeader'
-import LoadingSpinner from '../loading-spinner'
 
 const messages = {
   title: 'Downloading...',

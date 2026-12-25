@@ -19,11 +19,11 @@ import {
   IconShieldUser,
   Text,
   TextInput,
-  TextInputSize
+  TextInputSize,
+  LoadingSpinner
 } from '@audius/harmony-native'
 import { Screen, ScreenContent } from 'app/components/core'
 import { ConfirmationDrawerWithoutRedux } from 'app/components/drawers'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { AccountRow } from 'app/components/manager-mode/AccountRow'
 import { useNavigation } from 'app/hooks/useNavigation'
 import { useToast } from 'app/hooks/useToast'

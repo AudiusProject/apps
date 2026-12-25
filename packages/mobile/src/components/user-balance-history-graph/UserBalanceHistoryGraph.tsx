@@ -9,8 +9,13 @@ import { walletMessages } from '@audius/common/messages'
 import { convertHexToRGBA } from '@audius/common/utils'
 import type { LayoutChangeEvent } from 'react-native'
 
-import { Flex, Paper, Text, useTheme } from '@audius/harmony-native'
-import LoadingSpinner from 'app/components/loading-spinner'
+import {
+  Flex,
+  Paper,
+  Text,
+  LoadingSpinner,
+  useTheme
+} from '@audius/harmony-native'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import type { BalanceChartDatum } from './BalanceLineChart'

@@ -23,9 +23,14 @@ import type { ViewStyle } from 'react-native'
 import { Text, View } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 
-import { IconUserFollow, Flex, Button, useTheme } from '@audius/harmony-native'
+import {
+  IconUserFollow,
+  Flex,
+  Button,
+  LoadingSpinner,
+  useTheme
+} from '@audius/harmony-native'
 import { LockedStatusBadge } from 'app/components/core'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { UserBadges } from 'app/components/user-badges'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { useNavigation } from 'app/hooks/useNavigation'

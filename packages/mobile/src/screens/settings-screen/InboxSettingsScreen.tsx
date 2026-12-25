@@ -7,9 +7,13 @@ import { transformPermitListToMap } from '@audius/common/utils'
 import { ChatPermission } from '@audius/sdk'
 import { Formik } from 'formik'
 
-import { Button, Flex, IconMessage } from '@audius/harmony-native'
+import {
+  Button,
+  Flex,
+  IconMessage,
+  LoadingSpinner
+} from '@audius/harmony-native'
 import { HeaderShadow, ScreenContent, Screen } from 'app/components/core'
-import LoadingSpinner from 'app/components/loading-spinner'
 
 import { FormScreen } from '../form-screen'
 

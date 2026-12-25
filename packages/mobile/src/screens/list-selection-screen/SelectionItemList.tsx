@@ -5,9 +5,8 @@ import type { ListRenderItem, ViewStyle } from 'react-native'
 import { TouchableOpacity, View, FlatList } from 'react-native'
 
 import type { IconComponent } from '@audius/harmony-native'
-import { Divider, Flex, Text } from '@audius/harmony-native'
+import { Divider, Flex, Text, LoadingSpinner } from '@audius/harmony-native'
 import { RadioButton } from 'app/components/core'
-import LoadingSpinner from 'app/components/loading-spinner'
 import { makeStyles } from 'app/styles'
 
 type ListItemData = {

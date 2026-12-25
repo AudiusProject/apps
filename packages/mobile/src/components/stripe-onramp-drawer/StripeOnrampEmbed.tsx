@@ -9,11 +9,10 @@ import { View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { useDispatch, useSelector } from 'react-redux'
 
+import { LoadingSpinner } from '@audius/harmony-native'
 import { useIsUSDCEnabled } from 'app/hooks/useIsUSDCEnabled'
 import { env } from 'app/services/env'
 import { makeStyles } from 'app/styles'
-
-import LoadingSpinner from '../loading-spinner/LoadingSpinner'
 
 const { getStripeClientSecret } = stripeModalUISelectors
 const { stripeSessionStatusChanged, cancelStripeOnramp } = stripeModalUIActions

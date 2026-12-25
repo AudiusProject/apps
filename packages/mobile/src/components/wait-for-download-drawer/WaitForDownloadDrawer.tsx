@@ -19,11 +19,11 @@ import {
   IconReceive,
   Text,
   TextLink,
+  LoadingSpinner,
   useTheme
 } from '@audius/harmony-native'
 import Drawer from 'app/components/drawer'
 
-import LoadingSpinner from '../loading-spinner'
 const { getDownloadError } = downloadsSelectors
 
 const messages = {
