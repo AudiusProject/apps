@@ -1,6 +1,6 @@
 import { describe, expect } from 'vitest'
 
-import { it, render, screen } from 'test/test-utils'
+import { fireEvent, it, render, screen } from 'test/test-utils'
 
 import { USDCFundingOptions } from './USDCFundingOptions'
 
@@ -31,6 +31,20 @@ describe('USDCFundingOptions', () => {
       'href',
       'https://www.bitpont.com/bridge/base/usdc/solana/usdc/'
     )
+  })
+
+  it('keeps both routes behind the external link warning', () => {
+    render(<USDCFundingOptions environment='production' usdcMint={usdcMint} />)
+    fireEvent.click(screen.getByText('Get USDC on Solana via Bitpont'))
+
+    const links = screen.getAllByRole('link')
+    expect(links).toHaveLength(2)
+    for (const link of links) {
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noreferrer')
+      // The Audius warning must cancel direct navigation to each provider URL.
+      expect(fireEvent.click(link)).toBe(false)
+    }
   })
 
   it('does not offer mainnet funding in development', () => {
