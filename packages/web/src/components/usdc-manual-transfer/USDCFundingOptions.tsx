@@ -1,0 +1,57 @@
+import { Flex, Text } from '@audius/harmony'
+
+import { ExternalTextLink } from 'components/link/ExternalTextLink'
+
+const SOLANA_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+
+const messages = {
+  title: 'Get USDC on Solana via Bitpont',
+  instructions:
+    'Bitpont opens in a new tab and may charge fees. Get USDC in your own wallet first, then send it on Solana to the Audius address above.',
+  swap: 'Swap SOL for USDC on Solana',
+  bridge: 'Bridge USDC from Base to Solana'
+}
+
+type USDCFundingOptionsProps = {
+  environment: string
+  usdcMint: string
+}
+
+export const USDCFundingOptions = ({
+  environment,
+  usdcMint
+}: USDCFundingOptionsProps) => {
+  // Both external forms target Solana mainnet.
+  if (environment !== 'production' || usdcMint !== SOLANA_USDC_MINT) {
+    return null
+  }
+
+  return (
+    <details>
+      <summary css={{ cursor: 'pointer' }}>
+        <Text variant='body' size='s' tag='span'>
+          {messages.title}
+        </Text>
+      </summary>
+      <Flex column gap='s' pt='s' alignItems='flex-start'>
+        <Text variant='body' size='s' color='subdued'>
+          {messages.instructions}
+        </Text>
+        <ExternalTextLink
+          to='https://www.bitpont.com/swap/sol/usdc/'
+          variant='visible'
+          showUnderline
+        >
+          {messages.swap}
+        </ExternalTextLink>
+        <ExternalTextLink
+          to='https://www.bitpont.com/bridge/base/usdc/solana/usdc/'
+          variant='visible'
+          showUnderline
+        >
+          {messages.bridge}
+        </ExternalTextLink>
+      </Flex>
+    </details>
+  )
+}

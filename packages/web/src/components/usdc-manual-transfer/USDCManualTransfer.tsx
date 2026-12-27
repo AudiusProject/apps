@@ -32,6 +32,8 @@ import { useIsMobile } from 'hooks/useIsMobile'
 import { track as trackAnalytics, make } from 'services/analytics'
 import { copyToClipboard } from 'utils/clipboardUtil'
 
+import { USDCFundingOptions } from './USDCFundingOptions'
+
 const { getPurchaseContentFlowStage, getPurchaseContentError } =
   purchaseContentSelectors
 
@@ -170,6 +172,12 @@ export const USDCManualTransfer = ({
           </>
         )}
       </Flex>
+      {amountInCents === undefined && wallet && usdcUserBank ? (
+        <USDCFundingOptions
+          environment={env.ENVIRONMENT}
+          usdcMint={env.USDC_MINT_ADDRESS}
+        />
+      ) : null}
     </Flex>
   )
 }
