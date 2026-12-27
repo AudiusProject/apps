@@ -21,7 +21,6 @@ export const USDCFundingOptions = ({
   environment,
   usdcMint
 }: USDCFundingOptionsProps) => {
-  // Both external forms target Solana mainnet.
   if (environment !== 'production' || usdcMint !== SOLANA_USDC_MINT) {
     return null
   }
