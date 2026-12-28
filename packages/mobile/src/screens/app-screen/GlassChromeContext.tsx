@@ -175,7 +175,9 @@ export const useCompactControlsProgress = () => {
 
 export const useCompactProgressAt = (end: number) => {
   const scrollY = useGlassScrollY()
-  return useDerivedValue(() => compactFadeProgress(scrollY.value, end))
+  return useDerivedValue(() =>
+    end > 0 ? compactFadeProgress(scrollY.value, end) : 0
+  )
 }
 
 export const useSyncGlassScroll = () => {

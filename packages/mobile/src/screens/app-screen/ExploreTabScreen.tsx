@@ -18,7 +18,11 @@ export const ExploreTabScreen =
   createAppTabScreenStack<ExploreTabScreenParamList>((Stack) => {
     return (
       <>
-        <Stack.Screen name='SearchExplore' component={SearchExploreScreen} />
+        <Stack.Screen
+          name='SearchExplore'
+          component={SearchExploreScreen}
+          options={{ headerShown: false }}
+        />
       </>
     )
   })

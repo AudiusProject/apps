@@ -8,6 +8,7 @@ import { useScrollToTop } from 'app/hooks/useScrollToTop'
 import {
   useGlassScrollHandler,
   useRootHeaderHeight,
+  useSettleChrome,
   useSyncGlassScroll
 } from 'app/screens/app-screen/GlassChromeContext'
 
@@ -61,6 +62,7 @@ const SearchExploreContent = () => {
   const headerHeight = useRootHeaderHeight()
   const handleGlassScroll = useGlassScrollHandler()
   const syncGlassScroll = useSyncGlassScroll()
+  const settleChrome = useSettleChrome()
 
   useEffect(() => {
     syncGlassScroll(0)
@@ -78,6 +80,10 @@ const SearchExploreContent = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingTop: headerHeight }}
           onScroll={handleGlassScroll}
+          onScrollEndDrag={(event) => {
+            if (!event.nativeEvent.velocity?.y) settleChrome(event)
+          }}
+          onMomentumScrollEnd={settleChrome}
           scrollEventThrottle={16}
         >
           <ExploreContent />
@@ -98,7 +104,7 @@ export const SearchExploreScreen = () => {
       initialAutoFocus={params?.autoFocus ?? false}
       initialQuery={params?.query ?? ''}
     >
-      <Screen url='Explore' header={() => <></>}>
+      <Screen url='Explore'>
         <SearchExploreContent />
       </Screen>
     </SearchProvider>
