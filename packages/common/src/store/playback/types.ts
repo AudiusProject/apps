@@ -115,6 +115,7 @@ export type PlaybackState = {
   overshot: boolean
   undershot: boolean
 
+  control?: import('./control').DeviceControl
   resume: PlaybackResume | null
 }
 
@@ -124,6 +125,9 @@ export type PlaybackResumeDevice = {
 }
 
 export type PlaybackResume = {
+  device?: string
+  version?: number
+  rate?: number
   trackId: ID
   seconds: number
   playingOn: PlaybackResumeDevice | null

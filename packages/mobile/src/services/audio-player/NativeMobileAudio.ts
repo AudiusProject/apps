@@ -8,6 +8,11 @@ export class NativeMobileAudio {
 
   load = () => {}
   play = () => {}
+  readSpeed = () => TrackPlayer.getRate()
+  pauseForTransfer = async () => {
+    await TrackPlayer.pause()
+  }
+
   pause = () => {}
   stop = () => {}
   seek = (position: number) => {

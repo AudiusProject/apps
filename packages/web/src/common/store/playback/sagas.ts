@@ -796,7 +796,7 @@ function* watchQueuePositionChange() {
   )
 }
 
-function* watchQueueAutoplay() {
+export function* watchQueueAutoplay() {
   yield* takeLatest(
     playbackActions.queueAutoplay.type,
     function* (action: ReturnType<typeof playbackActions.queueAutoplay>) {

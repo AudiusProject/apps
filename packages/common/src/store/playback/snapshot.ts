@@ -27,6 +27,7 @@ export type PlaybackSnapshotTrack = {
 }
 
 export type PlaybackSnapshot = {
+  speed?: number
   v: number
   queue: PlaybackSnapshotTrack[]
   index: number
@@ -74,13 +75,16 @@ const isPermutation = (
 
 export const toPlaybackSnapshot = (
   state: PlaybackState,
-  positionSeconds: number
+  positionSeconds: number,
+  fullQueue = false
 ): PlaybackSnapshot | null => {
   const { queue, index } = state
   if (index < 0 || index >= queue.length) return null
 
-  const start = Math.max(0, index - SNAPSHOT_QUEUE_BEHIND)
-  const end = Math.min(queue.length, index + 1 + SNAPSHOT_QUEUE_AHEAD)
+  const start = fullQueue ? 0 : Math.max(0, index - SNAPSHOT_QUEUE_BEHIND)
+  const end = fullQueue
+    ? queue.length
+    : Math.min(queue.length, index + 1 + SNAPSHOT_QUEUE_AHEAD)
   const isWholeQueue = start === 0 && end === queue.length
 
   let entries: PlaybackSnapshotTrack[]
@@ -214,7 +218,7 @@ export const getResumeSeconds = (resume: PlaybackResume, now: number) => {
     Math.max(0, now - resume.asOf),
     REMOTE_PLAYING_STALE_MS
   )
-  return resume.seconds + elapsedMs / 1000
+  return resume.seconds + (elapsedMs / 1000) * (resume.rate ?? 1)
 }
 
 export type PlaybackDeviceInfo = {

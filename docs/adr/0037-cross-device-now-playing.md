@@ -23,3 +23,38 @@ Listeners move between the web app, desktop and their phone. Starting a track on
 - Playback position on takeover is an estimate from the last heartbeat, so it can be a second or two off.
 - Two devices signed in to the same account follow each other. Someone sharing an account with another listener will see takeovers.
 - There is no remote control yet: you can't pause or skip the other device from this one, only take playback over.
+
+## Device controls (protocol v1)
+
+The snapshot and SDK playback.state event remain authoritative. A running player
+uses a fresh device ID per session so two tabs cannot execute the same command.
+New clients pass expected_version on snapshot writes. A conflict leaves the
+newer row intact. Clients without that field retain arrival-order writes.
+
+Signed-in players register with PUT /v1/users/:userId/playback-control using
+the same wallet authentication and write scope. The server keeps one bounded
+mailbox per account. It expires devices after 15 seconds, commands after 10
+seconds and request IDs after a minute, pruning on access. Polls run every
+6.5 seconds alone and 3 seconds with peers. A command names the owner's device
+and exact snapshot version. Only the owner executes an allowlisted operation
+and returns a receipt. A brief network failure retries with the same ID.
+A completed transport receipt means the owner handled the operation. The next
+snapshot determines displayed playback state.
+
+For a transfer the owner pauses, reads the final audio position and supplies
+the full v1 queue with its receipt. The API changes the snapshot owner and
+publishes the paused snapshot in one transaction. The destination requires
+a local Play gesture. Oversized queues are blocked instead of truncated.
+Station seeds remain encoded in each station track's source. Normal heartbeats
+retain the existing window and include the effective audio speed.
+
+### Rollout
+
+Apply API migration 0253, deploy the compatible API to every instance, then
+stage web and native clients. Monitor signed request rate, primary database
+write load, 409s, stale commands and time to acknowledge before widening.
+Missing control endpoints leave snapshot following available. Roll back
+clients first. The additional table can remain unused. This change uses
+existing TrackPlayer calls and JS components. Verify OTA runtime compatibility
+and test suspended playback, audio focus and fold transitions on hardware
+before shipping. Legacy clients can still start local playback independently.

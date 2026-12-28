@@ -1,5 +1,6 @@
 import type { CommonState, RemoteConfigState } from '@audius/common/store'
 import {
+  controlMiddleware,
   chatMiddleware,
   remoteConfigReducer as remoteConfig,
   toastActions,
@@ -111,6 +112,7 @@ const sagaMiddleware = createSagaMiddleware({
 })
 
 const middlewares = [
+  controlMiddleware,
   sagaMiddleware,
   chatMiddleware(audiusSdk, queryClient),
   thunk

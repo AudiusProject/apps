@@ -468,18 +468,56 @@ export const audiusBackend = ({
     return (json?.data as RemotePlaybackState | null) ?? null
   }
 
+  async function playbackControl({
+    sdk,
+    userId,
+    input
+  }: {
+    sdk: AudiusSdkWithServices
+    userId: number
+    input: object
+  }): Promise<import('../../store/playback/control').PlaybackRoom | null> {
+    const { data, signature } = await signPlaybackStateRequest({ sdk, userId })
+    const encodedUserId = encodeHashId(userId)
+    if (!signature || !encodedUserId) return null
+    const base = env.API_URL.replace(/\/$/, '')
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 6000)
+    try {
+      const res = await fetch(
+        `${base}/v1/users/${encodedUserId}/playback-control?user_id=${encodedUserId}`,
+        {
+          method: 'PUT',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            [AuthHeaders.Message]: data,
+            [AuthHeaders.Signature]: signature
+          },
+          body: JSON.stringify(input)
+        }
+      )
+      if (!res.ok) throw new Error('Playback control ' + res.status)
+      return (await res.json()).data
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
   async function putPlaybackState({
     sdk,
     userId,
     deviceId,
     deviceName,
     deviceType,
+    expectedVersion,
     state
   }: {
     sdk: AudiusSdkWithServices
     userId: number
     deviceId: string
     deviceName?: string
+    expectedVersion?: number
     deviceType?: PlaybackDeviceType
     state: PlaybackSnapshot
   }): Promise<RemotePlaybackState | null> {
@@ -500,6 +538,7 @@ export const audiusBackend = ({
           device_id: deviceId,
           device_name: deviceName,
           device_type: deviceType,
+          expected_version: expectedVersion,
           state
         })
       }
@@ -929,6 +968,7 @@ export const audiusBackend = ({
     identityServiceUrl,
     pingActivity,
     getPlaybackState,
+    playbackControl,
     putPlaybackState,
     registerDeviceToken,
     reportNotificationCampaignPushOpen,

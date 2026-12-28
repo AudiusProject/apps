@@ -147,6 +147,9 @@ type ErrorPayload = {
 type SetRetriesPayload = { retries: number }
 
 export type HydratePayload = {
+  device?: string
+  version?: number
+  rate?: number
   queue: PlaybackTrack[]
   index: number
   repeat: RepeatMode
@@ -524,6 +527,9 @@ const slice = createSlice({
       state.overshot = false
       state.undershot = false
       state.resume = {
+        device: action.payload.device,
+        version: action.payload.version,
+        rate: action.payload.rate,
         trackId: current.trackId,
         seconds: Math.max(0, seconds),
         playingOn: playingOn ?? null,
@@ -531,6 +537,21 @@ const slice = createSlice({
       }
     },
 
+    setControl: (state, action: PayloadAction<PlaybackState['control']>) => {
+      state.control = action.payload
+    },
+    clearDeviceSession: () => initialState,
+    requestControl: (
+      _state,
+      _action: PayloadAction<{
+        action: string
+        payload?: unknown
+        destination?: string
+        userId: number
+        target: string
+        version: number
+      }>
+    ) => {},
     requestSync: (_state) => {},
 
     setRetries: (state, action: PayloadAction<SetRetriesPayload>) => {
@@ -583,6 +604,7 @@ export const {
 } = slice.actions
 
 const reducer: typeof slice.reducer = (state, action) => {
+  if (action.type === 'sign-out/signOut') return initialState
   const next = slice.reducer(state, action)
   if (
     state?.resume &&

@@ -11,10 +11,6 @@ import {
 
 import { playbackSelectors } from '@audius/common/store'
 import { useNavigationState } from '@react-navigation/native'
-import type {
-  GestureResponderEvent,
-  PanResponderGestureState
-} from 'react-native'
 import {
   Animated,
   Keyboard,
@@ -23,6 +19,10 @@ import {
   StatusBar,
   Pressable,
   StyleSheet
+} from 'react-native'
+import type {
+  GestureResponderEvent,
+  PanResponderGestureState
 } from 'react-native'
 import Reanimated, {
   interpolate,
@@ -135,6 +135,7 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
   const { isOpen: isCommentDrawerOpen } = useCommentDrawer()
   const currentTrackId = useSelector(getTrackId)
   const isPlaying = useSelector(getPlaying)
+  const resume = useSelector(playbackSelectors.getResume)
   const isBuffering = useSelector(getBuffering)
   const [isPlayBarShowing, setIsPlayBarShowing] = useState(false)
   const setPlayBarVisible = useContext(SetPlayBarVisibilityContext)
@@ -150,10 +151,10 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
   })
 
   useEffect(() => {
-    if (isPlaying && !isPlayBarShowing) {
+    if ((isPlaying || resume) && !isPlayBarShowing) {
       setIsPlayBarShowing(true)
     }
-  }, [isPlaying, isPlayBarShowing])
+  }, [isPlaying, resume, isPlayBarShowing])
 
   useEffect(() => {
     if (!currentTrackId) {

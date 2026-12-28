@@ -135,7 +135,7 @@ describe('syncPlaybackStateFromServer', () => {
     expect(playback.queue.map((q) => q.trackId)).toEqual([10, 20, 30])
     expect(playback.index).toBe(1)
     expect(playback.playing).toBe(false)
-    expect(playback.resume).toEqual({
+    expect(playback.resume).toMatchObject({
       trackId: 20,
       seconds: 64,
       playingOn: null,

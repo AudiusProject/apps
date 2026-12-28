@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useCurrentUserId, useUser } from '@audius/common/api'
-import { useCurrentTrack, usePlayingElsewhere } from '@audius/common/hooks'
+import {
+  usePlaybackDevices,
+  useCurrentTrack,
+  usePlayingElsewhere
+} from '@audius/common/hooks'
 import { Name, PlaybackSource } from '@audius/common/models'
 import {
   getResumeSeconds,
@@ -33,6 +37,7 @@ import { useIsContainerNarrow } from 'hooks/useIsContainerNarrow'
 import { audioPlayer } from 'services/audio-player'
 import { push } from 'utils/navigation'
 
+import { DevicePicker } from '../DevicePicker'
 import { PlaybackRateButton } from '../playback-rate-button/PlaybackRateButton'
 
 import styles from './PlayBar.module.css'
@@ -96,7 +101,9 @@ const PlayBar = () => {
   })
 
   const playCounter = useSelector(getCounter)
-  const isPlaying = useSelector(getPlaying)
+  const localPlaying = useSelector(getPlaying)
+  const devices = usePlaybackDevices()
+  const isPlaying = localPlaying || !!devices?.remotePlaying
   const isBuffering = useSelector(getBuffering)
   const playingTrackId = useSelector(getTrackId)
   const playbackRate = useSelector(getPlaybackRate)
@@ -243,32 +250,40 @@ const PlayBar = () => {
 
   const onPrevious = useCallback(() => {
     if (isLongFormContent) {
-      const position = audioPlayer?.getPosition() || 0
+      const position = resume
+        ? getResumePosition()
+        : audioPlayer?.getPosition() || 0
       const newPosition = position - SKIP_DURATION_SEC
       dispatch(seek({ seconds: Math.max(0, newPosition) }))
       setMediaKey((prev) => prev + 1)
     } else {
-      const position = audioPlayer?.getPosition() || 0
+      const position = resume
+        ? getResumePosition()
+        : audioPlayer?.getPosition() || 0
       const shouldGoToPrevious = position < RESTART_THRESHOLD_SEC
       if (shouldGoToPrevious) {
         dispatch(previous())
+      } else if (resume) {
+        dispatch(seek({ seconds: 0 }))
       } else {
         dispatch(reset({ shouldAutoplay: true }))
       }
     }
-  }, [isLongFormContent, dispatch])
+  }, [isLongFormContent, dispatch, resume, getResumePosition])
 
   const onNext = useCallback(() => {
     if (isLongFormContent) {
-      const duration = audioPlayer?.getDuration() || 0
-      const position = audioPlayer?.getPosition() || 0
+      const duration = resumeDuration ?? (audioPlayer?.getDuration() || 0)
+      const position = resume
+        ? getResumePosition()
+        : audioPlayer?.getPosition() || 0
       const newPosition = position + SKIP_DURATION_SEC
       dispatch(seek({ seconds: Math.min(newPosition, duration) }))
       setMediaKey((prev) => prev + 1)
     } else {
       dispatch(next({ skip: true }))
     }
-  }, [isLongFormContent, dispatch])
+  }, [isLongFormContent, dispatch, resume, getResumePosition, resumeDuration])
 
   useEffect(() => {
     hotkeysHook.current = setupHotkeys(
@@ -413,6 +428,7 @@ const PlayBar = () => {
             granularity={VOLUME_GRANULARITY}
             onChange={updateVolume}
           />
+          <DevicePicker />
           <CastButton />
           <QueueButton />
         </div>

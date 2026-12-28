@@ -1,0 +1,27 @@
+.dialog {
+  margin: auto;
+  color: var(--harmony-neutral);
+  background-color: var(--harmony-white);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog button:disabled {
+  color: var(--harmony-primary);
+}
+
+@media (horizontal-viewport-segments: 2) {
+  .dialog {
+    margin-right: 4vw;
+    width: 40vw;
+  }
+}
+
+@media (vertical-viewport-segments: 2) {
+  .dialog {
+    margin-top: 4vh;
+    height: 40vh;
+  }
+}
