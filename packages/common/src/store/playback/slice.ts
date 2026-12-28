@@ -540,6 +540,7 @@ const slice = createSlice({
     setControl: (state, action: PayloadAction<PlaybackState['control']>) => {
       state.control = action.payload
     },
+    cancelTransferStart: () => {},
     clearDeviceSession: () => initialState,
     requestControl: (
       _state,

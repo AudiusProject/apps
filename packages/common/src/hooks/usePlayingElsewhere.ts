@@ -55,15 +55,20 @@ export const usePlaybackDevices = () => {
   if (!devices[owner]) return null
   const message =
     control.message ??
-    (command?.status === 'blocked'
-      ? 'Unavailable. Open the player on that device.'
-      : command?.status === 'stale'
-        ? 'Playback changed. Try again.'
-        : command?.status === 'pending'
-          ? 'Waiting for the current device…'
-          : resume?.device === self
-            ? 'Ready here. Tap Play to start.'
-            : 'Transfers pause playback. Tap Play on the other device to continue.')
+    (command?.status === 'starting'
+      ? 'Starting playback…'
+      : command?.status === 'blocked' && command.destination === owner
+        ? 'Tap Play on ' +
+          (owner === self ? 'this device' : devices[owner].name)
+        : command?.status === 'blocked'
+          ? 'Unavailable. Open the player on that device.'
+          : command?.status === 'stale'
+            ? 'Playback changed. Try again.'
+            : command?.status === 'pending'
+              ? 'Waiting for the current device…'
+              : resume?.device === self
+                ? 'Ready here. Tap Play to start.'
+                : 'Choose a device. If playback stays paused, tap Play there.')
   return {
     message,
     remotePlaying:

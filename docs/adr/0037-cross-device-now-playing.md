@@ -43,8 +43,12 @@ snapshot determines displayed playback state.
 
 For a transfer the owner pauses, reads the final audio position and supplies
 the full v1 queue with its receipt. The API changes the snapshot owner and
-publishes the paused snapshot in one transaction. The destination requires
-a local Play gesture. Oversized queues are blocked instead of truncated.
+publishes the paused snapshot in one transaction. If the source was playing, its
+receipt requests a single start on the named destination. A continuously
+connected foreground player checks the cue version and attempts playback.
+It acknowledges success after the audio engine confirms playback. Denial,
+timeout or an unavailable player leaves the destination cued for a local Play
+gesture. A paused source, ordinary snapshot or reconnect never requests play. Oversized queues are blocked instead of truncated.
 Station seeds remain encoded in each station track's source. Normal heartbeats
 retain the existing window and include the effective audio speed.
 

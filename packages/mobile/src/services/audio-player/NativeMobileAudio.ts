@@ -1,6 +1,7 @@
 import type { PlaybackRate } from '@audius/common/store'
 import type { Nullable } from '@audius/common/utils'
-import TrackPlayer from 'react-native-track-player'
+import { AppState } from 'react-native'
+import TrackPlayer, { State } from 'react-native-track-player'
 
 export class NativeMobileAudio {
   audio: HTMLAudioElement
@@ -8,6 +9,10 @@ export class NativeMobileAudio {
 
   load = () => {}
   play = () => {}
+  canReceiveTransfer = () => AppState.currentState === 'active'
+  transferPlaying = async () =>
+    (await TrackPlayer.getPlaybackState()).state === State.Playing
+
   readSpeed = () => TrackPlayer.getRate()
   pauseForTransfer = async () => {
     await TrackPlayer.pause()

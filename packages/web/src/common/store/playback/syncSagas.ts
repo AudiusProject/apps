@@ -132,7 +132,7 @@ function* getSyncUserId() {
 export function* publishPlaybackState() {
   try {
     const userId = yield* call(getSyncUserId)
-    if (!userId) return
+    if (!userId || startingTransfer) return
 
     const playback = yield* select(getPlayback)
     const expectedVersion = lastKnownVersion
@@ -355,7 +355,9 @@ const sagas = () => [
 export default sagas
 
 type Request = ReturnType<typeof playbackActions.requestControl>
+let startingTransfer = false
 type Receipt = {
+  start?: boolean
   ack: string
   status: 'done' | 'blocked'
   state?: PlaybackSnapshot
@@ -401,6 +403,7 @@ export function* executeCommand(command: DeviceCommand, userId: number) {
     return {
       ack: command.id,
       status: 'done',
+      start: playback.playing,
       state: snapshot,
       position: Math.round(seconds * 1000)
     } as Receipt
@@ -416,12 +419,89 @@ export function* executeCommand(command: DeviceCommand, userId: number) {
   return { ack: command.id, status: 'done' } as Receipt
 }
 
+// Only a fresh, explicitly addressed start may consume a paused transfer.
+function* startDestination(
+  c: DeviceCommand,
+  userId: number,
+  deadline: number,
+  continuous: boolean
+) {
+  const blocked: Receipt = { ack: c.id, status: 'blocked' }
+  const state = yield* select(getPlayback)
+  const cue = state.resume
+  const audio = yield* getContext('audioPlayer')
+  if (
+    !continuous ||
+    !cue ||
+    cue.device !== sessionId ||
+    cue.version !== c.version + 1 ||
+    !isIdle(state) ||
+    !audio.canReceiveTransfer?.() ||
+    !audio.transferPlaying ||
+    !audio.pauseForTransfer ||
+    Date.now() + 3000 >= deadline
+  )
+    return blocked
+  startingTransfer = true
+  try {
+    yield* put(playbackActions.play({}))
+    for (let i = 0; i < 25; i++) {
+      yield* delay(100)
+      const local = yield* select(getPlayback)
+      if (
+        local.playingTrackId !== cue.trackId ||
+        userId !== (yield* call(getSyncUserId)) ||
+        lastKnownVersion !== cue.version
+      )
+        return blocked
+      if (Date.now() >= deadline || !audio.canReceiveTransfer()) break
+      if (local.playing) {
+        try {
+          const { active } = yield* race({
+            active: call([audio, audio.transferPlaying]),
+            timeout: delay(300)
+          })
+          if (active && Date.now() < deadline)
+            return { ack: c.id, status: 'done' } as Receipt
+          if (active === undefined) break
+        } catch {
+          break
+        }
+      }
+    }
+    yield* put(playbackActions.cancelTransferStart())
+    yield* put(playbackActions.pause({}))
+    try {
+      yield* call([audio, audio.pauseForTransfer])
+    } catch {
+      audio.stop()
+    }
+    if (
+      userId === (yield* call(getSyncUserId)) &&
+      lastKnownVersion === cue.version
+    ) {
+      yield* put(
+        playbackActions.hydrate({
+          ...state,
+          device: sessionId,
+          version: cue.version,
+          seconds: cue.seconds
+        })
+      )
+    }
+    return blocked
+  } finally {
+    startingTransfer = false
+  }
+}
+
 export function* watchControl() {
   const requests = yield* actionChannel(playbackActions.requestControl.type)
   let account: number | null = null
   let outgoing: Partial<DeviceCommand> | undefined
   let receipt: Receipt | undefined
   let handled = ''
+  let lastContact = 0
   let deadline = 0
   let request: Request | undefined
   while (true) {
@@ -492,6 +572,12 @@ export function* watchControl() {
           if (Object.keys(result.devices).length === 1) wait = 6500
           const c = result.command
           if (c?.id === outgoing?.id) outgoing = undefined
+          if (
+            c?.status === 'started' &&
+            receipt?.ack === c.id &&
+            c.destination === self
+          )
+            yield* call(publishPlaybackState)
           if (!c || c.id !== receipt?.ack || c.status !== 'pending')
             receipt = undefined
           yield* put(
@@ -505,7 +591,8 @@ export function* watchControl() {
           const incoming =
             result.owner === self &&
             current.resume?.device !== self &&
-            result.command?.status === 'ready' &&
+            (result.command?.status === 'ready' ||
+              result.command?.status === 'starting') &&
             result.command.destination === self &&
             result.command.version + 1 === result.version &&
             result.version >= lastKnownVersion
@@ -537,6 +624,25 @@ export function* watchControl() {
             }
           }
           if (
+            c?.status === 'starting' &&
+            c.destination === self &&
+            result.owner === self &&
+            result.version === c.version + 1 &&
+            handled !== c.id
+          ) {
+            handled = c.id
+            receipt = { ack: c.id, status: 'blocked' }
+            receipt = yield* call(
+              startDestination,
+              c,
+              userId,
+              started + c.expires - result.now,
+              lastContact > 0 && started - lastContact < 8000
+            )
+            wait = 0
+          }
+          lastContact = Date.now()
+          if (
             c &&
             c.target === self &&
             c.status === 'pending' &&
@@ -553,6 +659,7 @@ export function* watchControl() {
         }
       }
     } catch {
+      lastContact = 0
       const control = (yield* select(getPlayback)).control
       if (control && outgoing)
         yield* put(
