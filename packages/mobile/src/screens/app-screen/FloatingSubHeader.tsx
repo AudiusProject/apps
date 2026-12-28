@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet } from 'react-native'
-import Animated, { useAnimatedStyle } from 'react-native-reanimated'
+import Animated, {
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedStyle
+} from 'react-native-reanimated'
 
 import { makeStyles } from 'app/styles'
 import { zIndex } from 'app/utils/zIndex'
@@ -40,7 +44,17 @@ export const FloatingSubHeader = (props: FloatingSubHeaderProps) => {
   const scrollOffset = useHeaderScrollOffset()
   const compactProgress = useCompactControlsProgress()
 
+  const hasCompact = Boolean(compact)
+  const [compactActive, setCompactActive] = useState(false)
+  // Hand off taps and accessibility once, independently of the continuous fade.
+  useAnimatedReaction(
+    () => hasCompact && compactProgress.value > 0.5,
+    (active, previous) => {
+      if (active !== previous) runOnJS(setCompactActive)(active)
+    }
+  )
   const positionStyle = useAnimatedStyle(() => ({
+    opacity: hasCompact ? 1 - compactProgress.value : 1,
     transform: [{ translateY: -scrollOffset.value }]
   }))
 
@@ -61,12 +75,19 @@ export const FloatingSubHeader = (props: FloatingSubHeaderProps) => {
           { top: headerHeight },
           positionStyle
         ]}
+        pointerEvents={compactActive ? 'none' : 'auto'}
+        accessibilityElementsHidden={compactActive}
+        importantForAccessibility={
+          compactActive ? 'no-hide-descendants' : 'auto'
+        }
         onLayout={handleLayout}
       >
         {children}
       </Animated.View>
       {compact ? (
-        <CompactControls progress={compactProgress}>{compact}</CompactControls>
+        <CompactControls isShown={compactActive} progress={compactProgress}>
+          {compact}
+        </CompactControls>
       ) : null}
     </>
   )

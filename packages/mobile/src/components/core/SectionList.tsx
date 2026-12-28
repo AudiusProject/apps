@@ -131,7 +131,8 @@ const AnimatedSectionList = forwardRef(function AnimatedSectionList<
     scrollAnim,
     handleScroll,
     onScrollBeginDrag,
-    onScrollEndDrag
+    onScrollEndDrag,
+    settleChrome
   } = useOverflowHandlers({
     isRefreshing: Boolean(refreshing),
     scrollResponder,
@@ -167,6 +168,7 @@ const AnimatedSectionList = forwardRef(function AnimatedSectionList<
         onScroll={handleScroll}
         onScrollBeginDrag={onScrollBeginDrag}
         onScrollEndDrag={onScrollEndDrag}
+        onMomentumScrollEnd={other.onMomentumScrollEnd ?? settleChrome}
       />
     </View>
   )
