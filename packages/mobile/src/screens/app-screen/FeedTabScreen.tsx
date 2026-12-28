@@ -1,8 +1,13 @@
-import { useFeedTab } from '@audius/common/api'
-import { FeedTab } from '@audius/common/models'
+import { useWindowDimensions } from 'react-native'
 
+import { useContentWidth } from 'app/hooks/useContentWidth'
 import { FeedScreen } from 'app/screens/feed-screen'
-import { FeedFilterButton } from 'app/screens/feed-screen/FeedFilterButton'
+import {
+  FeedTabs,
+  getFeedControlsLayout
+} from 'app/screens/feed-screen/FeedTabs'
+
+import { useLeftNavPin } from '../app-drawer-screen'
 
 import type { AppTabScreenParamList } from './AppTabScreen'
 import { MobileRootHeader } from './MobileRootHeader'
@@ -13,11 +18,16 @@ export type FeedTabScreenParamList = AppTabScreenParamList & {
 }
 
 const FeedHeader = () => {
-  const [feedTab] = useFeedTab()
+  const width = useContentWidth()
+  const { fontScale } = useWindowDimensions()
+  const { canPin, isPinned } = useLeftNavPin()
+  const layout = getFeedControlsLayout(width, fontScale, canPin && !isPinned)
   return (
-    <MobileRootHeader title='Your Feed' showDivider={false} hasSubHeader>
-      {feedTab === FeedTab.FOR_YOU ? null : <FeedFilterButton />}
-    </MobileRootHeader>
+    <MobileRootHeader
+      title='Your Feed'
+      showDivider={false}
+      pinnedControls={{ ...layout, content: <FeedTabs {...layout} /> }}
+    />
   )
 }
 
