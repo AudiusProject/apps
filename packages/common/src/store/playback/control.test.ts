@@ -81,3 +81,21 @@ it('uses the actual speed for remote progress and forgets the cue at logout', ()
   expect(getResumeSeconds(following.resume!, 5000)).toBe(21)
   expect(reducer(following, { type: 'sign-out/signOut' })).toEqual(initialState)
 })
+
+it('passes station identity through hydrate and re-publish without interpreting the source', () => {
+  const station = { id: 'opaque', future: { revision: 3 } }
+  const tracks = [
+    { trackId: 1, source: 'STATION_TRACKS:17,42', station },
+    { trackId: 2, source: 'STATION_TRACKS:future:abc/42?mix=2' }
+  ]
+  const first = toPlaybackSnapshot(
+    { ...initialState, queue: tracks, index: 0 },
+    17,
+    true
+  )!
+  const parsed = fromPlaybackSnapshot(JSON.parse(JSON.stringify(first)))!
+  const next = reducer(initialState, actions.hydrate(parsed))
+  expect(next.queue).toEqual(tracks)
+  expect(toPlaybackSnapshot(next, 17, true)?.queue).toEqual(first.queue)
+  expect(first.queue[1]).not.toHaveProperty('station')
+})

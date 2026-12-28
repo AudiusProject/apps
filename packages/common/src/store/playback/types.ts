@@ -74,6 +74,7 @@ export type QueueItem = {
 }
 
 export type PlaybackTrack = {
+  station?: unknown
   trackId: ID
   source: string
   collectionId?: ID

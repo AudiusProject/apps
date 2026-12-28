@@ -19,6 +19,9 @@ export const SNAPSHOT_QUEUE_BEHIND = 50
 export const SNAPSHOT_QUEUE_AHEAD = 200
 
 export type PlaybackSnapshotTrack = {
+  // Optional station identity is opaque to transport. The source string
+  // remains authoritative for legacy station refill.
+  station?: unknown
   track_id: string
   source: string
   collection_id?: string
@@ -53,6 +56,7 @@ export type RemotePlaybackState = {
 const toSnapshotTrack = (track: PlaybackTrack): PlaybackSnapshotTrack => ({
   track_id: Id.parse(track.trackId),
   source: track.source,
+  ...(track.station != null ? { station: track.station } : {}),
   ...(track.collectionId
     ? { collection_id: Id.parse(track.collectionId) }
     : {}),
@@ -125,6 +129,7 @@ const fromSnapshotTrack = (raw: unknown): PlaybackTrack | null => {
   return {
     trackId: trackId.data,
     source: typeof entry.source === 'string' ? entry.source : '',
+    ...(entry.station != null ? { station: entry.station } : {}),
     ...(collectionId.success ? { collectionId: collectionId.data } : {}),
     ...(Object.values(FeedTab).includes(entry.feed_type as FeedTab)
       ? { feedType: entry.feed_type as FeedTab }
