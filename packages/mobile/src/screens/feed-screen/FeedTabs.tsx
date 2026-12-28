@@ -20,7 +20,7 @@ const tabLabels = {
   [FeedTab.LATEST]: 'Latest'
 }
 const tabs = [FeedTab.FOR_YOU, FeedTab.LATEST] as const
-const FILTER_WIDTH = 44
+const FILTER_WIDTH = 56
 const SIDE = 16
 
 // Reserve room for Latest's filter on both tabs, including when it is hidden.
@@ -30,7 +30,7 @@ export const getFeedControlsLayout = (
   hasMenu: boolean
 ) => {
   const scale = Math.max(1, Math.min(fontScale, 1.4))
-  const width = Math.ceil(136 * scale) + FILTER_WIDTH
+  const width = Math.ceil(124 * scale) + FILTER_WIDTH
   const titleAndAvatar = 2 * SIDE + 34 + 16 + 98 * scale
   return { width, stacked: pane < titleAndAvatar + width + (hasMenu ? 36 : 0) }
 }
@@ -65,7 +65,7 @@ const useStyles = makeStyles(({ palette, typography }) => ({
     color: palette.neutral
   },
   selectedLabel: { color: palette.white },
-  filter: { width: FILTER_WIDTH, alignItems: 'flex-end' }
+  filter: { width: FILTER_WIDTH, alignItems: 'flex-start' }
 }))
 
 export const FeedTabs = ({
@@ -108,6 +108,11 @@ export const FeedTabs = ({
         motion
       ]}
     >
+      {latest ? (
+        <View style={styles.filter}>
+          <FeedFilterButton size='small' />
+        </View>
+      ) : null}
       <View style={styles.group} accessibilityRole='radiogroup'>
         {tabs.map((tab) => {
           const selected = feedTab === tab
@@ -135,11 +140,6 @@ export const FeedTabs = ({
           )
         })}
       </View>
-      {latest ? (
-        <View style={styles.filter}>
-          <FeedFilterButton size='small' />
-        </View>
-      ) : null}
     </Animated.View>
   )
 }
