@@ -9,9 +9,15 @@ import {
   RepostType
 } from '@audius/common/store'
 import { formatCount } from '@audius/common/utils'
+import { TouchableOpacity } from 'react-native'
 import { useDispatch } from 'react-redux'
 
-import { IconRepost, IconHeart, IconMessage } from '@audius/harmony-native'
+import {
+  Text,
+  IconRepost,
+  IconHeart,
+  IconMessage
+} from '@audius/harmony-native'
 import { useNavigation } from 'app/hooks/useNavigation'
 
 import { useCommentDrawer } from '../comments/CommentDrawerContext'
@@ -87,6 +93,7 @@ export const SavesMetric = (props: SavesMetricProps) => {
 }
 
 type CommentMetricProps = {
+  action?: boolean
   trackId: ID
   playbackSource?: string
   showLeaveCommentText?: boolean
@@ -117,6 +124,27 @@ export const CommentMetric = (props: CommentMetricProps) => {
 
   if (commentCount === undefined || commentsDisabled) return null
 
+  if (props.action)
+    return (
+      <TouchableOpacity
+        accessibilityRole='button'
+        accessibilityLabel={`Comments, ${commentCount}`}
+        onPress={handlePress}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 4,
+          minHeight: 44,
+          minWidth: 44
+        }}
+      >
+        <IconMessage size='m' color='subdued' />
+        <Text size='xs' color='subdued'>
+          {formatCount(commentCount)}
+        </Text>
+      </TouchableOpacity>
+    )
   return (
     <VanityMetric icon={IconMessage} onPress={handlePress}>
       {commentCount === 0 && showLeaveCommentText

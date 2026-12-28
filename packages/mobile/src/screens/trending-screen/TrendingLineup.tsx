@@ -103,6 +103,7 @@ export const TrendingLineup = ({
       pageSize={TRENDING_LOAD_MORE_PAGE_SIZE}
       initialPageSize={TRENDING_INITIAL_PAGE_SIZE}
       isTrending
+      featuredTrackId={trackIds[0]}
       rankIconCount={rankIconCount}
       header={header}
       contentContainerStyle={contentContainerStyle}

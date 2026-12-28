@@ -1,9 +1,17 @@
+import type { ReactNode } from 'react'
+
 import type { ID } from '@audius/common/models'
 import { playbackSelectors } from '@audius/common/store'
-import { TouchableOpacity, View } from 'react-native'
+import { TouchableOpacity, View, useWindowDimensions } from 'react-native'
 import { useSelector } from 'react-redux'
 
-import { IconVolumeLevel2 } from '@audius/harmony-native'
+import {
+  IconVolumeLevel2,
+  IconPlay,
+  IconPause,
+  IconCrown,
+  Text as HarmonyText
+} from '@audius/harmony-native'
 import { Text, FadeInView } from 'app/components/core'
 import { UserBadges } from 'app/components/user-badges'
 import { useNavigation } from 'app/hooks/useNavigation'
@@ -52,6 +60,9 @@ const useStyles = makeStyles(({ palette }) => ({
 }))
 
 type Props = {
+  hero?: boolean
+  stats?: ReactNode
+  onPressArtwork?: () => void
   onPressTitle?: GestureResponderHandler
   onPressWithPropagationBlock?: () => void
   renderImage: RenderImage
@@ -68,6 +79,9 @@ type Props = {
 }
 
 export const LineupTileMetadata = ({
+  hero,
+  stats,
+  onPressArtwork,
   onPressTitle,
   onPressWithPropagationBlock,
   renderImage,
@@ -104,16 +118,98 @@ export const LineupTileMetadata = ({
     navigation.push('Profile', { id: userId })
   }
 
+  const { width, fontScale } = useWindowDimensions()
+  const stacked = hero || (!!stats && (width < 300 || fontScale > 1.5))
+  const PlayIcon = isPlaying ? IconPause : IconPlay
+  const details = (
+    <LineupTileTopRight
+      stats={stats}
+      duration={duration}
+      trackId={trackId}
+      isLongFormContent={isLongFormContent}
+      isCollection={false}
+      isArtistPick={isArtistPick}
+    />
+  )
+  const artwork = (
+    <LineupTileArt
+      renderImage={renderImage}
+      style={stats ? undefined : tileStyles.imageContainer}
+      artworkSize={
+        hero ? Math.min(224, Math.round(width * 0.56)) : stats ? 80 : undefined
+      }
+      trackId={trackId}
+    />
+  )
   return (
-    <View style={styles.metadata}>
-      <LineupTileArt
-        renderImage={renderImage}
-        style={tileStyles.imageContainer}
-        trackId={trackId}
-      />
+    <View
+      style={[
+        styles.metadata,
+        stats
+          ? {
+              padding: 12,
+              gap: 12,
+              alignItems: 'center',
+              flexDirection: stacked ? 'column' : 'row'
+            }
+          : null
+      ]}
+    >
+      {hero ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: 6,
+            alignItems: 'center',
+            alignSelf: 'flex-start'
+          }}
+        >
+          <IconCrown size='m' color='default' />
+          <HarmonyText strength='strong' color='heading'>
+            #1 Trending
+          </HarmonyText>
+        </View>
+      ) : null}
+      {onPressArtwork ? (
+        <TouchableOpacity
+          accessibilityRole='button'
+          accessibilityLabel={(isPlaying ? 'Pause ' : 'Play ') + title}
+          onPress={onPressArtwork}
+        >
+          {artwork}
+          {stats ? (
+            <View
+              style={{
+                position: 'absolute',
+                left: 5,
+                bottom: 5,
+                width: hero ? 40 : 26,
+                height: hero ? 40 : 26,
+                borderRadius: 24,
+                backgroundColor: 'rgba(0,0,0,0.64)',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <PlayIcon color='white' size={hero ? 'l' : 's'} />
+            </View>
+          ) : null}
+        </TouchableOpacity>
+      ) : (
+        artwork
+      )}
       <FadeInView
         style={
-          type === 'track' ? tileStyles.titles : tileStyles.collectionTitles
+          stats
+            ? {
+                gap: 4,
+                alignSelf: 'stretch',
+                ...(stacked ? {} : { flex: 1 }),
+                justifyContent: 'center'
+              }
+            : type === 'track'
+              ? tileStyles.titles
+              : tileStyles.collectionTitles
         }
         startOpacity={0}
         duration={500}
@@ -139,8 +235,11 @@ export const LineupTileMetadata = ({
         >
           <Text
             color={isActive ? 'primary' : 'neutral'}
+            style={
+              stats ? { fontSize: hero ? 20 : 16, flexShrink: 1 } : undefined
+            }
             weight='bold'
-            numberOfLines={1}
+            numberOfLines={hero ? 2 : 1}
           >
             {title}
           </Text>
@@ -156,13 +255,18 @@ export const LineupTileMetadata = ({
           onPressIn={onPressWithPropagationBlock}
           onPress={handlePressArtist}
           activeOpacity={0.7}
-          style={tileStyles.artist}
+          style={[
+            tileStyles.artist,
+            stats
+              ? { paddingRight: 0, marginBottom: 0, flexWrap: 'wrap' }
+              : null
+          ]}
         >
           <Text
             color={isActive ? 'primary' : 'neutral'}
             numberOfLines={1}
             ellipsizeMode='tail'
-            style={styles.artistText}
+            style={[styles.artistText, stats ? { fontSize: 14 } : null]}
           >
             {artistNames}
           </Text>
@@ -176,14 +280,9 @@ export const LineupTileMetadata = ({
             ))}
           </View>
         </TouchableOpacity>
+        {stats ? details : null}
       </FadeInView>
-      <LineupTileTopRight
-        duration={duration}
-        trackId={trackId}
-        isLongFormContent={isLongFormContent}
-        isCollection={false}
-        isArtistPick={isArtistPick}
-      />
+      {stats ? null : details}
     </View>
   )
 }
