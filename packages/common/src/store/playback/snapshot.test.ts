@@ -263,3 +263,13 @@ describe('playback hydrate / resume', () => {
     expect(getResumeSeconds(state.resume!, 1_000_000 + 10_000)).toBe(95)
   })
 })
+
+it('retains typed and legacy station sources over handoff', () => {
+  const tracks = [
+    track(1, { source: 'STATION_TRACKS:1,artist:42' }),
+    track(2, { source: 'STATION_TRACKS:2' })
+  ]
+  expect(
+    fromPlaybackSnapshot(overTheWire(playing(tracks, 0), 0))?.queue
+  ).toEqual(tracks)
+})

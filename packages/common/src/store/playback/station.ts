@@ -4,8 +4,23 @@ import type { PlaybackTrack } from './types'
 
 const STATION_QUEUE_SOURCE = 'STATION_TRACKS'
 
-export const getStationQueueSource = (seedTrackIds: ID[]) =>
-  `${STATION_QUEUE_SOURCE}:${seedTrackIds.join(',')}`
+export type StationSeed = { kind: 'artist' | 'track'; id: ID }
+
+// Older refill parsers discard non-numeric comma-separated entries.
+export const getStationSeed = (source: string | null): StationSeed | null => {
+  const match = source?.match(
+    /^STATION_TRACKS:[1-9]\d*(?:,[1-9]\d*)*,(artist|track):([1-9]\d*)$/
+  )
+  if (!match || !Number.isSafeInteger(Number(match[2]))) return null
+  return {
+    kind: match[1] === 'artist' ? 'artist' : 'track',
+    id: Number(match[2])
+  }
+}
+
+export const getStationQueueSource = (seedTrackIds: ID[], seed?: StationSeed) =>
+  `${STATION_QUEUE_SOURCE}:${seedTrackIds.join(',')}` +
+  (seed ? `,${seed.kind}:${seed.id}` : '')
 
 export const getStationSeedTrackIds = (
   source: string | null | undefined

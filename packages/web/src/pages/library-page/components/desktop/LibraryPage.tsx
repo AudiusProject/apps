@@ -27,6 +27,7 @@ import {
 } from '@audius/harmony'
 import { useSelector } from 'react-redux'
 
+import { Stations } from 'components/Stations'
 import FilterInput from 'components/filter-input/FilterInput'
 import { Header } from 'components/header/desktop/Header'
 import Page from 'components/page/Page'
@@ -307,6 +308,7 @@ const LibraryPage = () => {
       contentClassName={styles.libraryPageWrapper}
       header={header}
     >
+      <Stations saved />
       <div className={styles.bodyWrapper}>{body}</div>
     </Page>
   )

@@ -3,6 +3,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { ID } from '../../models'
 import { Maybe, Nullable } from '../../utils'
 
+import { findStationQueueSource } from './station'
 import {
   PlaybackQuerySource,
   PlaybackRate,
@@ -274,8 +275,14 @@ const slice = createSlice({
     },
 
     addToQueue: (state, action: PayloadAction<AddToQueuePayload>) => {
-      const { tracks, index } = action.payload
-      if (tracks.length === 0) return
+      const { tracks: added, index } = action.payload
+      if (added.length === 0) return
+      // Keep the refill context even if earlier entries are removed or
+      // trimmed from a handoff while a listener-added song is playing.
+      const source = findStationQueueSource(state.queue, state.index)
+      const tracks = source
+        ? added.map((track) => ({ ...track, source }))
+        : added
       const insertAt =
         index === undefined
           ? state.queue.length
@@ -299,17 +306,18 @@ const slice = createSlice({
     },
 
     playNext: (state, action: PayloadAction<PlayNextPayload>) => {
+      const source = findStationQueueSource(state.queue, state.index)
+      const track = source
+        ? { ...action.payload.track, source }
+        : action.payload.track
       const insertAt = Math.max(0, state.index + 1)
       const next = [...state.queue]
-      next.splice(insertAt, 0, action.payload.track)
+      next.splice(insertAt, 0, track)
       state.queue = next
 
       if (state.shuffle) {
         const baseOriginalIndex = state.shuffleOriginalQueue.length
-        state.shuffleOriginalQueue = [
-          ...state.shuffleOriginalQueue,
-          action.payload.track
-        ]
+        state.shuffleOriginalQueue = [...state.shuffleOriginalQueue, track]
         const nextOriginal = [...state.shuffleOriginalIndices]
         nextOriginal.splice(insertAt, 0, baseOriginalIndex)
         state.shuffleOriginalIndices = nextOriginal

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import {
   findStationQueueSource,
+  getStationSeed,
   getStationQueueSource,
   getStationSeedTrackIds,
   interleaveTracks,
@@ -59,4 +60,27 @@ describe('interleaveTracks', () => {
   it('handles no lists', () => {
     expect(interleaveTracks([])).toEqual([])
   })
+})
+
+it('retains the canonical artist through refills and edits even with one seed', () => {
+  const artist = { kind: 'artist', id: 9 } as const
+  const source = getStationQueueSource([7], artist)
+  const queue = [
+    entry(7, source),
+    entry(4, 'manual'),
+    entry(8, source),
+    entry(10, source)
+  ]
+  for (const i of [0, 1, 2, 3]) {
+    const current = findStationQueueSource(queue, i)
+    expect(getStationSeed(current)).toEqual(artist)
+    expect(getStationSeedTrackIds(current)).toEqual([7])
+  }
+  expect(getStationSeed('STATION_TRACKS:7')).toBeNull()
+  expect(
+    getStationSeed(findStationQueueSource([entry(4, 'profile')], 0))
+  ).toBeNull()
+  expect(
+    getStationSeed(getStationQueueSource([7], { kind: 'track', id: 7 }))
+  ).toEqual({ kind: 'track', id: 7 })
 })

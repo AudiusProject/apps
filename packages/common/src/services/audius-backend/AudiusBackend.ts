@@ -32,10 +32,12 @@ import type {
   PlaybackSnapshot,
   RemotePlaybackState
 } from '../../store/playback/snapshot'
+import type { StationSeed } from '../../store/playback/station'
 import { getErrorMessage, Maybe, Nullable } from '../../utils'
 import type { LocalStorage } from '../auth/hedgehogLib'
 
 import type { SolanaBackend } from './solanaBackend'
+type StationLibrary = { recent: StationSeed[]; saved: StationSeed[] }
 
 type DisplayEncoding = 'utf8' | 'hex'
 type PhantomEvent = 'disconnect' | 'connect' | 'accountChanged'
@@ -441,6 +443,37 @@ export const audiusBackend = ({
       playbackStateSignature = { userId, signedAt: Date.now(), data, signature }
     }
     return { data, signature }
+  }
+
+  async function stationLibrary({
+    sdk,
+    userId,
+    change
+  }: {
+    sdk: AudiusSdkWithServices
+    userId: number
+    change?: { action: 'save' | 'unsave' | 'play'; seed: StationSeed }
+  }): Promise<StationLibrary> {
+    const { data, signature } = await signPlaybackStateRequest({ sdk, userId })
+    const encodedUserId = encodeHashId(userId)
+    if (!signature || !encodedUserId)
+      throw new Error('Cannot sign station request')
+    const base = env.API_URL.replace(/\/$/, '')
+    const res = await fetch(
+      `${base}/v1/users/${encodedUserId}/stations?user_id=${encodedUserId}`,
+      {
+        method: change ? 'PUT' : 'GET',
+        body: JSON.stringify(change),
+        headers: {
+          'Content-Type': 'application/json',
+          [AuthHeaders.Message]: data,
+          [AuthHeaders.Signature]: signature
+        }
+      }
+    )
+    if (!res.ok) throw new Error(`stationLibrary failed: ${res.status}`)
+    const json = await res.json()
+    return json.data
   }
 
   async function getPlaybackState({
@@ -967,6 +1000,7 @@ export const audiusBackend = ({
     getWAudioBalance,
     identityServiceUrl,
     pingActivity,
+    stationLibrary,
     getPlaybackState,
     playbackControl,
     putPlaybackState,

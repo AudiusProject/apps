@@ -297,3 +297,22 @@ describe('playback slice', () => {
     })
   })
 })
+
+it('retains station identity after clearing the queue around a manual song', () => {
+  const source = 'STATION_TRACKS:7,artist:42'
+  let state = playbackReducer(
+    initialState,
+    actions.playFrom({ tracks: [{ ...track(7), source }], startIndex: 0 })
+  )
+  state = playbackReducer(state, actions.addToQueue({ tracks: [track(8)] }))
+  state = playbackReducer(state, actions.playNext({ track: track(9) }))
+  expect(state.queue.map((t) => t.source)).toEqual([source, source, source])
+  state = playbackReducer(state, actions.next({}))
+  state = playbackReducer(state, actions.clearUpcoming())
+  expect(state.queue).toEqual([{ ...track(9), source }])
+  state = playbackReducer(
+    state,
+    actions.playFrom({ tracks: [track(2)], startIndex: 0 })
+  )
+  expect(state.queue).toEqual([track(2)])
+})

@@ -25,6 +25,7 @@ import {
   Text,
   useTheme
 } from '@audius/harmony-native'
+import { ActiveStation } from 'app/components/Stations'
 import { NativeDrawer } from 'app/components/drawer'
 import { TrackImage } from 'app/components/image/TrackImage'
 import UserBadges from 'app/components/user-badges'
@@ -538,6 +539,7 @@ export const QueueDrawer = () => {
           height: isFullscreen ? windowHeight : Math.round(windowHeight * 0.85)
         }}
       >
+        <ActiveStation onClose={onClose} />
         <Flex alignItems='center' pt='s' pb='xs'>
           <View
             style={{

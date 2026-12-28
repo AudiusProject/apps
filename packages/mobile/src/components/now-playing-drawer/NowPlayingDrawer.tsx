@@ -31,6 +31,7 @@ import Reanimated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSelector } from 'react-redux'
 
+import { ActiveStation } from 'app/components/Stations'
 import {
   BOTTOM_BAR_HEIGHT,
   COLLAPSE_DROP_START,
@@ -383,6 +384,7 @@ export const NowPlayingDrawer = memo(function NowPlayingDrawer(
             <Artwork track={track} isOpen={isOpen} />
           </Pressable>
           <View style={styles.trackInfoContainer}>
+            <ActiveStation onClose={onClose} />
             <TrackInfo
               onPressTitle={handlePressTitle}
               track={track}

@@ -13,6 +13,7 @@ import { animated, useSpring } from '@react-spring/web'
 import cn from 'classnames'
 import { useSelector } from 'react-redux'
 
+import { ActiveStation } from 'components/Stations'
 import { Draggable } from 'components/dragndrop'
 import { LockedStatusBadge } from 'components/locked-status-badge'
 import UserBadges from 'components/user-badges/UserBadges'
@@ -152,6 +153,7 @@ const PlayingTrackInfo = ({
         </div>
       )}
       <div className={styles.text}>
+        <ActiveStation />
         {isStreamGated ? (
           renderTrackTitle()
         ) : (

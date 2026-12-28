@@ -13,6 +13,7 @@ import {
   Text,
   useTheme
 } from '@audius/harmony-native'
+import { ActiveStation } from 'app/components/Stations'
 import { ActionsBar } from 'app/components/now-playing-drawer/ActionsBar'
 import { Artwork } from 'app/components/now-playing-drawer/Artwork'
 import { AudioControls } from 'app/components/now-playing-drawer/AudioControls'
@@ -145,6 +146,7 @@ export const NowPlayingPanel = ({
               ) : null}
             </View>
             <Flex ph='xl' pv='xl'>
+              <ActiveStation />
               <TrackInfo
                 onPressTitle={handlePressTitle}
                 track={track}
