@@ -36,14 +36,12 @@ import {
   useGlassScrollHandler,
   useSyncGlassScroll
 } from 'app/screens/app-screen/GlassChromeContext'
-import { MobileRootHeader } from 'app/screens/app-screen/MobileRootHeader'
 import { make, track } from 'app/services/analytics'
 
 import { FeedFilterButton } from './FeedFilterButton'
 import { FeedTabs } from './FeedTabs'
 
 const messages = {
-  header: 'Your Feed',
   endOfFeed: "Looks like you've reached the end of your feed..."
 }
 
@@ -168,19 +166,6 @@ export const FeedScreen = () => {
     syncGlassScroll(pageOffsetsRef.current[feedTab] ?? 0)
   }, [feedTab, syncGlassScroll])
 
-  const renderHeader = useCallback(
-    () => (
-      <MobileRootHeader
-        title={messages.header}
-        showDivider={false}
-        hasSubHeader
-      >
-        {isForYou ? null : <FeedFilterButton />}
-      </MobileRootHeader>
-    ),
-    [isForYou]
-  )
-
   const lineupContentStyle = useMemo(
     () => ({ paddingTop: glassHeaderInset, paddingBottom: bottomChin }),
     [glassHeaderInset, bottomChin]
@@ -211,7 +196,7 @@ export const FeedScreen = () => {
   }
 
   return (
-    <Screen url='Feed' header={renderHeader} headerTransparent>
+    <Screen url='Feed'>
       <ScreenContent>
         <FloatingSubHeader
           compact={
