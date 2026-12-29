@@ -17,6 +17,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { watchQueueAutoplay } from './sagas'
 import * as first from './syncSagas'
 
+vi.mock('redux-saga', () => vi.importActual('@redux-saga/core'))
 vi.mock('@audius/common/adapters', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@audius/common/adapters')>()),
   transformAndCleanList: (data: unknown) => data

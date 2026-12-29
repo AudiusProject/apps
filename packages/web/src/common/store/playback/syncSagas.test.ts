@@ -28,6 +28,8 @@ const mockAccount = vi.hoisted(() => ({
   user: { user_id: 1 } as { user_id: number; isGuest?: boolean }
 }))
 
+vi.mock('redux-saga', () => vi.importActual('@redux-saga/core'))
+
 vi.mock('@audius/common/api', () => ({
   // eslint-disable-next-line require-yield
   queryAccountUser: function* () {

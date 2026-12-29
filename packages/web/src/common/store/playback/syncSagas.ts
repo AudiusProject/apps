@@ -17,6 +17,7 @@ import {
   toPlaybackSnapshot
 } from '@audius/common/store'
 import { waitForAccount } from '@audius/common/utils'
+import type { Action } from 'redux'
 import { buffers, eventChannel } from 'redux-saga'
 import {
   call,
@@ -581,7 +582,7 @@ export function* watchControl() {
       playbackActions.requestSync.type,
       playbackActions.playSucceeded.type
     ],
-    buffers.sliding(1)
+    buffers.sliding<Action>(1)
   )
   let account: number | null = null
   let outgoing: Partial<DeviceCommand> | undefined
