@@ -547,6 +547,7 @@ const slice = createSlice({
       state.control = action.payload
     },
     cancelTransferStart: () => {},
+    deviceNotice: () => {},
     clearDeviceSession: () => initialState,
     requestControl: (
       _state,

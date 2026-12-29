@@ -17,7 +17,8 @@ import {
   toPlaybackSnapshot
 } from '@audius/common/store'
 import { waitForAccount } from '@audius/common/utils'
-import { eventChannel } from 'redux-saga'
+import type { Action } from 'redux'
+import { buffers, eventChannel } from 'redux-saga'
 import {
   call,
   debounce,
@@ -35,6 +36,7 @@ export const PUBLISH_DEBOUNCE_MS = 1500
 export const HEARTBEAT_INTERVAL_MS = 30 * 1000
 export const MIN_SYNC_INTERVAL_MS = 5 * 1000
 export const TAKEOVER_GRACE_MS = 5 * 1000
+export const IDLE_POLL_MS = 30 * 1000
 const PUBLISH_ATTEMPTS = 3
 const SESSION_ID_KEY = 'playbackSessionId'
 
@@ -59,6 +61,7 @@ let lastKnownVersion = 0
 let lastKnownOwner: string | null = null
 let lastSyncAt = 0
 let lastLocalPlayAt = 0
+let listeningUserId: number | null = null
 
 const rememberVersion = (remote: { version: number; device_id: string }) => {
   if (remote.version < lastKnownVersion) return
@@ -354,7 +357,7 @@ export function* syncPlaybackStateFromServer() {
   } catch {}
 }
 
-function* watchRemotePlaybackState() {
+export function* watchRemotePlaybackState() {
   yield* call(waitForAccount)
   const userId = yield* call(getSyncUserId)
   if (!userId) return
@@ -368,15 +371,19 @@ function* watchRemotePlaybackState() {
       sdk.chats.removeEventListener('playbackState', onPlaybackState)
     }
   })
+  listeningUserId = userId
   try {
     while (true) {
       const remote = yield* take(channel)
       try {
-        if (userId === (yield* call(getSyncUserId)))
+        if (userId === (yield* call(getSyncUserId))) {
           yield* call(applyRemotePlaybackState, remote)
+          yield* put(playbackActions.deviceNotice())
+        }
       } catch {}
     }
   } finally {
+    listeningUserId = null
     channel.close()
   }
 }
@@ -569,6 +576,14 @@ function* startDestination(
 
 export function* watchControl() {
   const requests = yield* actionChannel(playbackActions.requestControl.type)
+  const wakes = yield* actionChannel(
+    [
+      playbackActions.deviceNotice.type,
+      playbackActions.requestSync.type,
+      playbackActions.playSucceeded.type
+    ],
+    buffers.sliding<Action>(1)
+  )
   let account: number | null = null
   let outgoing: Partial<DeviceCommand> | undefined
   let receipt: Receipt | undefined
@@ -641,7 +656,14 @@ export function* watchControl() {
           userId === (yield* call(getSyncUserId)) &&
           sessionId === self
         ) {
-          if (Object.keys(result.devices).length === 1) wait = 6500
+          if (Object.keys(result.devices).length === 1) {
+            const canWaitForNotice =
+              result.wakes &&
+              listeningUserId === userId &&
+              isIdle(current) &&
+              !current.resume?.playingOn
+            wait = canWaitForNotice ? IDLE_POLL_MS : 6500
+          }
           const c = result.command
           if (c?.id === outgoing?.id) outgoing = undefined
           if (
@@ -736,7 +758,11 @@ export function* watchControl() {
         yield* put(playbackActions.setControl(undefined))
       wait = outgoing || receipt ? 1000 : 15000
     }
-    const event = yield* race({ request: take(requests), tick: delay(wait) })
+    const event = yield* race({
+      request: take(requests),
+      wake: take(wakes),
+      tick: delay(wait)
+    })
     request = event.request as Request | undefined
   }
 }

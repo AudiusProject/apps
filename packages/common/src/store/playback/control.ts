@@ -20,6 +20,7 @@ export type PlaybackRoom = {
   now: number
   devices: Record<string, { name: string; expires: number }>
   command: DeviceCommand | null
+  wakes?: boolean
 }
 export type DeviceControl = PlaybackRoom & {
   self: string

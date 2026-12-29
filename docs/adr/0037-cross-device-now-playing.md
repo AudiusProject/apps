@@ -40,8 +40,12 @@ Signed-in players register with PUT /v1/users/:userId/playback-control using
 the same wallet authentication and write scope. The server keeps one bounded
 mailbox per account. It expires devices after 15 seconds, commands after 10
 seconds and request IDs after a minute, pruning on access. Polls run every
-6.5 seconds alone and 3 seconds with peers. A command names the owner's device
-and exact snapshot version. Only the owner executes an allowlisted operation
+6.5 seconds alone and 3 seconds with peers. A device that is alone with nothing
+playing polls every 30 seconds instead, when it holds a websocket and the API
+says it wakes devices. The API pushes the current snapshot when a device arrives
+and when a command or receipt changes, and any push makes a player poll at once.
+Without the push such a device can take 30 seconds to notice another one.
+A command names the owner's device and exact snapshot version. Only the owner executes an allowlisted operation
 and returns a receipt. A brief network failure retries with the same ID.
 A completed transport receipt means the owner handled the operation. The next
 snapshot determines displayed playback state.
