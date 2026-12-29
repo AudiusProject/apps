@@ -27,10 +27,11 @@ import {
   PushNotificationSetting,
   PushNotifications
 } from '../../store'
-import type {
-  PlaybackDeviceType,
-  PlaybackSnapshot,
-  RemotePlaybackState
+import {
+  PlaybackConflictError,
+  type PlaybackDeviceType,
+  type PlaybackSnapshot,
+  type RemotePlaybackState
 } from '../../store/playback/snapshot'
 import type { StationSeed } from '../../store/playback/station'
 import { getErrorMessage, Maybe, Nullable } from '../../utils'
@@ -582,6 +583,7 @@ export const audiusBackend = ({
         })
       }
     )
+    if (res.status === 409) throw new PlaybackConflictError()
     if (!res.ok) throw new Error(`putPlaybackState failed: ${res.status}`)
     const json = await res.json()
     return (json?.data as RemotePlaybackState | null) ?? null

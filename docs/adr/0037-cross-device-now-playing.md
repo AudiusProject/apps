@@ -26,10 +26,15 @@ Listeners move between the web app, desktop and their phone. Starting a track on
 
 ## Device controls (protocol v1)
 
-The snapshot and SDK playback.state event remain authoritative. A running player
-uses a fresh device ID per session so two tabs cannot execute the same command.
+The snapshot and SDK playback.state event remain authoritative. Each running
+player has its own device ID so two tabs cannot execute the same command. A web
+tab keeps its ID across a reload and the native app keeps it across launches, so
+a player never mistakes its own last snapshot for another device's.
 New clients pass expected_version on snapshot writes. A conflict leaves the
-newer row intact. Clients without that field retain arrival-order writes.
+newer row intact, and the client then reads it. A device that just started
+playing retries on top of the newer version, because the listener's latest
+action wins. A device that owned the snapshot yields only to another device
+that is playing. Clients without that field retain arrival-order writes.
 
 Signed-in players register with PUT /v1/users/:userId/playback-control using
 the same wallet authentication and write scope. The server keeps one bounded
