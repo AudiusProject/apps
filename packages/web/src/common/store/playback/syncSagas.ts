@@ -3,6 +3,8 @@ import {
   CommonState,
   decodeCommand,
   DeviceCommand,
+  PLAYBACK_DEVICE_ID_LS_KEY,
+  PlaybackConflictError,
   PlaybackRoom,
   PlaybackSnapshot,
   PlaybackDeviceInfo,
@@ -33,6 +35,8 @@ export const PUBLISH_DEBOUNCE_MS = 1500
 export const HEARTBEAT_INTERVAL_MS = 30 * 1000
 export const MIN_SYNC_INTERVAL_MS = 5 * 1000
 export const TAKEOVER_GRACE_MS = 5 * 1000
+const PUBLISH_ATTEMPTS = 3
+const SESSION_ID_KEY = 'playbackSessionId'
 
 const PUBLISH_ACTIONS = [
   playbackActions.playSucceeded.type,
@@ -52,12 +56,20 @@ const PUBLISH_ACTIONS = [
 ]
 
 let lastKnownVersion = 0
+let lastKnownOwner: string | null = null
 let lastSyncAt = 0
 let lastLocalPlayAt = 0
+
+const rememberVersion = (remote: { version: number; device_id: string }) => {
+  if (remote.version < lastKnownVersion) return
+  lastKnownVersion = remote.version
+  lastKnownOwner = remote.device_id
+}
 
 export const resetPlaybackSyncState = () => {
   sessionId = generateDeviceId()
   lastKnownVersion = 0
+  lastKnownOwner = null
   lastSyncAt = 0
   lastLocalPlayAt = 0
 }
@@ -70,9 +82,46 @@ const generateDeviceId = () => {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
 }
 
-let sessionId = generateDeviceId()
+const reclaimSessionId = () => {
+  try {
+    const id = window.sessionStorage.getItem(SESSION_ID_KEY)
+    window.sessionStorage.removeItem(SESSION_ID_KEY)
+    window.addEventListener('pagehide', () => {
+      window.sessionStorage.setItem(SESSION_ID_KEY, sessionId)
+    })
+    window.addEventListener('pageshow', () => {
+      window.sessionStorage.removeItem(SESSION_ID_KEY)
+    })
+    return id
+  } catch {
+    return null
+  }
+}
+
+let sessionId = reclaimSessionId() ?? generateDeviceId()
+let storedSessionId: string | null = null
 function* getDeviceId() {
-  return yield* call(() => sessionId)
+  const isNativeMobile = yield* getContext('isNativeMobile')
+  if (isNativeMobile && storedSessionId !== sessionId) {
+    const localStorage = yield* getContext('localStorage')
+    const previous = storedSessionId
+      ? null
+      : yield* call(
+          [localStorage, localStorage.getItem],
+          PLAYBACK_DEVICE_ID_LS_KEY
+        )
+    if (previous) {
+      sessionId = previous
+    } else {
+      yield* call(
+        [localStorage, localStorage.setItem],
+        PLAYBACK_DEVICE_ID_LS_KEY,
+        sessionId
+      )
+    }
+    storedSessionId = sessionId
+  }
+  return sessionId
 }
 
 export const describeUserAgent = (
@@ -134,7 +183,6 @@ export function* publishPlaybackState() {
     if (!userId || startingTransfer) return
 
     const playback = yield* select(getPlayback)
-    const expectedVersion = lastKnownVersion
     if (
       playback.resume ||
       (playback.control && playback.control.userId !== userId)
@@ -157,26 +205,45 @@ export function* publishPlaybackState() {
       (yield* select(getPlayback)).resume
     )
       return
-    const remote = yield* call(audiusBackendInstance.putPlaybackState, {
-      sdk,
-      userId,
-      deviceId,
-      expectedVersion,
-      deviceName: device.name,
-      deviceType: device.type,
-      state: {
-        ...snapshot,
-        speed: audioPlayer.readSpeed
-          ? yield* call(audioPlayer.readSpeed)
-          : (audioPlayer.getAudioPlaybackRate?.() ?? 1)
+    const speed = audioPlayer.readSpeed
+      ? yield* call(audioPlayer.readSpeed)
+      : (audioPlayer.getAudioPlaybackRate?.() ?? 1)
+
+    for (let attempt = 0; attempt < PUBLISH_ATTEMPTS; attempt++) {
+      try {
+        const remote = yield* call(audiusBackendInstance.putPlaybackState, {
+          sdk,
+          userId,
+          deviceId,
+          expectedVersion: lastKnownVersion,
+          deviceName: device.name,
+          deviceType: device.type,
+          state: { ...snapshot, speed }
+        })
+        if (remote && userId === (yield* call(getSyncUserId))) {
+          rememberVersion({ version: remote.version, device_id: deviceId })
+        }
+        return
+      } catch (e) {
+        if (!(e instanceof PlaybackConflictError)) throw e
       }
-    })
-    if (
-      remote &&
-      userId === (yield* call(getSyncUserId)) &&
-      remote.version > lastKnownVersion
-    ) {
-      lastKnownVersion = remote.version
+
+      const latest = yield* call(audiusBackendInstance.getPlaybackState, {
+        sdk,
+        userId
+      })
+      const local = yield* select(getPlayback)
+      if (!latest || local.resume || userId !== (yield* call(getSyncUserId)))
+        return
+      const lostOwnership =
+        lastKnownOwner === deviceId &&
+        latest.device_id !== deviceId &&
+        (isIdle(local) || isRemotePlaying(latest, Date.now()))
+      if (lostOwnership) {
+        yield* call(applyRemotePlaybackState, latest)
+        return
+      }
+      rememberVersion(latest)
     }
   } catch {}
 }
@@ -189,6 +256,10 @@ const getRemoteAsOf = (updatedAt: string, now: number) => {
   return Number.isFinite(parsed) ? Math.min(parsed, now) : now
 }
 
+const isRemotePlaying = (remote: RemotePlaybackState, now: number) =>
+  !!fromPlaybackSnapshot(remote.state)?.isPlaying &&
+  now - getRemoteAsOf(remote.updated_at, now) < REMOTE_PLAYING_STALE_MS
+
 export function* applyRemotePlaybackState(
   remote: RemotePlaybackState,
   incomingTransfer = false
@@ -197,15 +268,15 @@ export function* applyRemotePlaybackState(
   if (remote.version < lastKnownVersion) return
   if (!incomingTransfer && remote.device_id === deviceId) {
     const current = yield* select(getPlayback)
-    if (
-      current.resume &&
+    const isRelaunch = lastKnownVersion === 0 && current.queue.length === 0
+    const isMissedTransfer =
+      !!current.resume &&
       current.resume.device !== deviceId &&
-      remote.version > lastKnownVersion &&
-      isIdle(current)
-    ) {
+      remote.version > lastKnownVersion
+    if (isIdle(current) && (isRelaunch || isMissedTransfer)) {
       incomingTransfer = true
     } else {
-      lastKnownVersion = Math.max(lastKnownVersion, remote.version)
+      rememberVersion(remote)
       return
     }
   }
@@ -213,14 +284,17 @@ export function* applyRemotePlaybackState(
 
   const parsed = fromPlaybackSnapshot(remote.state)
   if (!parsed) {
-    lastKnownVersion = remote.version
+    rememberVersion(remote)
     return
   }
   const { isPlaying, ...payload } = parsed
 
   const now = Date.now()
   const asOf = getRemoteAsOf(remote.updated_at, now)
-  const isPlayingElsewhere = isPlaying && now - asOf < REMOTE_PLAYING_STALE_MS
+  const isPlayingElsewhere =
+    isPlaying &&
+    remote.device_id !== deviceId &&
+    now - asOf < REMOTE_PLAYING_STALE_MS
 
   const playback = yield* select(getPlayback)
   if (!isIdle(playback)) {
@@ -230,7 +304,7 @@ export function* applyRemotePlaybackState(
     yield* put(playbackActions.pause({}))
   }
 
-  lastKnownVersion = remote.version
+  rememberVersion(remote)
 
   if (playback.playingTrackId && !playback.resume) {
     const audioPlayer = yield* getContext('audioPlayer')
@@ -521,7 +595,7 @@ export function* watchControl() {
         request = undefined
       }
       if (userId) {
-        const self = sessionId
+        const self = yield* call(getDeviceId)
         const current = yield* select(getPlayback)
         const room = current.control
         if (
@@ -594,10 +668,13 @@ export function* watchControl() {
             result.command.destination === self &&
             result.command.version + 1 === result.version &&
             result.version >= lastKnownVersion
-          if (
-            incoming ||
-            (result.owner !== self && result.version > lastKnownVersion)
-          ) {
+          const local = yield* select(getPlayback)
+          const isUnpublished =
+            !isIdle(local) && !local.resume && lastKnownOwner !== self
+          const isBehind = result.version > lastKnownVersion
+          if (!incoming && isBehind && isUnpublished) {
+            yield* call(publishPlaybackState)
+          } else if (incoming || isBehind) {
             const remote = yield* call(backend.getPlaybackState, {
               sdk,
               userId
@@ -608,15 +685,6 @@ export function* watchControl() {
               remote.device_id === result.owner &&
               userId === (yield* call(getSyncUserId))
             ) {
-              const local = yield* select(getPlayback)
-              if (
-                !isIdle(local) &&
-                !incoming &&
-                result.devices[result.owner] &&
-                Date.now() - lastLocalPlayAt > TAKEOVER_GRACE_MS
-              ) {
-                yield* put(playbackActions.pause({}))
-              }
               yield* call(applyRemotePlaybackState, remote, incoming)
             }
           }
