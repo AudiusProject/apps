@@ -51,6 +51,10 @@ export type RemotePlaybackState = {
   updated_at: string
 }
 
+export class PlaybackConflictError extends Error {
+  name = 'PlaybackConflictError'
+}
+
 const toSnapshotTrack = (track: PlaybackTrack): PlaybackSnapshotTrack => ({
   track_id: Id.parse(track.trackId),
   source: track.source,
