@@ -8,10 +8,11 @@ import {
   toPlaybackSnapshot
 } from '@audius/common/store'
 import type { PlaybackState, PlaybackTrack } from '@audius/common/store'
-import { runSaga } from '@redux-saga/core'
+import { runSaga, stdChannel } from '@redux-saga/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  IDLE_POLL_MS,
   TAKEOVER_GRACE_MS,
   applyRemotePlaybackState,
   describeUserAgent,
@@ -19,7 +20,8 @@ import {
   publishPlaybackState,
   resetPlaybackSyncState,
   syncPlaybackStateFromServer,
-  watchControl
+  watchControl,
+  watchRemotePlaybackState
 } from './syncSagas'
 
 const mockAccount = vi.hoisted(() => ({
@@ -73,6 +75,8 @@ const setup = ({
   storage = {} as Record<string, string>
 } = {}) => {
   let state = { playback }
+  const channel = stdChannel()
+  const pushes: ((state: any) => void)[] = []
   const audioPlayer = {
     getPosition: vi.fn(() => position),
     stop: vi.fn(),
@@ -86,7 +90,15 @@ const setup = ({
   const context = {
     audioPlayer,
     audiusBackendInstance: backend,
-    audiusSdk: async () => ({}),
+    audiusSdk: async () => ({
+      chats: {
+        addEventListener: (_: string, listener: (state: any) => void) => {
+          pushes.push(listener)
+        },
+        removeEventListener: () => {}
+      }
+    }),
+    queryClient: { getQueryData: () => undefined },
     isNativeMobile,
     isElectron: false,
     localStorage: {
@@ -100,9 +112,11 @@ const setup = ({
   const start = (saga: () => Generator<any, any, any>) =>
     runSaga(
       {
+        channel,
         dispatch: (action: any) => {
           dispatched.push(action)
           state = { playback: playbackReducer(state.playback, action) }
+          channel.put(action)
         },
         getState: () => state,
         context
@@ -113,6 +127,7 @@ const setup = ({
   return {
     start,
     run,
+    push: (remote: any) => pushes.forEach((listener) => listener(remote)),
     dispatched,
     backend,
     audioPlayer,
@@ -497,6 +512,61 @@ describe('watchControl', () => {
     expect(
       t.backend.putPlaybackState.mock.calls.map(([arg]) => arg.expectedVersion)
     ).toEqual([0, 2])
+  })
+})
+
+describe('watchControl when nothing is playing', () => {
+  const idleRoom = (wakes: boolean) =>
+    (async ({ input }: any) => ({
+      owner: 'other-device',
+      version: 5,
+      now: Date.now(),
+      devices: {
+        [input.device]: { name: 'here', expires: Date.now() + 15000 }
+      },
+      command: null,
+      wakes
+    })) as any
+  const waiting = async (wakes: boolean) => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-29T12:00:00Z') })
+    const remote = remoteFrom(pausedState([10], 0), 5, 5)
+    const t = setup({ remote })
+    t.backend.playbackControl.mockImplementation(idleRoom(wakes))
+    const listener = t.start(watchRemotePlaybackState)
+    const control = t.start(watchControl)
+    await vi.advanceTimersByTimeAsync(100)
+    t.backend.playbackControl.mockClear()
+    return {
+      ...t,
+      remote,
+      polls: () => t.backend.playbackControl.mock.calls.length,
+      stop: () => {
+        listener.cancel()
+        control.cancel()
+      }
+    }
+  }
+
+  it('asks twice a minute when the server can wake it', async () => {
+    const t = await waiting(true)
+    await vi.advanceTimersByTimeAsync(2 * IDLE_POLL_MS)
+    t.stop()
+    expect(t.polls()).toBe(2)
+  })
+
+  it('keeps asking often when the server cannot wake it', async () => {
+    const t = await waiting(false)
+    await vi.advanceTimersByTimeAsync(2 * IDLE_POLL_MS)
+    t.stop()
+    expect(t.polls()).toBe(9)
+  })
+
+  it('asks at once when the server wakes it', async () => {
+    const t = await waiting(true)
+    t.push(t.remote)
+    await vi.advanceTimersByTimeAsync(100)
+    t.stop()
+    expect(t.polls()).toBe(1)
   })
 })
 
