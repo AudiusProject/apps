@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 
-import { useCurrentTrack } from '@audius/common/hooks'
+import { useResumePosition, useCurrentTrack } from '@audius/common/hooks'
 import { playbackSelectors, playbackRateValueMap } from '@audius/common/store'
 import { formatSeconds, Genre } from '@audius/common/utils'
 import { useAppState } from '@react-native-community/hooks'
@@ -95,5 +95,10 @@ export const usePosition = (
     if (seek !== null) setPosition(seek)
   }, [seek, seekCounter, setPosition])
 
+  const remote = useResumePosition()
+  useEffect(() => {
+    if (remote !== null && !isInteracting)
+      setPosition(Math.min(duration, remote))
+  }, [remote, isInteracting, duration, setPosition])
   return { ref: positionElementRef, setPosition }
 }

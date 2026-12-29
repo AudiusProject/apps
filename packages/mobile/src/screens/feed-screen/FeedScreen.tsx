@@ -7,12 +7,11 @@ import {
   useCurrentUserId,
   useFeed,
   useFeedFilter,
-  useFeedTab,
   useForYouFeed,
   FOR_YOU_INITIAL_PAGE_SIZE,
   FOR_YOU_LOAD_MORE_PAGE_SIZE
 } from '@audius/common/api'
-import { Name, FeedTab } from '@audius/common/models'
+import { FeedTab } from '@audius/common/models'
 import { useDrawerStatus } from '@react-navigation/drawer'
 import { useFocusEffect } from '@react-navigation/native'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
@@ -30,20 +29,15 @@ import { SuggestedFollows } from 'app/components/suggested-follows'
 import { useDrawer } from 'app/hooks/useDrawer'
 import { AppDrawerContext } from 'app/screens/app-drawer-screen'
 import { useOpenDrawerGesture } from 'app/screens/app-drawer-screen/useOpenDrawerGesture'
-import { FloatingSubHeader } from 'app/screens/app-screen/FloatingSubHeader'
 import {
   useGlassHeaderInset,
   useGlassScrollHandler,
   useSyncGlassScroll
 } from 'app/screens/app-screen/GlassChromeContext'
-import { MobileRootHeader } from 'app/screens/app-screen/MobileRootHeader'
-import { make, track } from 'app/services/analytics'
 
-import { FeedFilterButton } from './FeedFilterButton'
-import { FeedTabs } from './FeedTabs'
+import { useFeedSelection } from './useFeedSelection'
 
 const messages = {
-  header: 'Your Feed',
   endOfFeed: "Looks like you've reached the end of your feed..."
 }
 
@@ -59,7 +53,7 @@ export const FeedScreen = () => {
   const bottomChin = useBottomChinHeight()
   const handleGlassScroll = useGlassScrollHandler()
   const syncGlassScroll = useSyncGlassScroll()
-  const [feedTab, setFeedTab] = useFeedTab()
+  const { feedTab, commitTab } = useFeedSelection()
   const [feedFilter] = useFeedFilter()
   const { data: currentUserId } = useCurrentUserId()
 
@@ -113,21 +107,6 @@ export const FeedScreen = () => {
   const feedTabIndex = tabOrder.indexOf(feedTab)
   const currentPageRef = useRef(feedTabIndex)
 
-  const commitTab = useCallback(
-    (tab: FeedTab) => {
-      setFeedTab(tab)
-      track(make({ eventName: Name.FEED_CHANGE_VIEW, view: tab }))
-    },
-    [setFeedTab]
-  )
-
-  const handleSelectTab = useCallback(
-    (tab: FeedTab) => {
-      commitTab(tab)
-    },
-    [commitTab]
-  )
-
   const handlePageSelected = useCallback(
     (e: PagerViewOnPageSelectedEvent) => {
       const { position } = e.nativeEvent
@@ -168,19 +147,6 @@ export const FeedScreen = () => {
     syncGlassScroll(pageOffsetsRef.current[feedTab] ?? 0)
   }, [feedTab, syncGlassScroll])
 
-  const renderHeader = useCallback(
-    () => (
-      <MobileRootHeader
-        title={messages.header}
-        showDivider={false}
-        hasSubHeader
-      >
-        {isForYou ? null : <FeedFilterButton />}
-      </MobileRootHeader>
-    ),
-    [isForYou]
-  )
-
   const lineupContentStyle = useMemo(
     () => ({ paddingTop: glassHeaderInset, paddingBottom: bottomChin }),
     [glassHeaderInset, bottomChin]
@@ -211,17 +177,8 @@ export const FeedScreen = () => {
   }
 
   return (
-    <Screen url='Feed' header={renderHeader} headerTransparent>
+    <Screen url='Feed'>
       <ScreenContent>
-        <FloatingSubHeader
-          compact={
-            <FeedTabs currentTab={feedTab} onSelectTab={handleSelectTab}>
-              {isForYou ? null : <FeedFilterButton />}
-            </FeedTabs>
-          }
-        >
-          <FeedTabs currentTab={feedTab} onSelectTab={handleSelectTab} />
-        </FloatingSubHeader>
         {/* Horizontal pager: swipe left/right toggles between For You and
             Latest, mirroring the tab headers above. Both lineups stay mounted
             so each retains its own scroll position. The GestureDetector lets a

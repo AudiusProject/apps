@@ -13,7 +13,8 @@ import { Keyboard, StyleSheet, TextInput, View } from 'react-native'
 import Animated, {
   interpolate,
   useAnimatedStyle,
-  useSharedValue
+  useSharedValue,
+  withTiming
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDebounce } from 'react-use'
@@ -56,6 +57,8 @@ export const SearchExploreHeader = (props: SearchExploreHeaderProps) => {
   const { scrollRef } = props
   const { spacing, color, typography } = useTheme()
   const floating = useSharedValue(1)
+  const focus = useSharedValue(0)
+  const focusStyle = useAnimatedStyle(() => ({ opacity: focus.value }))
   const { params } = useExploreRoute<'SearchExplore'>()
   const { drawerHelpers } = useContext(AppDrawerContext)
   const navigation = useNavigation()
@@ -151,7 +154,7 @@ export const SearchExploreHeader = (props: SearchExploreHeaderProps) => {
         <Animated.View
           style={[
             styles.backdrop,
-            { backgroundColor: color.background.white },
+            { backgroundColor: color.special.background },
             backdropStyle
           ]}
         />
@@ -161,7 +164,7 @@ export const SearchExploreHeader = (props: SearchExploreHeaderProps) => {
           gap='m'
           ph='l'
           pt={top + spacing.m}
-          pb='m'
+          pb='xs'
         >
           <AccountPictureHeader onPress={handleOpenLeftNavDrawer} />
           <GlassCapsule
@@ -187,6 +190,12 @@ export const SearchExploreHeader = (props: SearchExploreHeaderProps) => {
                 placeholder={messages.searchPlaceholder}
                 placeholderTextColor={color.text.subdued}
                 selectionColor={color.secondary.secondary}
+                onFocus={() => {
+                  focus.value = withTiming(0.6, { duration: 140 })
+                }}
+                onBlur={() => {
+                  focus.value = withTiming(0, { duration: 140 })
+                }}
                 onChangeText={handleSearchInputChange}
                 value={inputValue}
                 style={[
@@ -208,20 +217,23 @@ export const SearchExploreHeader = (props: SearchExploreHeaderProps) => {
                   hitSlop={10}
                 />
               ) : null}
+              <Animated.View
+                pointerEvents='none'
+                style={[
+                  styles.focusRing,
+                  { borderColor: color.secondary.secondary },
+                  focusStyle
+                ]}
+              />
             </Flex>
           </GlassCapsule>
         </Flex>
       </Animated.View>
-      <Animated.View style={categoriesStyle} onLayout={handleCategoriesLayout}>
-        <Flex
-          backgroundColor='white'
-          style={{
-            borderBottomWidth: 1,
-            borderBottomColor: color.border.strong
-          }}
-        >
-          <SearchCategoriesAndFilters />
-        </Flex>
+      <Animated.View
+        style={[{ backgroundColor: color.special.background }, categoriesStyle]}
+        onLayout={handleCategoriesLayout}
+      >
+        <SearchCategoriesAndFilters />
       </Animated.View>
       <GlassEdgeFade
         height={top + EDGE_FADE_TAIL}
@@ -243,6 +255,11 @@ const styles = StyleSheet.create({
   },
   searchRow: {
     zIndex: 1
+  },
+  focusRing: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: SEARCH_FIELD_HEIGHT / 2,
+    borderWidth: 1
   },
   field: {
     flex: 1,

@@ -103,6 +103,7 @@ export type TrackLineupProps = {
   initialPageSize?: number
   maxEntries?: number
   isTrending?: boolean
+  featuredTrackId?: ID
   tileVariant?: 'tile' | 'row'
   rankIconCount?: number
   artistPickTrackId?: ID | null
@@ -138,6 +139,7 @@ export const TrackLineup = ({
   initialPageSize,
   maxEntries = Infinity,
   isTrending = false,
+  featuredTrackId,
   tileVariant = 'tile',
   rankIconCount = 0,
   artistPickTrackId,
@@ -373,6 +375,7 @@ export const TrackLineup = ({
               <TextPostCard commentId={entry.commentId} />
             ) : entry.kind === 'track' ? (
               <TrackTile
+                featured={entry.trackId === featuredTrackId}
                 id={entry.trackId}
                 uid={entry.uid}
                 index={index}
@@ -400,6 +403,7 @@ export const TrackLineup = ({
       itemStyles,
       isRow,
       isTrending,
+      featuredTrackId,
       togglePlay,
       onPressItem,
       artistPickTrackId,

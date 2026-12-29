@@ -33,6 +33,7 @@ import {
 import cn from 'classnames'
 import { useSelector } from 'react-redux'
 
+import { Stations } from 'components/Stations'
 import { CollectionCard, CollectionCardSkeleton } from 'components/collection'
 import Header from 'components/header/mobile/Header'
 import { HeaderContext } from 'components/header/mobile/HeaderContextProvider'
@@ -663,7 +664,10 @@ const LibraryPage = () => {
       containerClassName={styles.mobilePageContainer}
     >
       <div className={styles.tabContainer}>
-        <div className={styles.pageContainer}>{body}</div>
+        <div className={styles.pageContainer}>
+          <Stations saved />
+          {body}
+        </div>
       </div>
     </MobilePageContainer>
   )

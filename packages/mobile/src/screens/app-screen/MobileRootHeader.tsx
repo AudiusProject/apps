@@ -46,6 +46,7 @@ type MobileRootHeaderProps = {
   children?: ReactNode
   showDivider?: boolean
   hasSubHeader?: boolean
+  pinnedControls?: { width: number; stacked: boolean; content: ReactNode }
 }
 
 const useStyles = makeStyles(({ palette, spacing, typography }) => ({
@@ -67,6 +68,8 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
     paddingHorizontal: spacing(4),
     paddingVertical: spacing(3)
   },
+  tightRow: { gap: spacing(2) },
+  tightTitle: { fontSize: 20 },
   title: {
     fontSize: 24,
     lineHeight: 32,
@@ -84,10 +87,15 @@ const useStyles = makeStyles(({ palette, spacing, typography }) => ({
 
 export const MobileRootHeader = (props: MobileRootHeaderProps) => {
   const { title, children, showDivider = true, hasSubHeader = false } = props
+  const { pinnedControls } = props
   const topInset = useHeaderTopInset()
   const styles = useStyles()
   const headerColors = usePageHeaderColors()
-  const titleFont = usePageTitleFont(styles.title)
+  const tight = pinnedControls && !pinnedControls.stacked
+  const titleStyle = tight
+    ? { ...styles.title, ...styles.tightTitle }
+    : styles.title
+  const titleFont = usePageTitleFont(titleStyle)
   const { drawerHelpers } = useContext(AppDrawerContext)
   const { canPin, isPinned, togglePinned } = useLeftNavPin()
   const { isOpen: isNowPlayingDrawerOpen } = useDrawer('NowPlaying')
@@ -126,7 +134,7 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
         style={[styles.block, { paddingTop: topInset }, scrollStyle]}
       >
         <View style={styles.overscrollFill} />
-        <View style={styles.row}>
+        <View style={[styles.row, tight && styles.tightRow]}>
           {canPin && !isPinned ? (
             <TopBarIconButton
               icon={IconIndent}
@@ -142,13 +150,15 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
               accessibilityRole='header'
               colors={headerColors}
               numberOfLines={1}
-              style={[styles.title, titleFont]}
+              style={[titleStyle, titleFont]}
             >
               {title}
             </GradientText>
           </View>
+          {tight ? <View style={{ width: pinnedControls.width }} /> : null}
           {children}
         </View>
+        {pinnedControls?.stacked ? <View style={{ height: 48 }} /> : null}
         {showDivider ? <View style={styles.divider} /> : null}
       </Animated.View>
       <GlassEdgeFade
@@ -157,7 +167,8 @@ export const MobileRootHeader = (props: MobileRootHeaderProps) => {
         toOpacity={0}
         style={fadeStyle}
       />
-      {!hasSubHeader ? (
+      {pinnedControls?.content}
+      {!hasSubHeader && !pinnedControls ? (
         <CompactTitlePill title={title} progress={compactProgress} />
       ) : null}
     </View>

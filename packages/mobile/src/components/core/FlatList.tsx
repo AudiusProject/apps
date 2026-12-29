@@ -84,7 +84,8 @@ const AnimatedFlatList = forwardRef(function AnimatedFlatList<ItemT>(
     scrollAnim,
     handleScroll,
     onScrollBeginDrag,
-    onScrollEndDrag
+    onScrollEndDrag,
+    settleChrome
   } = useOverflowHandlers({
     isRefreshing: Boolean(refreshing),
     // @ts-expect-error: weirdness around types here, but it works
@@ -120,6 +121,7 @@ const AnimatedFlatList = forwardRef(function AnimatedFlatList<ItemT>(
         onScroll={handleScroll}
         onScrollBeginDrag={onScrollBeginDrag}
         onScrollEndDrag={onScrollEndDrag}
+        onMomentumScrollEnd={other.onMomentumScrollEnd ?? settleChrome}
       />
     </View>
   )

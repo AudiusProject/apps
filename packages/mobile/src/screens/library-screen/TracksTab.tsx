@@ -19,6 +19,7 @@ import { debounce } from 'lodash'
 import { View } from 'react-native'
 import { useDispatch, useSelector, useStore } from 'react-redux'
 
+import { Stations } from 'app/components/Stations'
 import { BottomChin } from 'app/components/core/BottomChin'
 import { EmptyTileCTA } from 'app/components/empty-tile-cta'
 import { FilterInput } from 'app/components/filter-input'
@@ -280,6 +281,7 @@ export const TracksTab = () => {
 
   const listHeader = (
     <>
+      <Stations saved />
       <OfflineContentBanner />
       {shouldShowFilterInput ? (
         <FilterInput

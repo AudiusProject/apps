@@ -23,12 +23,17 @@ const { open: openOverflowMenu } = mobileOverflowMenuUIActions
 const { getTrackPosition } = playbackPositionSelectors
 
 type Options = {
+  includeUserLists?: boolean
   includeSocial?: boolean
   hideViewArtist?: boolean
 }
 
 export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
-  const { includeSocial = false, hideViewArtist = false } = options
+  const {
+    includeUserLists,
+    includeSocial = false,
+    hideViewArtist = false
+  } = options
   const dispatch = useDispatch()
   const { data: currentUserId } = useCurrentUserId()
   const { hasStreamAccess } = useGatedTrackAccess(id)
@@ -95,6 +100,12 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
       isLongFormContent
         ? OverflowAction.VIEW_EPISODE_PAGE
         : OverflowAction.VIEW_TRACK_PAGE,
+      includeUserLists && !track.is_unlisted
+        ? OverflowAction.VIEW_FAVORITES
+        : null,
+      includeUserLists && !track.is_unlisted
+        ? OverflowAction.VIEW_REPOSTS
+        : null,
       track.album_backlink ? OverflowAction.VIEW_ALBUM_PAGE : null,
       isLongFormContent
         ? playbackStatus === 'COMPLETED'
@@ -127,6 +138,7 @@ export const useOpenTrackOverflow = (id: ID, options: Options = {}) => {
     track,
     currentUserId,
     artistPickTrackId,
+    includeUserLists,
     includeSocial,
     hasStreamAccess,
     hideViewArtist,

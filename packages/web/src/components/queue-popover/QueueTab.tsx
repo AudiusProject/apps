@@ -31,6 +31,7 @@ import {
 import { useDispatch, useSelector } from 'react-redux'
 
 import { make } from 'common/store/analytics/actions'
+import { ActiveStation } from 'components/Stations'
 import { ToastContext } from 'components/toast/ToastContext'
 import { push } from 'utils/navigation'
 
@@ -359,6 +360,7 @@ export const QueueTab = ({ onClose }: QueueTabProps) => {
 
   return (
     <Flex direction='column' gap='l' w='100%'>
+      <ActiveStation />
       {nowPlaying ? (
         <Flex direction='column' gap='s' w='100%'>
           <Flex ph='s' alignItems='center'>

@@ -3,11 +3,13 @@ import type { ReactElement } from 'react'
 import type { ID, AccessConditions } from '@audius/common/models'
 import { isContentUSDCPurchaseGated } from '@audius/common/models'
 import type { PurchaseableContentType } from '@audius/common/store'
+import { formatCount } from '@audius/common/utils'
 import type { Nullable } from '@audius/common/utils'
 import { TouchableOpacity, View } from 'react-native'
 
 import {
   Flex,
+  Text,
   IconButton,
   IconKebabHorizontal,
   IconPencil,
@@ -22,6 +24,7 @@ import type { GestureResponderHandler } from 'app/types/gesture'
 
 import { LineupTileAccessStatus } from './LineupTileAccessStatus'
 import { useTilePressBlock } from './TilePressBlockContext'
+import { CommentMetric } from './TrackTileMetrics'
 import type { LineupTileSource } from './types'
 
 const messages = {
@@ -32,6 +35,7 @@ const messages = {
 }
 
 type Props = {
+  trackCounts?: { repostCount: number; saveCount: number }
   disabled?: boolean
   readonly?: boolean
   hasReposted?: boolean
@@ -53,6 +57,21 @@ type Props = {
 }
 
 const useStyles = makeStyles(({ spacing, palette }) => ({
+  trackStrip: {
+    ...flexRowCentered(),
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing(2),
+    borderTopWidth: 1,
+    borderTopColor: palette.neutralLight8
+  },
+  action: {
+    ...flexRowCentered(),
+    gap: 4,
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center'
+  },
   bottomButtons: {
     ...flexRowCentered(),
     justifyContent: 'space-between',
@@ -68,6 +87,7 @@ const useStyles = makeStyles(({ spacing, palette }) => ({
 }))
 
 export const LineupTileActionButtons = ({
+  trackCounts,
   disabled,
   hasReposted,
   hasSaved,
@@ -109,7 +129,24 @@ export const LineupTileActionButtons = ({
       onPress={onPressRepost}
       isActive={hasReposted}
       isDisabled={disabled}
-    />
+      {...(trackCounts
+        ? {
+            style: styles.action,
+            hitSlop: 0,
+            accessibilityRole: 'button' as const,
+            accessibilityState: { selected: !!hasReposted },
+            accessibilityLabel: isUnlisted
+              ? 'Repost'
+              : `Repost, ${trackCounts.repostCount}`
+          }
+        : {})}
+    >
+      {trackCounts && !isUnlisted ? (
+        <Text size='xs' color={hasReposted ? 'accent' : 'subdued'}>
+          {formatCount(trackCounts.repostCount)}
+        </Text>
+      ) : null}
+    </RepostButton>
   )
 
   const favoriteButton = (
@@ -119,7 +156,24 @@ export const LineupTileActionButtons = ({
       onPress={onPressSave}
       isActive={hasSaved}
       isDisabled={disabled}
-    />
+      {...(trackCounts
+        ? {
+            style: styles.action,
+            hitSlop: 0,
+            accessibilityRole: 'button' as const,
+            accessibilityState: { selected: !!hasSaved },
+            accessibilityLabel: isUnlisted
+              ? 'Favorite'
+              : `Favorite, ${trackCounts.saveCount}`
+          }
+        : {})}
+    >
+      {trackCounts && !isUnlisted ? (
+        <Text size='xs' color={hasSaved ? 'accent' : 'subdued'}>
+          {formatCount(trackCounts.saveCount)}
+        </Text>
+      ) : null}
+    </FavoriteButton>
   )
 
   const shareButton = (
@@ -128,19 +182,23 @@ export const LineupTileActionButtons = ({
       onPress={wrapWithBlock(onPressShare)}
       disabled={disabled}
       activeOpacity={0.7}
-      style={styles.button}
+      style={trackCounts ? styles.action : styles.button}
       accessibilityLabel={messages.shareButtonLabel}
       accessibilityRole='button'
     >
-      <IconButton
-        color='subdued'
-        icon={IconShare}
-        disabled={disabled}
-        aria-label={messages.shareButtonLabel}
-        size='l'
-        style={{ padding: 0 }}
-        pointerEvents='none'
-      />
+      {trackCounts ? (
+        <IconShare color='subdued' size='l' />
+      ) : (
+        <IconButton
+          color='subdued'
+          icon={IconShare}
+          disabled={disabled}
+          aria-label={messages.shareButtonLabel}
+          size='l'
+          style={{ padding: 0 }}
+          pointerEvents='none'
+        />
+      )}
     </TouchableOpacity>
   )
 
@@ -150,19 +208,23 @@ export const LineupTileActionButtons = ({
       onPress={wrapWithBlock(onPressOverflow)}
       disabled={disabled}
       activeOpacity={0.7}
-      style={styles.button}
+      style={trackCounts ? styles.action : styles.button}
       accessibilityLabel={messages.overflowButtonLabel}
       accessibilityRole='button'
     >
-      <IconButton
-        color='subdued'
-        icon={IconKebabHorizontal}
-        disabled={disabled}
-        aria-label={messages.overflowButtonLabel}
-        size='l'
-        style={{ padding: 0 }}
-        pointerEvents='none'
-      />
+      {trackCounts ? (
+        <IconKebabHorizontal color='subdued' size='l' />
+      ) : (
+        <IconButton
+          color='subdued'
+          icon={IconKebabHorizontal}
+          disabled={disabled}
+          aria-label={messages.overflowButtonLabel}
+          size='l'
+          style={{ padding: 0 }}
+          pointerEvents='none'
+        />
+      )}
     </TouchableOpacity>
   )
 
@@ -197,6 +259,17 @@ export const LineupTileActionButtons = ({
   const showGatedAccessStatus = contentId && !hasStreamAccess
   const showLeftButtons = !showGatedAccessStatus
 
+  if (trackCounts && contentId && !readonly && showLeftButtons) {
+    return (
+      <View style={styles.trackStrip}>
+        {isOwner ? editButton : repostButton}
+        {isOwner ? (showPublishButton ? publishButton : null) : favoriteButton}
+        {!isUnlisted ? <CommentMetric trackId={contentId} action /> : null}
+        {!isShareHidden ? shareButton : null}
+        {moreButton}
+      </View>
+    )
+  }
   let content: ReactElement | null = null
   if (readonly) {
     if (isUSDCPurchase && showGatedAccessStatus && contentType) {

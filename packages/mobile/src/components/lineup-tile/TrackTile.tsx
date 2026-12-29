@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useRef } from 'react'
+import { memo, useCallback, useContext } from 'react'
 
 import {
   useCurrentUserId,
@@ -28,6 +28,7 @@ import {
 } from '@audius/common/store'
 import type { CommonState } from '@audius/common/store'
 import { Genre } from '@audius/common/utils'
+import { Pressable } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 
 import { Paper, type ImageProps } from '@audius/harmony-native'
@@ -43,7 +44,6 @@ import { TrackDogEar } from '../track/TrackDogEar'
 
 import { LineupTileActionButtons } from './LineupTileActionButtons'
 import { LineupTileMetadata } from './LineupTileMetadata'
-import { TilePressBlockContext } from './TilePressBlockContext'
 import { TrackTileStats } from './TrackTileStats'
 import { useOpenTrackOverflow } from './useOpenTrackOverflow'
 
@@ -55,6 +55,7 @@ const { setLockedContentId } = gatedContentActions
 const TrackTileComponent = (props: TrackTileProps) => {
   const {
     id,
+    featured,
     onPress,
     togglePlay,
     variant,
@@ -77,6 +78,8 @@ const TrackTileComponent = (props: TrackTileProps) => {
   const { data: track } = useTrack(id, {
     select: (track) => ({
       duration: track.duration,
+      repostCount: track.repost_count,
+      saveCount: track.save_count,
       field_visibility: track.field_visibility,
       has_current_user_reposted: track.has_current_user_reposted,
       has_current_user_saved: track.has_current_user_saved,
@@ -117,6 +120,8 @@ const TrackTileComponent = (props: TrackTileProps) => {
     (state: CommonState) => getTrackId(state) === id
   )
 
+  const isHero =
+    !!featured && !!lineupTileProps.isTrending && lineupTileProps.index === 0
   const renderImage = useCallback(
     (props: ImageProps) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -124,15 +129,15 @@ const TrackTileComponent = (props: TrackTileProps) => {
       return (
         <TrackImage
           trackId={track?.track_id ?? 0}
-          size={SquareSizes.SIZE_150_BY_150}
+          size={
+            isHero ? SquareSizes.SIZE_480_BY_480 : SquareSizes.SIZE_150_BY_150
+          }
           {...restProps}
         />
       )
     },
-    [track?.track_id]
+    [track?.track_id, isHero]
   )
-
-  const childPressedRef = useRef(false)
 
   const handlePress = useCallback(() => {
     if (!track) return
@@ -156,18 +161,12 @@ const TrackTileComponent = (props: TrackTileProps) => {
       return
     }
 
-    setTimeout(() => {
-      if (childPressedRef.current) {
-        childPressedRef.current = false
-        return
-      }
-      togglePlay({
-        uid: lineupTileProps.uid,
-        id: track.track_id,
-        source: PlaybackSource.TRACK_TILE
-      })
-      onPress?.(track.track_id)
-    }, 100)
+    togglePlay({
+      uid: lineupTileProps.uid,
+      id: track.track_id,
+      source: PlaybackSource.TRACK_TILE
+    })
+    onPress?.(track.track_id)
   }, [
     track,
     hasStreamAccess,
@@ -185,11 +184,8 @@ const TrackTileComponent = (props: TrackTileProps) => {
     onPress?.(track.track_id)
   }, [navigation, onPress, track])
 
-  const handlePressWithPropagationBlock = useCallback(() => {
-    childPressedRef.current = true
-  }, [])
-
   const handlePressOverflow = useOpenTrackOverflow(id, {
+    includeUserLists: true,
     hideViewArtist: isOnArtistsTracksTab
   })
 
@@ -219,6 +215,7 @@ const TrackTileComponent = (props: TrackTileProps) => {
     }
   }, [track, dispatch, repostSource])
 
+  const repostWithAccount = useRequiresAccountHandler(handlePressRepost)
   const publish = useCallback(() => {
     if (!track) return
     dispatch(trackPageActions.makeTrackPublic(track.track_id))
@@ -247,13 +244,24 @@ const TrackTileComponent = (props: TrackTileProps) => {
   const isReadonly = variant === 'readonly'
 
   return (
-    <TilePressBlockContext.Provider value={handlePressWithPropagationBlock}>
-      <Paper onPress={handlePress} style={style}>
+    <Paper style={style}>
+      <Pressable accessible={false} onPress={handlePress}>
         <TrackDogEar trackId={track.track_id} hideUnlocked />
         <LineupTileMetadata
           renderImage={renderImage}
           onPressTitle={handlePressTitle}
-          onPressWithPropagationBlock={handlePressWithPropagationBlock}
+          hero={isHero}
+          onPressArtwork={handlePress}
+          stats={
+            !isReadonly ? (
+              <TrackTileStats
+                trackId={id}
+                compact
+                rankIndex={lineupTileProps.index}
+                isTrending={lineupTileProps.isTrending && !isHero}
+              />
+            ) : null
+          }
           title={track.title}
           userId={user.user_id}
           userName={user.name}
@@ -267,34 +275,37 @@ const TrackTileComponent = (props: TrackTileProps) => {
           }
           isArtistPick={showArtistPick}
         />
-        <TrackTileStats
-          trackId={track.track_id}
-          rankIndex={lineupTileProps.index}
-          isTrending={lineupTileProps.isTrending}
-        />
-        {isReadonly ? null : (
-          <LineupTileActionButtons
-            hasReposted={track.has_current_user_reposted}
-            hasSaved={track.has_current_user_saved}
-            isOwner={isOwner}
-            isShareHidden={hideShare}
-            isUnlisted={track.is_unlisted}
-            readonly={isReadonly}
-            contentId={track.track_id}
-            contentType={PurchaseableContentType.TRACK}
-            streamConditions={track.stream_conditions}
-            hasStreamAccess={hasStreamAccess}
-            source={lineupTileProps.source}
-            onPressOverflow={handlePressOverflow}
-            onPressRepost={handlePressRepost}
-            onPressSave={handlePressSave}
-            onPressShare={handlePressShare}
-            onPressPublish={handlePressPublish}
-            onPressEdit={onPressEdit}
+        {isReadonly ? (
+          <TrackTileStats
+            trackId={track.track_id}
+            rankIndex={lineupTileProps.index}
+            isTrending={lineupTileProps.isTrending}
           />
-        )}
-      </Paper>
-    </TilePressBlockContext.Provider>
+        ) : null}
+      </Pressable>
+      {isReadonly ? null : (
+        <LineupTileActionButtons
+          trackCounts={track}
+          hasReposted={track.has_current_user_reposted}
+          hasSaved={track.has_current_user_saved}
+          isOwner={isOwner}
+          isShareHidden={hideShare}
+          isUnlisted={track.is_unlisted}
+          readonly={isReadonly}
+          contentId={track.track_id}
+          contentType={PurchaseableContentType.TRACK}
+          streamConditions={track.stream_conditions}
+          hasStreamAccess={hasStreamAccess}
+          source={lineupTileProps.source}
+          onPressOverflow={handlePressOverflow}
+          onPressRepost={repostWithAccount}
+          onPressSave={handlePressSave}
+          onPressShare={handlePressShare}
+          onPressPublish={handlePressPublish}
+          onPressEdit={onPressEdit}
+        />
+      )}
+    </Paper>
   )
 }
 

@@ -5,6 +5,7 @@ export {
 } from './slice'
 export * as playbackSelectors from './selectors'
 export * from './types'
+export * from './control'
 export { calculatePlayerBehavior, canStartStation } from './utils'
 export { AUTOPLAY_LOOKAHEAD, shouldQueueAutoplay } from './autoplay'
 export * from './snapshot'

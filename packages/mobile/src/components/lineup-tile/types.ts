@@ -25,6 +25,7 @@ export enum LineupTileSource {
 export type RenderImage = (props: ImageProps) => ReactNode
 
 export type TrackTileProps = {
+  featured?: boolean
   id: ID
   uid?: UID
   togglePlay: (args?: {

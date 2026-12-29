@@ -4,19 +4,27 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState
 } from 'react'
 
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import {
-  Easing,
   useAnimatedReaction,
   useDerivedValue,
   useSharedValue,
-  withTiming
+  withSpring,
+  useReducedMotion
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnUI } from 'react-native-worklets'
+
+import {
+  boundedScrollY,
+  compactFadeProgress,
+  nextHiddenProgress
+} from './chromeProgress'
 
 const MIN_HEADER_TOP_INSET = 12
 
@@ -30,27 +38,13 @@ type GlassChromeContextValue = {
   setSubHeaderHeight: (height: number) => void
   scrollY: SharedValue<number>
   hidden: SharedValue<number>
-  directionAnchorY: SharedValue<number>
+  previousY: SharedValue<number>
+  activeList: {
+    current: NativeSyntheticEvent<NativeScrollEvent>['target'] | null
+  }
 }
 
 const ESTIMATED_HEADER_ROW_HEIGHT = 56
-
-const DIRECTION_THRESHOLD = 6
-
-const COMPACT_FADE_BEFORE = 20
-const COMPACT_FADE_AFTER = 8
-
-const compactFadeProgress = (scrollY: number, end: number) => {
-  'worklet'
-  const start = end - COMPACT_FADE_BEFORE
-  const t = (scrollY - start) / (COMPACT_FADE_BEFORE + COMPACT_FADE_AFTER)
-  return Math.min(1, Math.max(0, t))
-}
-
-const HIDE_TIMING = {
-  duration: 380,
-  easing: Easing.bezier(0.4, 0, 0.2, 1)
-}
 
 const GlassChromeContext = createContext<GlassChromeContextValue | undefined>(
   undefined
@@ -65,24 +59,27 @@ export const GlassChromeProvider = (props: { children: ReactNode }) => {
   const [subHeaderHeight, setSubHeaderHeightState] = useState(0)
   const scrollY = useSharedValue(0)
   const hidden = useSharedValue(0)
-  const directionAnchorY = useSharedValue(0)
+  const activeList = useRef<
+    NativeSyntheticEvent<NativeScrollEvent>['target'] | null
+  >(null)
+  const previousY = useSharedValue(0)
   const headerRowHeight = headerHeight - topInset
 
+  const reduceMotion = useReducedMotion()
   useAnimatedReaction(
     () => scrollY.value,
-    (current, previous) => {
-      if (previous === null) return
-      if (current < headerRowHeight) {
-        hidden.value = withTiming(0, HIDE_TIMING)
-        directionAnchorY.value = current
-        return
-      }
-      const delta = current - directionAnchorY.value
-      if (Math.abs(delta) < DIRECTION_THRESHOLD) return
-      hidden.value = withTiming(delta > 0 ? 1 : 0, HIDE_TIMING)
-      directionAnchorY.value = current
+    (current) => {
+      hidden.value = reduceMotion
+        ? 0
+        : nextHiddenProgress(
+            hidden.value,
+            previousY.value,
+            current,
+            headerRowHeight
+          )
+      previousY.value = current
     },
-    [headerRowHeight]
+    [headerRowHeight, reduceMotion]
   )
 
   const setHeaderHeight = useCallback((height: number) => {
@@ -105,7 +102,8 @@ export const GlassChromeProvider = (props: { children: ReactNode }) => {
       setSubHeaderHeight,
       scrollY,
       hidden,
-      directionAnchorY
+      previousY,
+      activeList
     }),
     [
       headerHeight,
@@ -114,7 +112,7 @@ export const GlassChromeProvider = (props: { children: ReactNode }) => {
       setSubHeaderHeight,
       scrollY,
       hidden,
-      directionAnchorY
+      previousY
     ]
   )
 
@@ -171,32 +169,62 @@ export const useCompactControlsProgress = () => {
   const scrollY = useGlassScrollY()
   const { headerHeight, subHeaderHeight } = useGlassChrome()
   const topInset = useHeaderTopInset()
-  const end = headerHeight - topInset + subHeaderHeight
+  const end = headerHeight - topInset + subHeaderHeight / 2
   return useDerivedValue(() => compactFadeProgress(scrollY.value, end))
 }
 
 export const useCompactProgressAt = (end: number) => {
   const scrollY = useGlassScrollY()
-  return useDerivedValue(() => compactFadeProgress(scrollY.value, end))
+  return useDerivedValue(() =>
+    end > 0 ? compactFadeProgress(scrollY.value, end) : 0
+  )
 }
 
 export const useSyncGlassScroll = () => {
-  const { scrollY, directionAnchorY } = useGlassChrome()
+  const { scrollY, previousY } = useGlassChrome()
   return useCallback(
     (offset: number) => {
-      directionAnchorY.value = offset
+      previousY.value = offset
       scrollY.value = offset
     },
-    [scrollY, directionAnchorY]
+    [scrollY, previousY]
   )
 }
 
 export const useGlassScrollHandler = () => {
-  const scrollY = useGlassScrollY()
+  const { scrollY, activeList } = useGlassChrome()
   return useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scrollY.value = event.nativeEvent.contentOffset.y
+      activeList.current = event.target
+      const { contentOffset, contentSize, layoutMeasurement, contentInset } =
+        event.nativeEvent
+      scrollY.value = boundedScrollY(
+        contentOffset.y,
+        contentSize.height + (contentInset?.bottom ?? 0),
+        layoutMeasurement.height
+      )
     },
-    [scrollY]
+    [scrollY, activeList]
+  )
+}
+
+export const useSettleChrome = () => {
+  const chrome = useContext(GlassChromeContext)
+  return useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!chrome || chrome.activeList.current !== event.target) return
+      const { hidden } = chrome
+      scheduleOnUI(() => {
+        'worklet'
+        if (hidden.value > 0 && hidden.value < 1) {
+          hidden.value = withSpring(Math.round(hidden.value), {
+            damping: 30,
+            stiffness: 320,
+            overshootClamping: true
+          })
+        }
+      })
+    },
+    [chrome]
   )
 }

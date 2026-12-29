@@ -150,8 +150,9 @@ const getStreamUrlAndTimeout = (
 
 function* watchPlay() {
   yield* takeLatest(
-    playbackActions.play.type,
+    [playbackActions.play.type, playbackActions.cancelTransferStart.type],
     function* (action: ReturnType<typeof playbackActions.play>) {
+      if (!playbackActions.play.match(action)) return
       const { trackId, playerBehavior, startTime, onEnd, retries } =
         action.payload ?? {}
       const audioPlayer = yield* getContext('audioPlayer')
@@ -796,7 +797,7 @@ function* watchQueuePositionChange() {
   )
 }
 
-function* watchQueueAutoplay() {
+export function* watchQueueAutoplay() {
   yield* takeLatest(
     playbackActions.queueAutoplay.type,
     function* (action: ReturnType<typeof playbackActions.queueAutoplay>) {

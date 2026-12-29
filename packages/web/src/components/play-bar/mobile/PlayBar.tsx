@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 
 import { useToggleFavoriteTrack, useUser } from '@audius/common/api'
-import { useCurrentTrack, useGatedContentAccess } from '@audius/common/hooks'
+import {
+  useResumePosition,
+  usePlaybackDevices,
+  useCurrentTrack,
+  useGatedContentAccess
+} from '@audius/common/hooks'
 import {
   Name,
   FavoriteSource,
@@ -35,6 +40,8 @@ import { audioPlayer } from 'services/audio-player'
 import { AppState } from 'store/types'
 import { useIsDarkMode, useIsMatrix } from 'utils/theme/theme'
 
+import { DevicePicker } from '../DevicePicker'
+
 import styles from './PlayBar.module.css'
 const { makeGetCurrent } = playbackSelectors
 const { getPreviewing, getBuffering, getCounter, getPlaying } =
@@ -55,6 +62,8 @@ const PlayBarTrackingBar = ({
   isPlaying: boolean
   trackId: ID | null
 }) => {
+  const remote = useResumePosition()
+  const duration = useCurrentTrack()?.duration ?? 0
   const [percentComplete, setPercentComplete] = useState(0)
 
   useEffect(() => {
@@ -75,7 +84,15 @@ const PlayBarTrackingBar = ({
     return () => clearInterval(seekInterval)
   }, [isPlaying, queueTrackId])
 
-  return <TrackingBar percentComplete={percentComplete} />
+  return (
+    <TrackingBar
+      percentComplete={
+        remote !== null && duration
+          ? Math.min(100, (100 * remote) / duration)
+          : percentComplete
+      }
+    />
+  )
 }
 
 type OwnProps = {
@@ -88,13 +105,15 @@ type PlayBarProps = OwnProps &
 
 const PlayBar = ({
   currentQueueItem,
-  isPlaying,
+  isPlaying: localPlaying,
   isBuffering,
   play,
   pause,
   onClickInfo
 }: PlayBarProps) => {
   const { trackId: queueTrackId } = currentQueueItem
+  const devices = usePlaybackDevices()
+  const isPlaying = localPlaying || !!devices?.remotePlaying
   const track = useCurrentTrack()
   const isDarkMode = useIsDarkMode()
   const isMatrixMode = useIsMatrix()
@@ -233,6 +252,7 @@ const PlayBar = ({
               </div>
             ) : null}
           </div>
+          <DevicePicker />
           <div className={styles.play}>
             <PlayButton
               playable

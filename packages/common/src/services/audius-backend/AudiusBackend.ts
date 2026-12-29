@@ -32,10 +32,12 @@ import type {
   PlaybackSnapshot,
   RemotePlaybackState
 } from '../../store/playback/snapshot'
+import type { StationSeed } from '../../store/playback/station'
 import { getErrorMessage, Maybe, Nullable } from '../../utils'
 import type { LocalStorage } from '../auth/hedgehogLib'
 
 import type { SolanaBackend } from './solanaBackend'
+type StationLibrary = { recent: StationSeed[]; saved: StationSeed[] }
 
 type DisplayEncoding = 'utf8' | 'hex'
 type PhantomEvent = 'disconnect' | 'connect' | 'accountChanged'
@@ -443,6 +445,43 @@ export const audiusBackend = ({
     return { data, signature }
   }
 
+  async function stationLibrary({
+    sdk,
+    userId,
+    change
+  }: {
+    sdk: AudiusSdkWithServices
+    userId: number
+    change?: { action: 'save' | 'unsave' | 'play'; seed: StationSeed }
+  }): Promise<StationLibrary> {
+    const { data, signature } = await signPlaybackStateRequest({ sdk, userId })
+    const encodedUserId = encodeHashId(userId)
+    if (!signature || !encodedUserId)
+      throw new Error('Cannot sign station request')
+    const base = env.API_URL.replace(/\/$/, '')
+    const res = await fetch(
+      `${base}/v1/users/${encodedUserId}/stations?user_id=${encodedUserId}`,
+      {
+        method: change ? 'PUT' : 'GET',
+        body: JSON.stringify(change),
+        headers: {
+          'Content-Type': 'application/json',
+          [AuthHeaders.Message]: data,
+          [AuthHeaders.Signature]: signature
+        }
+      }
+    )
+    if (!res.ok) throw new Error(`stationLibrary failed: ${res.status}`)
+    const json = await res.json()
+    if (
+      !Array.isArray(json?.data?.saved) ||
+      !Array.isArray(json?.data?.recent)
+    ) {
+      throw new Error('Unsupported station library response')
+    }
+    return json.data
+  }
+
   async function getPlaybackState({
     sdk,
     userId
@@ -468,18 +507,56 @@ export const audiusBackend = ({
     return (json?.data as RemotePlaybackState | null) ?? null
   }
 
+  async function playbackControl({
+    sdk,
+    userId,
+    input
+  }: {
+    sdk: AudiusSdkWithServices
+    userId: number
+    input: object
+  }): Promise<import('../../store/playback/control').PlaybackRoom | null> {
+    const { data, signature } = await signPlaybackStateRequest({ sdk, userId })
+    const encodedUserId = encodeHashId(userId)
+    if (!signature || !encodedUserId) return null
+    const base = env.API_URL.replace(/\/$/, '')
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 6000)
+    try {
+      const res = await fetch(
+        `${base}/v1/users/${encodedUserId}/playback-control?user_id=${encodedUserId}`,
+        {
+          method: 'PUT',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            [AuthHeaders.Message]: data,
+            [AuthHeaders.Signature]: signature
+          },
+          body: JSON.stringify(input)
+        }
+      )
+      if (!res.ok) throw new Error('Playback control ' + res.status)
+      return (await res.json()).data
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
   async function putPlaybackState({
     sdk,
     userId,
     deviceId,
     deviceName,
     deviceType,
+    expectedVersion,
     state
   }: {
     sdk: AudiusSdkWithServices
     userId: number
     deviceId: string
     deviceName?: string
+    expectedVersion?: number
     deviceType?: PlaybackDeviceType
     state: PlaybackSnapshot
   }): Promise<RemotePlaybackState | null> {
@@ -500,6 +577,7 @@ export const audiusBackend = ({
           device_id: deviceId,
           device_name: deviceName,
           device_type: deviceType,
+          expected_version: expectedVersion,
           state
         })
       }
@@ -928,7 +1006,9 @@ export const audiusBackend = ({
     getWAudioBalance,
     identityServiceUrl,
     pingActivity,
+    stationLibrary,
     getPlaybackState,
+    playbackControl,
     putPlaybackState,
     registerDeviceToken,
     reportNotificationCampaignPushOpen,

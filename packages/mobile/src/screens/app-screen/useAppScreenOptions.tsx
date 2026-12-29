@@ -24,11 +24,13 @@ import { AppDrawerContext } from '../app-drawer-screen'
 import { AccountPictureHeader } from './AccountPictureHeader'
 import type { AppScreenParamList } from './AppTabsScreen'
 
-const useStyles = makeStyles(({ palette, spacing, typography }) => ({
-  headerLeft: { marginLeft: spacing(-2) + 1, width: 40 },
-  headerRight: {
-    paddingVertical: spacing(2),
-    paddingLeft: spacing(2)
+const useStyles = makeStyles(({ palette, typography }) => ({
+  account: { width: 40 },
+  headerButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   title: {
     fontSize: 18,
@@ -93,7 +95,7 @@ export const useAppScreenOptions = <
           const { canGoBack, ...other } = props
           if (canGoBack) {
             return (
-              <View style={styles.headerLeft}>
+              <View style={styles.headerButton}>
                 <IconButton
                   icon={IconCaretLeft}
                   color='subdued'
@@ -105,7 +107,7 @@ export const useAppScreenOptions = <
             )
           }
           return (
-            <View style={[styles.headerLeft, { marginLeft: 0 }]}>
+            <View style={styles.account}>
               <AccountPictureHeader onPress={handleOpenLeftNavDrawer} />
             </View>
           )
@@ -130,10 +132,9 @@ export const useAppScreenOptions = <
             </View>
           )
         },
-        headerRightContainerStyle: styles.headerRight,
         headerRight: () => {
           return (
-            <View style={styles.headerRight}>
+            <View style={styles.headerButton}>
               <IconButton
                 icon={IconSearch}
                 onPress={handlePressSearch}

@@ -7,7 +7,11 @@ import {
 } from '@audius/common/api'
 import { useCurrentTrack, useFeatureFlag } from '@audius/common/hooks'
 import { FeatureFlags } from '@audius/common/services'
-import { playbackActions, playbackSelectors } from '@audius/common/store'
+import {
+  getResumeSeconds,
+  playbackActions,
+  playbackSelectors
+} from '@audius/common/store'
 import { Genre } from '@audius/common/utils'
 import TrackPlayer from 'react-native-track-player'
 import { useDispatch, useSelector } from 'react-redux'
@@ -26,6 +30,7 @@ const { getPlaying, getTrackId, getCounter, getBuffering, getPreviewing } =
 
 export const useNowPlayingControls = (isVisible: boolean) => {
   const dispatch = useDispatch()
+  const resume = useSelector(playbackSelectors.getResume)
   const playCounter = useSelector(getCounter)
   const currentTrackId = useSelector(getTrackId)
   const isPlaying = useSelector(getPlaying)
@@ -62,7 +67,9 @@ export const useNowPlayingControls = (isVisible: boolean) => {
 
   const onNext = useCallback(async () => {
     if (isLongFormContent && track) {
-      const { position } = await TrackPlayer.getProgress()
+      const position = resume
+        ? getResumeSeconds(resume, Date.now())
+        : (await TrackPlayer.getProgress()).position
       dispatch(
         seek({
           seconds: Math.min(track.duration, position + SKIP_DURATION_SEC)
@@ -72,19 +79,23 @@ export const useNowPlayingControls = (isVisible: boolean) => {
       dispatch(next({ skip: true }))
       setMediaKey((key) => key + 1)
     }
-  }, [dispatch, isLongFormContent, track])
+  }, [dispatch, resume, isLongFormContent, track])
 
   const onPrevious = useCallback(async () => {
-    const { position } = await TrackPlayer.getProgress()
+    const position = resume
+      ? getResumeSeconds(resume, Date.now())
+      : (await TrackPlayer.getProgress()).position
     if (isLongFormContent) {
       dispatch(seek({ seconds: Math.max(0, position - SKIP_DURATION_SEC) }))
     } else if (position < RESTART_THRESHOLD_SEC) {
       dispatch(previous())
       setMediaKey((key) => key + 1)
+    } else if (resume) {
+      dispatch(seek({ seconds: 0 }))
     } else {
       dispatch(reset({ shouldAutoplay: true }))
     }
-  }, [dispatch, isLongFormContent])
+  }, [dispatch, resume, isLongFormContent])
 
   const onSeek = useCallback(
     (seconds: number) => {
