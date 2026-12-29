@@ -15,7 +15,7 @@ describe('USDCFundingOptions', () => {
       .closest('details')
     expect(details).toBeInTheDocument()
     expect(details).not.toHaveAttribute('open')
-    expect(screen.getByText(/may charge fees/)).toBeInTheDocument()
+    expect(screen.getByText(/0\.40%/)).toBeInTheDocument()
     expect(screen.getByText(/send only USDC on Solana/)).toBeInTheDocument()
     expect(screen.getByText(/SOL for network fees/)).toBeInTheDocument()
   })
@@ -35,6 +35,14 @@ describe('USDCFundingOptions', () => {
       'href',
       'https://www.bitpont.com/bridge/base/usdc/solana/usdc/'
     )
+    expect(
+      screen
+        .getByText('Bridge USDC from BNB Smart Chain to Solana')
+        .closest('a')
+    ).toHaveAttribute(
+      'href',
+      'https://www.bitpont.com/bridge/evm-56/usdc/solana/usdc/'
+    )
   })
 
   it('keeps all funding routes behind the external link warning', () => {
@@ -42,7 +50,7 @@ describe('USDCFundingOptions', () => {
     fireEvent.click(screen.getByText('Get USDC on Solana via Bitpont'))
 
     const links = screen.getAllByRole('link')
-    expect(links).toHaveLength(3)
+    expect(links).toHaveLength(4)
     for (const link of links) {
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noreferrer')
