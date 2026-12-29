@@ -16,7 +16,8 @@ describe('USDCFundingOptions', () => {
     expect(details).toBeInTheDocument()
     expect(details).not.toHaveAttribute('open')
     expect(screen.getByText(/may charge fees/)).toBeInTheDocument()
-    expect(screen.getByText(/send it on Solana/)).toBeInTheDocument()
+    expect(screen.getByText(/send only USDC on Solana/)).toBeInTheDocument()
+    expect(screen.getByText(/SOL for network fees/)).toBeInTheDocument()
   })
 
   it('links to fixed Solana USDC destinations without wallet parameters', () => {
@@ -26,6 +27,9 @@ describe('USDCFundingOptions', () => {
       screen.getByText('Swap SOL for USDC on Solana').closest('a')
     ).toHaveAttribute('href', 'https://www.bitpont.com/swap/sol/usdc/')
     expect(
+      screen.getByText('Swap USDT for USDC on Solana').closest('a')
+    ).toHaveAttribute('href', 'https://www.bitpont.com/swap/usdt/usdc/')
+    expect(
       screen.getByText('Bridge USDC from Base to Solana').closest('a')
     ).toHaveAttribute(
       'href',
@@ -33,16 +37,15 @@ describe('USDCFundingOptions', () => {
     )
   })
 
-  it('keeps both routes behind the external link warning', () => {
+  it('keeps all funding routes behind the external link warning', () => {
     render(<USDCFundingOptions environment='production' usdcMint={usdcMint} />)
     fireEvent.click(screen.getByText('Get USDC on Solana via Bitpont'))
 
     const links = screen.getAllByRole('link')
-    expect(links).toHaveLength(2)
+    expect(links).toHaveLength(3)
     for (const link of links) {
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noreferrer')
-      // The Audius warning must cancel direct navigation to each provider URL.
       expect(fireEvent.click(link)).toBe(false)
     }
   })

@@ -7,8 +7,9 @@ const SOLANA_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 const messages = {
   title: 'Get USDC on Solana via Bitpont',
   instructions:
-    'Bitpont opens in a new tab and may charge fees. Get USDC in your own wallet first, then send it on Solana to the Audius address above.',
+    'Bitpont opens in a new tab and may charge fees. Get USDC in your own wallet first. Keep SOL for network fees, then send only USDC on Solana to the Audius address above.',
   swap: 'Swap SOL for USDC on Solana',
+  swapUsdt: 'Swap USDT for USDC on Solana',
   bridge: 'Bridge USDC from Base to Solana'
 }
 
@@ -42,6 +43,13 @@ export const USDCFundingOptions = ({
           showUnderline
         >
           {messages.swap}
+        </ExternalTextLink>
+        <ExternalTextLink
+          to='https://www.bitpont.com/swap/usdt/usdc/'
+          variant='visible'
+          showUnderline
+        >
+          {messages.swapUsdt}
         </ExternalTextLink>
         <ExternalTextLink
           to='https://www.bitpont.com/bridge/base/usdc/solana/usdc/'
