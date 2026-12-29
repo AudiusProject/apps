@@ -123,6 +123,16 @@ it('restarts from a canonical seed, isolates guest and account state and refetch
   await waitFor(() =>
     expect(result.current.library.data?.recent).toEqual([artist])
   )
+  mock.userId = 24
+  mock.remote.mockReset().mockRejectedValue(new Error('404'))
+  rerender()
+  await waitFor(() => expect(result.current.library.isError).toBe(true))
+  expect(result.current.track.canSave).toBe(false)
+  act(() => result.current.change.mutate({ action: 'play', seed: artist }))
+  await waitFor(() => expect(mock.remote.mock.calls.length).toBeGreaterThan(1))
+  expect(mock.remote.mock.calls.every(([request]) => !request.change)).toBe(
+    true
+  )
   mock.userId = null
   client.removeQueries({ queryKey: ['stationLibrary', 'guest'] })
   rerender()

@@ -71,19 +71,32 @@ export const useChangeStation = () => {
   const mutation = useMutation({
     networkMode: key[1] === 'guest' ? 'always' : 'online',
     scope: { id: key.join(':') },
-    mutationFn: ({
+    mutationFn: async ({
       write,
+      queryKey,
       change
     }: {
       write: typeof request
       change: Change
       queryKey: typeof key
-    }) => write(change),
+    }) => {
+      // Older servers support snapshot sync but have no station library.
+      // Require a successful read before the first authenticated write.
+      if (queryKey[1] !== 'guest' && !client.getQueryData(queryKey)) {
+        await client.fetchQuery({
+          queryKey,
+          queryFn: () => write(),
+          retry: false
+        })
+      }
+      return write(change)
+    },
     onSuccess: async (data, { queryKey }) => {
       await client.cancelQueries({ queryKey })
       client.setQueryData(queryKey, data)
     },
-    onError: () => {
+    onError: (_, { change }) => {
+      if (change.action === 'play') return
       dispatch(
         toast({ content: 'Could not update stations. Please try again.' })
       )

@@ -71,9 +71,11 @@ const Station = ({
           {card.label}
         </span>
       </button>
-      <button style={{ color: 'inherit' }} onClick={card.toggle}>
-        {card.saveLabel}
-      </button>
+      {card.canSave ? (
+        <button style={{ color: 'inherit' }} onClick={card.toggle}>
+          {card.saveLabel}
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -85,7 +87,7 @@ export const Stations = ({ saved = false }: { saved?: boolean }) => {
   const { data, isError } = useStationLibrary()
   const [limit, setLimit] = useState(12)
   const list = saved ? data?.saved : data?.recent
-  if (!saved && !list?.length) return null
+  if (!data || (!saved && !list?.length)) return null
   return (
     <section style={{ minWidth: 0, width: '100%', paddingBlock: 10 }}>
       <Text variant='title' size='m'>

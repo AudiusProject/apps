@@ -473,6 +473,12 @@ export const audiusBackend = ({
     )
     if (!res.ok) throw new Error(`stationLibrary failed: ${res.status}`)
     const json = await res.json()
+    if (
+      !Array.isArray(json?.data?.saved) ||
+      !Array.isArray(json?.data?.recent)
+    ) {
+      throw new Error('Unsupported station library response')
+    }
     return json.data
   }
 

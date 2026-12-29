@@ -29,6 +29,7 @@ export const useStationCard = (seed: StationSeed) => {
       if (artist) startArtist.mutate(seed.id)
       else if (available) startTrack(seed.id)
     },
+    canSave: !!data,
     saveLabel: saved ? 'Unsave' : 'Save',
     toggle: () => mutate({ action: saved ? 'unsave' : 'save', seed })
   }

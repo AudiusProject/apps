@@ -58,11 +58,13 @@ const Station = ({
           {card.label}
         </Text>
       </Pressable>
-      <Pressable hitSlop={6} onPress={card.toggle} accessibilityRole='button'>
-        <Text size='s' color='accent'>
-          {card.saveLabel}
-        </Text>
-      </Pressable>
+      {card.canSave ? (
+        <Pressable hitSlop={6} onPress={card.toggle} accessibilityRole='button'>
+          <Text size='s' color='accent'>
+            {card.saveLabel}
+          </Text>
+        </Pressable>
+      ) : null}
     </Flex>
   )
 }
@@ -73,7 +75,7 @@ export const ActiveStation = ({ onClose }: { onClose?: () => void }) => {
 export const Stations = ({ saved = false }: { saved?: boolean }) => {
   const { data, isError } = useStationLibrary()
   const list = saved ? data?.saved : data?.recent
-  if (!saved && !list?.length) return null
+  if (!data || (!saved && !list?.length)) return null
   return (
     <Flex gap='s' pv='s' ph='s'>
       <Text variant='title' size='m'>
