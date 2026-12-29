@@ -629,8 +629,7 @@ export function* watchControl() {
           ) {
             handled = c.id
             receipt = { ack: c.id, status: 'blocked' }
-            receipt = yield* call(
-              startDestination,
+            receipt = yield* startDestination(
               c,
               userId,
               started + c.expires - result.now,

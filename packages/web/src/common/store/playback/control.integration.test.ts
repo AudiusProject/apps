@@ -191,7 +191,10 @@ it.each(['success', 'blocked', 'timeout'])(
     const tick = () => vi.advanceTimersByTimeAsync(7100)
     try {
       await vi.advanceTimersByTimeAsync(1)
-      const source = getStationQueueSource([42, 77])
+      const source = getStationQueueSource([42, 77], {
+        kind: 'artist',
+        id: 101
+      })
       A.dispatch(
         a.playFrom({
           tracks: [1, 2, 3].map((trackId) => ({ trackId, source })),
@@ -256,6 +259,7 @@ it.each(['success', 'blocked', 'timeout'])(
       expect(A.audible()).toBe(false)
       const seed = findStationQueueSource(B.state().queue, B.state().index)
       expect(getStationSeedTrackIds(seed)).toEqual([42, 77])
+      expect(seed).toBe(source)
       B.dispatch(
         a.queueAutoplay({
           seedTrackId: 1,
