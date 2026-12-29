@@ -1,3 +1,65 @@
+diff --git a/node_modules/react-native-screens/ios/RNSScreen.mm b/node_modules/react-native-screens/ios/RNSScreen.mm
+index 65c18f1..b764b0c 100644
+--- a/node_modules/react-native-screens/ios/RNSScreen.mm
++++ b/node_modules/react-native-screens/ios/RNSScreen.mm
+@@ -66,6 +66,39 @@ struct ContentWrapperBox {
+ 
+ @end
+ 
++// AUDIUS PATCH -----------------------------------------------------------------
++// Screens turn off touches for the whole window while they transition on iOS 26+,
++// and only a later `viewDidAppear` turns them back on. If that callback is skipped,
++// every tap in the app is dropped until it is restarted. Cap how long the block can
++// last so touches always come back. Upstream dropped the block in 4.26.0.
++static const NSTimeInterval RNSAudiusMaxInteractionBlock = 1.0;
++
++@interface UIWindow (RNSAudius)
++- (void)rnsAudius_blockInteractionsDuringTransition;
++@end
++
++@implementation UIWindow (RNSAudius)
++
++- (void)rnsAudius_blockInteractionsDuringTransition
++{
++  self.userInteractionEnabled = NO;
++  [NSObject cancelPreviousPerformRequestsWithTarget:self
++                                           selector:@selector(rnsAudius_unblockInteractions)
++                                             object:nil];
++  [self performSelector:@selector(rnsAudius_unblockInteractions)
++             withObject:nil
++             afterDelay:RNSAudiusMaxInteractionBlock
++                inModes:@[ NSRunLoopCommonModes ]];
++}
++
++- (void)rnsAudius_unblockInteractions
++{
++  self.userInteractionEnabled = YES;
++}
++
++@end
++// END AUDIUS PATCH -------------------------------------------------------------
++
+ @implementation RNSScreenView {
+   __weak RNS_REACT_SCROLL_VIEW_COMPONENT *_sheetsScrollView;
+ 
+@@ -795,7 +828,7 @@ RNS_IGNORE_SUPER_CALL_END
+     // Furthermore, a stack put inside a modal will exist in an entirely different hierarchy
+     // To be sure, we block interactions on the whole window.
+     // Note that newWindows is nil when moving from instead of moving to, and Obj-C handles nil correctly
+-    newWindow.userInteractionEnabled = false;
++    [newWindow rnsAudius_blockInteractionsDuringTransition];
+   }
+ }
+ 
+@@ -803,7 +836,7 @@ RNS_IGNORE_SUPER_CALL_END
+ {
+   if (@available(iOS 26, *)) {
+     // Disable interactions to disallow multiple modals dismissed at once; see willMoveToWindow
+-    presentationController.containerView.window.userInteractionEnabled = false;
++    [presentationController.containerView.window rnsAudius_blockInteractionsDuringTransition];
+   }
+ 
+ #if !RCT_NEW_ARCH_ENABLED
 diff --git a/node_modules/react-native-screens/ios/RNSScreenStack.mm b/node_modules/react-native-screens/ios/RNSScreenStack.mm
 index 51f0218..263f558 100644
 --- a/node_modules/react-native-screens/ios/RNSScreenStack.mm
