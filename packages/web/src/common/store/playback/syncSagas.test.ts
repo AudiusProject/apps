@@ -475,7 +475,9 @@ describe('watchControl', () => {
     await vi.advanceTimersByTimeAsync(10_000)
     task.cancel()
 
-    expect(t.getPlayback().playing).toBe(true)
+    expect(t.dispatched.map((a) => a.type)).not.toContain(
+      playbackActions.pause.type
+    )
     expect(t.getPlayback().queue.map((q) => q.trackId)).toEqual([1, 2])
     expect(server.row().device_id).not.toBe('other-device')
   })
