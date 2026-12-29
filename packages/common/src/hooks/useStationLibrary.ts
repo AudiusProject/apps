@@ -80,8 +80,6 @@ export const useChangeStation = () => {
       change: Change
       queryKey: typeof key
     }) => {
-      // Older servers support snapshot sync but have no station library.
-      // Require a successful read before the first authenticated write.
       if (queryKey[1] !== 'guest' && !client.getQueryData(queryKey)) {
         await client.fetchQuery({
           queryKey,

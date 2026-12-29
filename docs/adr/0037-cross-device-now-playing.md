@@ -62,3 +62,15 @@ clients first. The additional table can remain unused. This change uses
 existing TrackPlayer calls and JS components. Verify OTA runtime compatibility
 and test suspended playback, audio focus and fold transitions on hardware
 before shipping. Legacy clients can still start local playback independently.
+
+### Station compatibility
+
+A station source carries numeric seed track IDs and one trailing typed seed,
+for example `STATION_TRACKS:7,artist:42`. Legacy refill clients discard
+non-numeric tokens. The typed seed identifies the original station even
+when only one artist track was eligible. Listener additions inherit the
+source so clearing earlier tracks or trimming the snapshot keeps the seed.
+A station restart resolves recommendations again. No generated queue is
+written into the station library. Migration 0254 adds private, bounded
+recent and saved lists. The client waits for a valid library read before
+offering authenticated saves or writing history.

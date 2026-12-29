@@ -46,7 +46,6 @@ it.each(['success', 'blocked', 'timeout'])(
     first.resetPlaybackSyncState()
     let attempts = 0
     let acks = 0
-    // Each tab loads its own copy of the sync module and version cursor.
     vi.resetModules()
     vi.doMock('@audius/common/store', () => common)
     const second = await import('./syncSagas')

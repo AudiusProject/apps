@@ -22,8 +22,6 @@ type TitleBarProps = { onClose: () => void }
 export const TitleBar = ({ onClose }: TitleBarProps) => {
   const devices = usePlaybackDevices()
   const { width, height } = useWindowDimensions()
-  // A spanned Surface Duo has a hinge through the center of the window.
-  // Keep the list in the pane nearest the Devices button.
   const spanned =
     Platform.OS === 'android' &&
     /Surface Duo/i.test(Platform.constants.Model) &&

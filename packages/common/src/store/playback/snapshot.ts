@@ -19,8 +19,6 @@ export const SNAPSHOT_QUEUE_BEHIND = 50
 export const SNAPSHOT_QUEUE_AHEAD = 200
 
 export type PlaybackSnapshotTrack = {
-  // Optional station identity is opaque to transport. The source string
-  // remains authoritative for legacy station refill.
   station?: unknown
   track_id: string
   source: string

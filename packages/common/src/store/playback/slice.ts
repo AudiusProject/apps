@@ -277,8 +277,6 @@ const slice = createSlice({
     addToQueue: (state, action: PayloadAction<AddToQueuePayload>) => {
       const { tracks: added, index } = action.payload
       if (added.length === 0) return
-      // Keep the refill context even if earlier entries are removed or
-      // trimmed from a handoff while a listener-added song is playing.
       const source = findStationQueueSource(state.queue, state.index)
       const tracks = source
         ? added.map((track) => ({ ...track, source }))

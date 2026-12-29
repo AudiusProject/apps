@@ -46,7 +46,6 @@ export const FloatingSubHeader = (props: FloatingSubHeaderProps) => {
 
   const hasCompact = Boolean(compact)
   const [compactActive, setCompactActive] = useState(false)
-  // Hand off taps and accessibility once, independently of the continuous fade.
   useAnimatedReaction(
     () => hasCompact && compactProgress.value > 0.5,
     (active, previous) => {

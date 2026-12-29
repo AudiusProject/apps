@@ -208,8 +208,6 @@ export const useGlassScrollHandler = () => {
   )
 }
 
-// Only the list that supplied the last chrome offset can settle the bar.
-// A subsequent scroll assignment interrupts the spring immediately.
 export const useSettleChrome = () => {
   const chrome = useContext(GlassChromeContext)
   return useCallback(

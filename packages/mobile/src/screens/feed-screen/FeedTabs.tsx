@@ -23,7 +23,6 @@ const tabs = [FeedTab.FOR_YOU, FeedTab.LATEST] as const
 const FILTER_WIDTH = 56
 const SIDE = 16
 
-// Reserve room for Latest's filter on both tabs, including when it is hidden.
 export const getFeedControlsLayout = (
   pane: number,
   fontScale: number,
@@ -83,7 +82,6 @@ export const FeedTabs = ({
   const start = stacked ? 58 : 7
   const motion = useAnimatedStyle(() => {
     const y = scrollY.value
-    // Let the title clear the controls before sliding them towards center.
     const progress = Math.max(0, Math.min(1, (y - 28) / (stacked ? 72 : 28)))
     return {
       transform: [

@@ -72,11 +72,8 @@ export const controlMiddleware: Middleware<{}, { playback: PlaybackState }> =
     )
   }
 
-// Only reconstruct known player operations, never dispatch a wire action directly.
 export function decodeCommand(c: DeviceCommand, state: PlaybackState) {
   const p = c.payload as any
-  // The normal snapshot is a window around the playing item. Translate
-  // indices back into the full queue before applying controller edits.
   const offset = Number.isInteger(p?.visibleIndex)
     ? state.index - p.visibleIndex
     : 0

@@ -31,7 +31,6 @@ const FeedHeader = () => {
   )
 }
 
-// Register the final header up front so the native stack never lays out its default bar.
 export const FeedTabScreen = createAppTabScreenStack<FeedTabScreenParamList>(
   (Stack) => (
     <Stack.Screen

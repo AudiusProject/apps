@@ -6,7 +6,6 @@ const STATION_QUEUE_SOURCE = 'STATION_TRACKS'
 
 export type StationSeed = { kind: 'artist' | 'track'; id: ID }
 
-// Older refill parsers discard non-numeric comma-separated entries.
 export const getStationSeed = (source: string | null): StationSeed | null => {
   const match = source?.match(
     /^STATION_TRACKS:[1-9]\d*(?:,[1-9]\d*)*,(artist|track):([1-9]\d*)$/

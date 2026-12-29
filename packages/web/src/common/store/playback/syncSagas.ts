@@ -70,7 +70,6 @@ const generateDeviceId = () => {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
 }
 
-// Each running player (including each tab) has a distinct command target.
 let sessionId = generateDeviceId()
 function* getDeviceId() {
   return yield* call(() => sessionId)
@@ -419,7 +418,6 @@ export function* executeCommand(command: DeviceCommand, userId: number) {
   return { ack: command.id, status: 'done' } as Receipt
 }
 
-// Only a fresh, explicitly addressed start may consume a paused transfer.
 function* startDestination(
   c: DeviceCommand,
   userId: number,
@@ -617,7 +615,6 @@ export function* watchControl() {
                 result.devices[result.owner] &&
                 Date.now() - lastLocalPlayAt > TAKEOVER_GRACE_MS
               ) {
-                // The former owner may have missed the transfer while offline.
                 yield* put(playbackActions.pause({}))
               }
               yield* call(applyRemotePlaybackState, remote, incoming)
