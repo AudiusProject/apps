@@ -1,5 +1,5 @@
 import { Name } from '@audius/common/models'
-import { chatMiddleware } from '@audius/common/store'
+import { controlMiddleware, chatMiddleware } from '@audius/common/store'
 import { composeWithDevToolsLogOnlyInProduction } from '@redux-devtools/extension'
 import { createStore, applyMiddleware, Store, Action } from 'redux'
 import { persistStore } from 'redux-persist'
@@ -85,6 +85,7 @@ export const configureStore = ({
   const middlewares = isTest
     ? applyMiddleware(navigationMiddleware, thunk, sagaMiddleware!)
     : applyMiddleware(
+        controlMiddleware,
         navigationMiddleware,
         chatMiddleware(audiusSdk, queryClient),
         ...(typeof window !== 'undefined' ? [sagaMiddleware!] : []),

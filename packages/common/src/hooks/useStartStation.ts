@@ -15,9 +15,11 @@ import {
   getStationQueueSource,
   playbackActions
 } from '~/store/playback'
+import type { StationSeed } from '~/store/playback'
 import { toast } from '~/store/ui/toast/slice'
 
 import { useAnalytics } from './useAnalytics'
+import { useChangeStation } from './useStationLibrary'
 
 const ARTIST_TRACKS_TO_CHECK = 10
 const ARTIST_SEED_TRACKS = 3
@@ -29,17 +31,21 @@ const messages = {
 
 const usePlayStation = () => {
   const dispatch = useDispatch()
+  const { mutate: record } = useChangeStation()
   const { trackEvent } = useAnalytics()
 
   return useCallback(
-    (seedTrackIds: ID[]) => {
+    (seedTrackIds: ID[], seed: StationSeed) => {
       const [trackId] = seedTrackIds
       dispatch(
         playbackActions.playFrom({
-          tracks: [{ trackId, source: getStationQueueSource(seedTrackIds) }],
+          tracks: [
+            { trackId, source: getStationQueueSource(seedTrackIds, seed) }
+          ],
           startIndex: 0
         })
       )
+      record({ action: 'play', seed })
       dispatch(toast({ content: messages.started }))
       trackEvent({
         eventName: Name.PLAYBACK_PLAY,
@@ -47,13 +53,16 @@ const usePlayStation = () => {
         source: PlaybackSource.STATION
       })
     },
-    [dispatch, trackEvent]
+    [dispatch, trackEvent, record]
   )
 }
 
 export const useStartTrackStation = () => {
   const playStation = usePlayStation()
-  return useCallback((trackId: ID) => playStation([trackId]), [playStation])
+  return useCallback(
+    (trackId: ID) => playStation([trackId], { kind: 'track', id: trackId }),
+    [playStation]
+  )
 }
 
 export const useStartArtistStation = () => {
@@ -82,7 +91,7 @@ export const useStartArtistStation = () => {
       primeTrackData({ tracks: seedTracks, queryClient })
       return seedTracks.map((track) => track.track_id)
     },
-    onSuccess: playStation,
+    onSuccess: (ids, id) => playStation(ids, { kind: 'artist', id }),
     onError: () => {
       dispatch(toast({ content: messages.unavailable }))
     }

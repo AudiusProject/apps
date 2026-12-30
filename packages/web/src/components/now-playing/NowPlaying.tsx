@@ -45,6 +45,7 @@ import { Dispatch } from 'redux'
 
 import { useHistoryContext } from 'app/HistoryProvider'
 import { useRecord, make } from 'common/store/analytics/actions'
+import { ActiveStation } from 'components/Stations'
 import { LockedStatusBadge } from 'components/locked-status-badge'
 import PlayButton from 'components/play-bar/PlayButton'
 import NextButtonProvider from 'components/play-bar/next-button/NextButtonProvider'
@@ -439,6 +440,7 @@ const NowPlaying = g(
           </div>
         )}
         <div className={styles.info}>
+          <ActiveStation onClose={onClose} />
           <div className={styles.trackTitleContainer}>
             <div className={styles.title} onClick={goToTrackPage}>
               {title}

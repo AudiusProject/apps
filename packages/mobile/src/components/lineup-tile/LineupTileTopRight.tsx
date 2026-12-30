@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { useCurrentUserId } from '@audius/common/api'
 import { playbackPositionSelectors } from '@audius/common/store'
 import { formatLineupTileDuration } from '@audius/common/utils'
@@ -28,6 +30,7 @@ const styles = StyleSheet.create({
 })
 
 type Props = {
+  stats?: ReactNode
   duration?: number
   trackId?: number
   isCollection?: boolean
@@ -36,6 +39,7 @@ type Props = {
 }
 
 export const LineupTileTopRight = ({
+  stats,
   duration,
   trackId,
   isCollection,
@@ -63,8 +67,13 @@ export const LineupTileTopRight = ({
     : null
 
   return (
-    <View style={styles.topRight}>
-      <View style={trackTileStyles.statTextContainer}>
+    <View style={stats ? undefined : styles.topRight}>
+      <View
+        style={[
+          trackTileStyles.statTextContainer,
+          stats ? { flexWrap: 'wrap', gap: 4 } : null
+        ]}
+      >
         {isArtistPick ? (
           <View style={{ marginRight: 8 }}>
             <IconText icons={[{ icon: IconPin }]}>
@@ -73,15 +82,24 @@ export const LineupTileTopRight = ({
           </View>
         ) : null}
         {!isCollection && trackId ? (
-          <View style={{ marginRight: 8 }}>
+          stats ? (
             <FeedbackWantedTag trackId={trackId} />
-          </View>
+          ) : (
+            <View style={{ marginRight: 8 }}>
+              <FeedbackWantedTag trackId={trackId} />
+            </View>
+          )
         ) : null}
         {!isCollection && trackId ? (
-          <View style={{ marginRight: 8 }}>
+          stats ? (
             <AiGeneratedTag trackId={trackId} />
-          </View>
+          ) : (
+            <View style={{ marginRight: 8 }}>
+              <AiGeneratedTag trackId={trackId} />
+            </View>
+          )
         ) : null}
+        {stats}
         <Text
           style={[
             trackTileStyles.statText,

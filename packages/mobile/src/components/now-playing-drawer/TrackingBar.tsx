@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 
-import { useCurrentTrack } from '@audius/common/hooks'
+import { useResumePosition, useCurrentTrack } from '@audius/common/hooks'
 import { playbackSelectors, playbackRateValueMap } from '@audius/common/store'
 import { Genre } from '@audius/common/utils'
 import { Animated, useWindowDimensions } from 'react-native'
@@ -52,7 +52,9 @@ export const TrackingBar = (props: TrackingBarProps) => {
   const translateXAnimation = useRef(new Animated.Value(0))
   const currentAnimation = useRef<LinearAnimation | undefined>(undefined)
 
-  const seek = useSelector(getSeek) ?? 0
+  const localSeek = useSelector(getSeek)
+  const remote = useResumePosition()
+  const seek = (remote === null ? localSeek : Math.min(duration, remote)) ?? 0
   const { playing } = useIsPlaying()
   const buffering = useSelector(getBuffering)
   const paused = useSelector(getPaused)

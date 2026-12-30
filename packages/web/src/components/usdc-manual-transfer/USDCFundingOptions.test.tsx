@@ -18,6 +18,13 @@ describe('USDCFundingOptions', () => {
     expect(screen.getByText(/0\.40%/)).toBeInTheDocument()
     expect(screen.getByText(/send only USDC on Solana/)).toBeInTheDocument()
     expect(screen.getByText(/SOL for network fees/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/current token, route, minimum output and total fees/)
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/before approving any swap or bridge/)
+    ).toBeInTheDocument()
+    expect(screen.getByText(/check your wallet balance/)).toBeInTheDocument()
   })
 
   it('links to fixed Solana USDC destinations without wallet parameters', () => {
@@ -37,7 +44,7 @@ describe('USDCFundingOptions', () => {
     )
     expect(
       screen
-        .getByText('Bridge USDC from BNB Smart Chain to Solana')
+        .getByText('Bridge Binance-Peg USDC from BNB Smart Chain to Solana')
         .closest('a')
     ).toHaveAttribute(
       'href',

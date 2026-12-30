@@ -22,6 +22,10 @@ export type AudioPlayer = {
     loadTimeoutMs?: number
   ) => void
   play: () => void
+  readSpeed?: () => Promise<number>
+  canReceiveTransfer?: () => boolean
+  transferPlaying?: () => Promise<boolean>
+  pauseForTransfer?: () => Promise<void>
   pause: () => void
   stop: () => void
   seek: (seconds: number) => void

@@ -5,6 +5,7 @@ import { useFeatureFlag } from '@audius/common/hooks'
 import { FeatureFlags } from '@audius/common/services'
 
 import { Flex } from '@audius/harmony-native'
+import { Stations } from 'app/components/Stations'
 import { RecentSearches } from 'app/screens/search-screen/RecentSearches'
 import { useSearchCategory } from 'app/screens/search-screen/searchState'
 
@@ -47,6 +48,7 @@ export const ExploreContent = () => {
       {showAlbumContent && <BestSellingAlbums />}
       {showTrackContent && <FeaturedRemixContests />}
       {showTrackContent && isFeedbackEnabled && <FeedbackTracks />}
+      {showTrackContent && <Stations />}
       {showTrackContent && showUserContextualContent && (
         <RecentlyPlayedTracks />
       )}

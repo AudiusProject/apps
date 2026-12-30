@@ -13,6 +13,7 @@ import {
 } from '@audius/common/api'
 import { useStartTrackStation } from '@audius/common/hooks'
 import {
+  FavoriteType,
   ShareSource,
   RepostSource,
   FavoriteSource,
@@ -22,6 +23,9 @@ import {
 } from '@audius/common/models'
 import type { ID } from '@audius/common/models'
 import {
+  favoritesUserListActions,
+  repostsUserListActions,
+  RepostType,
   cacheCollectionsActions,
   tracksSocialActions,
   usersSocialActions,
@@ -200,6 +204,16 @@ const TrackOverflowMenuDrawer = ({ render }: Props) => {
           )
         )
       }
+    },
+    [OverflowAction.VIEW_FAVORITES]: () => {
+      closeNowPlayingDrawer()
+      dispatch(favoritesUserListActions.setFavorite(id, FavoriteType.TRACK))
+      navigation.push('Favorited', { id, favoriteType: FavoriteType.TRACK })
+    },
+    [OverflowAction.VIEW_REPOSTS]: () => {
+      closeNowPlayingDrawer()
+      dispatch(repostsUserListActions.setRepost(id, RepostType.TRACK))
+      navigation.push('Reposts', { id, repostType: RepostType.TRACK })
     },
     [OverflowAction.VIEW_TRACK_PAGE]: () => {
       closeNowPlayingDrawer()

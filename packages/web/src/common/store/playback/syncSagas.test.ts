@@ -1,4 +1,5 @@
 import {
+  PlaybackConflictError,
   fromPlaybackSnapshot,
   initialPlaybackState,
   playbackActions,
@@ -7,22 +8,27 @@ import {
   toPlaybackSnapshot
 } from '@audius/common/store'
 import type { PlaybackState, PlaybackTrack } from '@audius/common/store'
-import { runSaga } from '@redux-saga/core'
+import { runSaga, stdChannel } from '@redux-saga/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  IDLE_POLL_MS,
   TAKEOVER_GRACE_MS,
   applyRemotePlaybackState,
   describeUserAgent,
   markLocalPlay,
   publishPlaybackState,
   resetPlaybackSyncState,
-  syncPlaybackStateFromServer
+  syncPlaybackStateFromServer,
+  watchControl,
+  watchRemotePlaybackState
 } from './syncSagas'
 
 const mockAccount = vi.hoisted(() => ({
   user: { user_id: 1 } as { user_id: number; isGuest?: boolean }
 }))
+
+vi.mock('redux-saga', () => vi.importActual('@redux-saga/core'))
 
 vi.mock('@audius/common/api', () => ({
   // eslint-disable-next-line require-yield
@@ -66,10 +72,13 @@ const remoteFrom = (
 const setup = ({
   playback = initialPlaybackState,
   remote = null as ReturnType<typeof remoteFrom> | null,
-  position = 0
+  position = 0,
+  isNativeMobile = false,
+  storage = {} as Record<string, string>
 } = {}) => {
   let state = { playback }
-  const storage: Record<string, string> = {}
+  const channel = stdChannel()
+  const pushes: ((state: any) => void)[] = []
   const audioPlayer = {
     getPosition: vi.fn(() => position),
     stop: vi.fn(),
@@ -77,13 +86,22 @@ const setup = ({
   }
   const backend = {
     getPlaybackState: vi.fn(async () => remote),
-    putPlaybackState: vi.fn(async (_args: any) => ({ ...remote, version: 1 }))
+    putPlaybackState: vi.fn(async (_args: any) => ({ ...remote, version: 1 })),
+    playbackControl: vi.fn(async (_args: any): Promise<any> => null)
   }
   const context = {
     audioPlayer,
     audiusBackendInstance: backend,
-    audiusSdk: async () => ({}),
-    isNativeMobile: false,
+    audiusSdk: async () => ({
+      chats: {
+        addEventListener: (_: string, listener: (state: any) => void) => {
+          pushes.push(listener)
+        },
+        removeEventListener: () => {}
+      }
+    }),
+    queryClient: { getQueryData: () => undefined },
+    isNativeMobile,
     isElectron: false,
     localStorage: {
       getItem: async (key: string) => storage[key] ?? null,
@@ -93,20 +111,25 @@ const setup = ({
     }
   }
   const dispatched: any[] = []
-  const run = (saga: () => Generator<any, any, any>) =>
+  const start = (saga: () => Generator<any, any, any>) =>
     runSaga(
       {
+        channel,
         dispatch: (action: any) => {
           dispatched.push(action)
           state = { playback: playbackReducer(state.playback, action) }
+          channel.put(action)
         },
         getState: () => state,
         context
       },
       saga
-    ).toPromise()
+    )
+  const run = (saga: () => Generator<any, any, any>) => start(saga).toPromise()
   return {
+    start,
     run,
+    push: (remote: any) => pushes.forEach((listener) => listener(remote)),
     dispatched,
     backend,
     audioPlayer,
@@ -114,6 +137,36 @@ const setup = ({
     getPlayback: () => state.playback,
     setPlayback: (playback: PlaybackState) => {
       state = { playback }
+    }
+  }
+}
+
+const withVersionedServer = (
+  t: ReturnType<typeof setup>,
+  initial: any = null
+) => {
+  let row = initial
+  t.backend.getPlaybackState.mockImplementation(async () => row)
+  t.backend.putPlaybackState.mockImplementation(
+    async ({ deviceId, expectedVersion, state }: any) => {
+      if (row && row.version !== expectedVersion) {
+        throw new PlaybackConflictError()
+      }
+      row = {
+        device_id: deviceId,
+        device_name: 'Test browser',
+        device_type: 'web',
+        state: JSON.parse(JSON.stringify(state)),
+        version: (row?.version ?? 0) + 1,
+        updated_at: new Date().toISOString()
+      }
+      return row
+    }
+  )
+  return {
+    row: () => row,
+    write: (next: any) => {
+      row = next
     }
   }
 }
@@ -135,7 +188,7 @@ describe('syncPlaybackStateFromServer', () => {
     expect(playback.queue.map((q) => q.trackId)).toEqual([10, 20, 30])
     expect(playback.index).toBe(1)
     expect(playback.playing).toBe(false)
-    expect(playback.resume).toEqual({
+    expect(playback.resume).toMatchObject({
       trackId: 20,
       seconds: 64,
       playingOn: null,
@@ -334,6 +387,227 @@ describe('publishPlaybackState', () => {
     vi.advanceTimersByTime(60_000)
     await t.run(syncPlaybackStateFromServer)
     expect(t.getPlayback()).toEqual(playback)
+  })
+})
+
+describe('version conflicts', () => {
+  const now = () => new Date().toISOString()
+
+  it('takes over when the other device published while this one was starting', async () => {
+    const phone = playingState([10, 20], 0)
+    const t = setup()
+    const server = withVersionedServer(t, remoteFrom(phone, 5, 5, now()))
+    await t.run(syncPlaybackStateFromServer)
+    server.write(remoteFrom(phone, 35, 6, now()))
+
+    const local = playingState([1, 2], 0)
+    t.setPlayback(local)
+    markLocalPlay()
+    await t.run(publishPlaybackState)
+
+    expect(server.row().version).toBe(7)
+    expect(fromPlaybackSnapshot(server.row().state)?.queue).toMatchObject([
+      { trackId: 1 },
+      { trackId: 2 }
+    ])
+    expect(t.getPlayback()).toEqual(local)
+  })
+
+  it('keeps what was started before the first sync instead of restoring the old queue', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-29T12:00:00Z') })
+    const t = setup({ playback: playingState([1, 2], 0) })
+    const server = withVersionedServer(
+      t,
+      remoteFrom(pausedState([10, 20], 0), 5, 5)
+    )
+    markLocalPlay()
+    await t.run(publishPlaybackState)
+    expect(server.row().version).toBe(6)
+
+    t.setPlayback(pausedState([1, 2], 0))
+    vi.advanceTimersByTime(60_000)
+    await t.run(syncPlaybackStateFromServer)
+    expect(t.getPlayback().queue.map((q) => q.trackId)).toEqual([1, 2])
+  })
+
+  it('follows the device that took over', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-29T12:00:00Z') })
+    const t = setup({ playback: playingState([1, 2], 0) })
+    const server = withVersionedServer(t)
+    markLocalPlay()
+    await t.run(publishPlaybackState)
+    vi.advanceTimersByTime(TAKEOVER_GRACE_MS + 1000)
+    server.write(remoteFrom(playingState([10, 20], 0), 3, 2, now()))
+    await t.run(publishPlaybackState)
+
+    expect(server.row().version).toBe(2)
+    expect(t.getPlayback().playing).toBe(false)
+    expect(t.getPlayback().resume).toMatchObject({
+      trackId: 10,
+      playingOn: { name: 'iPhone' }
+    })
+  })
+
+  it('recovers when the response to its own write was lost', async () => {
+    const t = setup({ playback: playingState([1, 2], 0) })
+    const server = withVersionedServer(t)
+    await t.run(publishPlaybackState)
+    server.write({ ...server.row(), version: 2 })
+    await t.run(publishPlaybackState)
+    expect(server.row().version).toBe(3)
+  })
+})
+
+describe('watchControl', () => {
+  const roomFor = (
+    server: ReturnType<typeof withVersionedServer>,
+    devices: string[]
+  ) =>
+    (async ({ input }: any) => ({
+      owner: server.row()?.device_id ?? '',
+      version: server.row()?.version ?? 0,
+      now: Date.now(),
+      devices: Object.fromEntries(
+        [input.device, ...devices].map((id) => [
+          id,
+          { name: id, expires: Date.now() + 15000 }
+        ])
+      ),
+      command: null
+    })) as any
+
+  it('does not stop what is playing here because an idle device owns the snapshot', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-29T12:00:00Z') })
+    const t = setup({ playback: playingState([1, 2], 0) })
+    const server = withVersionedServer(
+      t,
+      remoteFrom(pausedState([10, 20], 0), 5, 5)
+    )
+    t.backend.playbackControl.mockImplementation(
+      roomFor(server, ['other-device'])
+    )
+    markLocalPlay()
+    vi.advanceTimersByTime(TAKEOVER_GRACE_MS + 1000)
+    const task = t.start(watchControl)
+    await vi.advanceTimersByTimeAsync(10_000)
+    task.cancel()
+
+    expect(t.dispatched.map((a) => a.type)).not.toContain(
+      playbackActions.pause.type
+    )
+    expect(t.getPlayback().queue.map((q) => q.trackId)).toEqual([1, 2])
+    expect(server.row().device_id).not.toBe('other-device')
+  })
+
+  it('catches up with its own snapshot so other devices can still control it', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-29T12:00:00Z') })
+    const t = setup({ playback: playingState([1, 2], 0) })
+    const server = withVersionedServer(t)
+    await t.run(publishPlaybackState)
+    server.write({ ...server.row(), version: 2 })
+    t.backend.playbackControl.mockImplementation(roomFor(server, []))
+    const task = t.start(watchControl)
+    await vi.advanceTimersByTimeAsync(100)
+    task.cancel()
+
+    await t.run(publishPlaybackState)
+    expect(
+      t.backend.putPlaybackState.mock.calls.map(([arg]) => arg.expectedVersion)
+    ).toEqual([0, 2])
+  })
+})
+
+describe('watchControl when nothing is playing', () => {
+  const idleRoom = (wakes: boolean) =>
+    (async ({ input }: any) => ({
+      owner: 'other-device',
+      version: 5,
+      now: Date.now(),
+      devices: {
+        [input.device]: { name: 'here', expires: Date.now() + 15000 }
+      },
+      command: null,
+      wakes
+    })) as any
+  const waiting = async (wakes: boolean) => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-29T12:00:00Z') })
+    const remote = remoteFrom(pausedState([10], 0), 5, 5)
+    const t = setup({ remote })
+    t.backend.playbackControl.mockImplementation(idleRoom(wakes))
+    const listener = t.start(watchRemotePlaybackState)
+    const control = t.start(watchControl)
+    await vi.advanceTimersByTimeAsync(100)
+    t.backend.playbackControl.mockClear()
+    return {
+      ...t,
+      remote,
+      polls: () => t.backend.playbackControl.mock.calls.length,
+      stop: () => {
+        listener.cancel()
+        control.cancel()
+      }
+    }
+  }
+
+  it('asks twice a minute when the server can wake it', async () => {
+    const t = await waiting(true)
+    await vi.advanceTimersByTimeAsync(2 * IDLE_POLL_MS)
+    t.stop()
+    expect(t.polls()).toBe(2)
+  })
+
+  it('keeps asking often when the server cannot wake it', async () => {
+    const t = await waiting(false)
+    await vi.advanceTimersByTimeAsync(2 * IDLE_POLL_MS)
+    t.stop()
+    expect(t.polls()).toBe(9)
+  })
+
+  it('asks at once when the server wakes it', async () => {
+    const t = await waiting(true)
+    t.push(t.remote)
+    await vi.advanceTimersByTimeAsync(100)
+    t.stop()
+    expect(t.polls()).toBe(1)
+  })
+})
+
+describe('device identity', () => {
+  const load = async () => {
+    vi.resetModules()
+    return await import('./syncSagas')
+  }
+  const idFrom = async (sync: Awaited<ReturnType<typeof load>>) => {
+    const t = setup({ playback: playingState([1], 0) })
+    await t.run(sync.publishPlaybackState)
+    return t.backend.putPlaybackState.mock.calls[0][0].deviceId as string
+  }
+
+  it('survives a page reload but is not shared with a second tab', async () => {
+    const beforeReload = await idFrom(await load())
+    window.dispatchEvent(new Event('pagehide'))
+    expect(await idFrom(await load())).toBe(beforeReload)
+    expect(await idFrom(await load())).not.toBe(beforeReload)
+  })
+
+  it('cues its own queue after the app is relaunched, ready to play here', async () => {
+    const sync = await load()
+    const remote = {
+      ...remoteFrom(playingState([10, 20], 1), 64, 5, new Date().toISOString()),
+      device_id: 'this-phone'
+    }
+    const t = setup({
+      remote,
+      isNativeMobile: true,
+      storage: { playbackDeviceId: 'this-phone' }
+    })
+    await t.run(sync.syncPlaybackStateFromServer)
+    expect(t.getPlayback().queue.map((q) => q.trackId)).toEqual([10, 20])
+    expect(t.getPlayback().resume).toMatchObject({
+      device: 'this-phone',
+      seconds: 64,
+      playingOn: null
+    })
   })
 })
 

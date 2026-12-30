@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { usePlaybackDevices } from '@audius/common/hooks'
 import { playbackActions, playbackSelectors } from '@audius/common/store'
 import { MIN_BUFFERING_DELAY_MS } from '@audius/common/utils'
 import { useDispatch, useSelector } from 'react-redux'
@@ -49,7 +50,9 @@ const useAnimatedIcons = makeAnimations(({ palette, type }) => {
 type PlayButtonProps = Omit<AnimatedButtonProps, 'iconJSON' | 'iconIndex'>
 
 export const PlayButton = ({ isActive, ...props }: PlayButtonProps) => {
-  const isPlaying = useSelector(getPlaying)
+  const localPlaying = useSelector(getPlaying)
+  const devices = usePlaybackDevices()
+  const isPlaying = localPlaying || devices?.remotePlaying
   const [showBufferingState, setShowBufferingState] = useState(false)
 
   const isBuffering = useSelector(getBuffering)

@@ -45,6 +45,8 @@ const overflowRowConfig = ({
     isDestructive: true
   },
   [OverflowAction.PUBLISH_PLAYLIST]: { text: 'Make Public' },
+  [OverflowAction.VIEW_FAVORITES]: { text: 'View Favorites' },
+  [OverflowAction.VIEW_REPOSTS]: { text: 'View Reposts' },
   [OverflowAction.VIEW_TRACK_PAGE]: { text: 'View Track Page' },
   [OverflowAction.VIEW_ARTIST_PAGE]: { text: 'View Profile' },
   [OverflowAction.VIEW_PLAYLIST_PAGE]: { text: 'View Playlist Page' },

@@ -5,6 +5,7 @@ import {
   useUser,
   type TimestampedComment
 } from '@audius/common/api'
+import { useResumePosition } from '@audius/common/hooks'
 import type { ID } from '@audius/common/models'
 import { playbackActions, playbackSelectors } from '@audius/common/store'
 import {
@@ -249,7 +250,12 @@ export const WaveformScrubber = (props: WaveformScrubberProps) => {
   const unplayedColor = type === 'day' ? color.neutral.n150 : color.neutral.n300
   const [width, setWidth] = useState(0)
   const [dragFraction, setDragFraction] = useState<number | null>(null)
-  const position = usePlaybackSeconds(isOpen && isPlaying, mediaKey)
+  const remote = useResumePosition()
+  const local = usePlaybackSeconds(
+    isOpen && isPlaying && remote === null,
+    mediaKey
+  )
+  const position = remote ?? local
   const progressX = useSharedValue(0)
 
   const { data: realPeaks, isFetched: isPeaksSettled } = useTrackWaveformPeaks(

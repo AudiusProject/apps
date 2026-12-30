@@ -20,6 +20,7 @@ import { usePrevious } from 'react-use'
 import IconRefreshPull from 'app/assets/animations/iconRefreshPull.json'
 import IconRefreshSpin from 'app/assets/animations/iconRefreshSpin.json'
 import * as haptics from 'app/haptics'
+import { useSettleChrome } from 'app/screens/app-screen/GlassChromeContext'
 import { makeAnimations, makeStyles } from 'app/styles'
 import { colorize } from 'app/utils/colorizeLottie'
 
@@ -126,15 +127,17 @@ export const useOverflowHandlers = ({
     [setIsMomentumScroll]
   )
 
+  const settleChrome = useSettleChrome()
   const onScrollEndDrag = useCallback(
     (e) => {
       currentYOffset.current = e.nativeEvent.contentOffset.y
       setIsMomentumScroll(true)
+      if (!e.nativeEvent.velocity?.y) settleChrome(e)
       if (isRefreshing && currentYOffset.current <= 0) {
         scrollTo(-50)
       }
     },
-    [setIsMomentumScroll, scrollTo, isRefreshing]
+    [setIsMomentumScroll, scrollTo, isRefreshing, settleChrome]
   )
 
   return {
@@ -144,7 +147,8 @@ export const useOverflowHandlers = ({
     scrollAnim,
     handleScroll,
     onScrollBeginDrag,
-    onScrollEndDrag
+    onScrollEndDrag,
+    settleChrome
   }
 }
 

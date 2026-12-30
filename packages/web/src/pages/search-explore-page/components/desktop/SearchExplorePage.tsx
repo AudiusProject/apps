@@ -26,6 +26,7 @@ import { useSearchParams } from 'react-router'
 import { useDebounce, useEffectOnce, usePrevious } from 'react-use'
 
 import { MIN_DESKTOP_CONTENT_WIDTH_PX } from 'common/utils/layout'
+import { Stations } from 'components/Stations'
 import { Header } from 'components/header/desktop/Header'
 import Page from 'components/page/Page'
 import { Tab, TabList } from 'components/tabs'
@@ -233,6 +234,11 @@ const SearchExplorePage = ({
       key: 'quickSearch',
       shouldRender: isTracksTab,
       element: <QuickSearchGrid />
+    },
+    {
+      key: 'recentStations',
+      shouldRender: showTrackContent,
+      element: <Stations />
     },
     {
       key: 'recentlyPlayed',

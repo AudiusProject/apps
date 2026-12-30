@@ -19,6 +19,7 @@ export const SNAPSHOT_QUEUE_BEHIND = 50
 export const SNAPSHOT_QUEUE_AHEAD = 200
 
 export type PlaybackSnapshotTrack = {
+  station?: unknown
   track_id: string
   source: string
   collection_id?: string
@@ -27,6 +28,7 @@ export type PlaybackSnapshotTrack = {
 }
 
 export type PlaybackSnapshot = {
+  speed?: number
   v: number
   queue: PlaybackSnapshotTrack[]
   index: number
@@ -49,9 +51,14 @@ export type RemotePlaybackState = {
   updated_at: string
 }
 
+export class PlaybackConflictError extends Error {
+  name = 'PlaybackConflictError'
+}
+
 const toSnapshotTrack = (track: PlaybackTrack): PlaybackSnapshotTrack => ({
   track_id: Id.parse(track.trackId),
   source: track.source,
+  ...(track.station != null ? { station: track.station } : {}),
   ...(track.collectionId
     ? { collection_id: Id.parse(track.collectionId) }
     : {}),
@@ -74,13 +81,16 @@ const isPermutation = (
 
 export const toPlaybackSnapshot = (
   state: PlaybackState,
-  positionSeconds: number
+  positionSeconds: number,
+  fullQueue = false
 ): PlaybackSnapshot | null => {
   const { queue, index } = state
   if (index < 0 || index >= queue.length) return null
 
-  const start = Math.max(0, index - SNAPSHOT_QUEUE_BEHIND)
-  const end = Math.min(queue.length, index + 1 + SNAPSHOT_QUEUE_AHEAD)
+  const start = fullQueue ? 0 : Math.max(0, index - SNAPSHOT_QUEUE_BEHIND)
+  const end = fullQueue
+    ? queue.length
+    : Math.min(queue.length, index + 1 + SNAPSHOT_QUEUE_AHEAD)
   const isWholeQueue = start === 0 && end === queue.length
 
   let entries: PlaybackSnapshotTrack[]
@@ -121,6 +131,7 @@ const fromSnapshotTrack = (raw: unknown): PlaybackTrack | null => {
   return {
     trackId: trackId.data,
     source: typeof entry.source === 'string' ? entry.source : '',
+    ...(entry.station != null ? { station: entry.station } : {}),
     ...(collectionId.success ? { collectionId: collectionId.data } : {}),
     ...(Object.values(FeedTab).includes(entry.feed_type as FeedTab)
       ? { feedType: entry.feed_type as FeedTab }
@@ -214,7 +225,7 @@ export const getResumeSeconds = (resume: PlaybackResume, now: number) => {
     Math.max(0, now - resume.asOf),
     REMOTE_PLAYING_STALE_MS
   )
-  return resume.seconds + elapsedMs / 1000
+  return resume.seconds + (elapsedMs / 1000) * (resume.rate ?? 1)
 }
 
 export type PlaybackDeviceInfo = {

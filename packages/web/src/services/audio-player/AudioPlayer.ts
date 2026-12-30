@@ -248,6 +248,17 @@ export class AudioPlayer {
     this._fadeOut()
   }
 
+  canReceiveTransfer = () => document.visibilityState === 'visible'
+  transferPlaying = async () =>
+    !this.audio.paused &&
+    this.audio.readyState >= 3 &&
+    (!this.audioCtx || this.audioCtx.state === 'running')
+
+  pauseForTransfer = async () => {
+    this.audio.removeEventListener('fade-out', this._pauseInternal)
+    this._pauseInternal()
+  }
+
   _pauseInternal = () => {
     if (this.audioCtx && IS_CHROME_LIKE) {
       this.source!.disconnect()

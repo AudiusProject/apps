@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { useCurrentTrack } from '@audius/common/hooks'
+import { useResumePosition, useCurrentTrack } from '@audius/common/hooks'
 import { playbackSelectors, playbackRateValueMap } from '@audius/common/store'
 import { Genre } from '@audius/common/utils'
 import { useAppState } from '@react-native-community/hooks'
@@ -103,7 +103,9 @@ export const Slider = memo(function Slider(props: SliderProps) {
   })
   const styles = useStyles()
   const { primaryLight2, primaryDark2 } = useThemeColors()
-  const seek = useSelector(getSeek)
+  const localSeek = useSelector(getSeek)
+  const remote = useResumePosition()
+  const seek = remote === null ? localSeek : Math.min(duration, remote)
   const seekCounter = useSelector(getSeekCounter)
 
   const translationAnim = useRef(new Animated.Value(0)).current
