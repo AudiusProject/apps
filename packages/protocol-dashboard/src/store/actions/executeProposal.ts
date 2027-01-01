@@ -19,14 +19,16 @@ function executeAudiusProposal(
     setStatus(Status.Loading)
     try {
       await aud.Governance.evaluateProposalOutcome({ proposalId })
-
-      await dispatch(fetchProposal(proposalId))
-
-      setStatus(Status.Success)
     } catch (err) {
       setStatus(Status.Failure)
       setError(err.message)
+      return
     }
+
+    setStatus(Status.Success)
+    dispatch(fetchProposal(proposalId)).catch((error) =>
+      console.error('Unable to refresh the executed proposal', error)
+    )
   }
 }
 

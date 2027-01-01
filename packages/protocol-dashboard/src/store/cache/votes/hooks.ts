@@ -7,7 +7,7 @@ import { ThunkAction, ThunkDispatch } from 'redux-thunk'
 
 import Audius from 'services/Audius'
 import { AppState } from 'store/types'
-import { Vote, VoteEvent } from 'types'
+import { Vote } from 'types'
 
 import { useDispatchBasedOnBlockNumber } from '../protocol/hooks'
 
@@ -33,25 +33,23 @@ export const getUserVote = (
 
 export function fetchVotes(
   proposalId: number
-): ThunkAction<void, AppState, Audius, Action<string>> {
+): ThunkAction<Promise<void>, AppState, Audius, Action<string>> {
   return async (dispatch, getState, aud) => {
-    const originalVotes = (
-      await aud.Governance.getVotesForProposal(proposalId)
-    ).filter(Boolean) as VoteEvent[]
-    const voteUpdates = (
-      await aud.Governance.getVoteUpdatesForProposal(proposalId)
-    ).filter(Boolean) as VoteEvent[]
-
-    const updatedVoteMap: { [key: string]: VoteEvent } = {}
-    for (const vote of voteUpdates) {
-      updatedVoteMap[vote.voter] = vote
-    }
-
-    const votes = originalVotes.map((vote) =>
-      vote.voter in updatedVoteMap ? updatedVoteMap[vote.voter] : vote
+    const proposal =
+      getState().cache.proposals.allProposals[proposalId] ??
+      (await aud.Governance.getProposalById(proposalId))
+    const { votes, updates } = await aud.Governance.getVotesForProposal(
+      proposalId,
+      proposal.submissionBlockNumber
     )
 
-    dispatch(setVotes({ proposalId, votes }))
+    const updatedVotes = new Map(updates.map((vote) => [vote.voter, vote]))
+    dispatch(
+      setVotes({
+        proposalId,
+        votes: votes.map((vote) => updatedVotes.get(vote.voter) ?? vote)
+      })
+    )
   }
 }
 

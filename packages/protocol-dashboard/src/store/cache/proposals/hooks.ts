@@ -54,7 +54,7 @@ filteredProposals.add(130)
 filteredProposals.add(131)
 
 export function fetchActiveProposals(): ThunkAction<
-  void,
+  Promise<void>,
   AppState,
   Audius,
   Action<string>
@@ -65,10 +65,15 @@ export function fetchActiveProposals(): ThunkAction<
     const proposals = (
       await Promise.all(
         proposalIds.map(async (id) => {
-          const proposal = await aud.Governance.getProposalById(id)
-          const quorum = await aud.Governance.getProposalQuorum(id)
+          const [proposal, quorum] = await Promise.all([
+            aud.Governance.getProposalById(id),
+            aud.Governance.getProposalQuorum(id)
+          ])
           const { name, description } =
-            await aud.Governance.getProposalSubmissionById(id)
+            await aud.Governance.getProposalSubmissionById(
+              id,
+              proposal.submissionBlockNumber
+            )
           proposal.name = name
           proposal.description = description
           proposal.quorum = quorum
@@ -139,10 +144,7 @@ export function fetchAllProposals(): ThunkAction<
             proposal.quorum = quorum
             if (proposal.outcome !== Outcome.InProgress) {
               proposal.evaluatedBlock =
-                await aud.Governance.getProposalEvaluationBlock(
-                  proposalId,
-                  proposal.submissionBlockNumber
-                )
+                await aud.Governance.getProposalEvaluationBlock(proposalId)
             }
             return proposal
           })
@@ -185,10 +187,7 @@ export function fetchRecentProposals(): ThunkAction<
         proposal.quorum = quorum
         if (proposal.outcome !== Outcome.InProgress) {
           const evaluationBlockNumber =
-            await aud.Governance.getProposalEvaluationBlock(
-              proposalId,
-              proposal.submissionBlockNumber
-            )
+            await aud.Governance.getProposalEvaluationBlock(proposalId)
           proposal.evaluatedBlock = evaluationBlockNumber
         }
         return proposal
@@ -209,21 +208,23 @@ export function fetchRecentProposals(): ThunkAction<
 
 export function fetchProposal(
   proposalId: number
-): ThunkAction<void, AppState, Audius, Action<string>> {
+): ThunkAction<Promise<void>, AppState, Audius, Action<string>> {
   return async (dispatch, getState, aud) => {
-    const proposal = await aud.Governance.getProposalById(proposalId)
-    const quorum = await aud.Governance.getProposalQuorum(proposalId)
+    const [proposal, quorum] = await Promise.all([
+      aud.Governance.getProposalById(proposalId),
+      aud.Governance.getProposalQuorum(proposalId)
+    ])
     const { name, description } =
-      await aud.Governance.getProposalSubmissionById(proposalId)
+      await aud.Governance.getProposalSubmissionById(
+        proposalId,
+        proposal.submissionBlockNumber
+      )
     proposal.name = name
     proposal.description = description
     proposal.quorum = quorum
     if (proposal.outcome !== Outcome.InProgress) {
       const evaluationBlockNumber =
-        await aud.Governance.getProposalEvaluationBlock(
-          proposalId,
-          proposal.submissionBlockNumber
-        )
+        await aud.Governance.getProposalEvaluationBlock(proposalId)
       proposal.evaluatedBlock = evaluationBlockNumber
     }
 
