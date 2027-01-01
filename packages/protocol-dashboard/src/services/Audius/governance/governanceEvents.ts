@@ -72,7 +72,6 @@ export function createGovernanceEvents(
         const toBlock = await getBlockNumber()
         if (throughBlock === toBlock) return logs
 
-        // Re-read the tip to account for recently replaced blocks.
         const fromBlock =
           throughBlock === undefined
             ? startBlock

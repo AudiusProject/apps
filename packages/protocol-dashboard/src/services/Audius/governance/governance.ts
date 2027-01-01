@@ -283,7 +283,6 @@ export default class Governance {
     const address: string = await client.getAddress()
     if (this.eventSource?.address === address) return this.eventSource
 
-    // Wallet RPCs can cap log ranges. Use the dashboard RPC for event reads.
     const web3 = this.eventSource?.web3 ?? new window.Web3(ETH_PROVIDER_URL)
     const contract = new web3.eth.Contract(client.contractABI, address)
     const events = createGovernanceEvents(
