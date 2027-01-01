@@ -15,9 +15,11 @@ import {
   Permission,
   ProposalEvent
 } from 'types'
+import { ETH_PROVIDER_URL } from 'utils/eth'
 
 import { AudiusClient } from '../AudiusClient'
 
+import { createGovernanceEvents, GovernanceLog } from './governanceEvents'
 import { RawProposal, RawVoteEvent } from './types'
 
 const QUERY_PROPOSAL_START_BLOCK = parseInt(
@@ -26,6 +28,11 @@ const QUERY_PROPOSAL_START_BLOCK = parseInt(
 
 export default class Governance {
   public aud: AudiusClient
+  private eventSource?: {
+    address: string
+    events: ReturnType<typeof createGovernanceEvents>
+    web3: InstanceType<Window['Web3']>
+  }
 
   constructor(aud: AudiusClient) {
     this.aud = aud
@@ -40,15 +47,18 @@ export default class Governance {
 
   async getProposalSubmissionById(
     proposalId: ProposalId,
-    queryStartBlock = QUERY_PROPOSAL_START_BLOCK
+    submissionBlock: number
   ) {
-    await this.aud.hasPermissions()
-    const proposal: ProposalEvent =
-      await this.getContract().getProposalSubmission(
-        proposalId,
-        queryStartBlock
-      )
-    return proposal
+    const { events } = await this.getEventSource()
+    const [log] = await events.read('ProposalSubmitted', {
+      fromBlock: submissionBlock,
+      toBlock: submissionBlock,
+      filter: { _proposalId: proposalId }
+    })
+    if (!log) {
+      throw new Error(`Missing submission event for proposal ${proposalId}`)
+    }
+    return this.getContract().formatProposalEvent(log) as ProposalEvent
   }
 
   async getProposalTargetContractHash(proposalId: ProposalId) {
@@ -58,20 +68,12 @@ export default class Governance {
     return contractHash
   }
 
-  async getProposalEvaluationBlock(
-    proposalId: ProposalId,
-    queryStartBlock = QUERY_PROPOSAL_START_BLOCK
-  ) {
-    await this.aud.hasPermissions()
-    const evaluation = await this.getContract().getProposalEvaluation(
-      proposalId,
-      queryStartBlock
+  async getProposalEvaluationBlock(proposalId: ProposalId) {
+    const { events, web3 } = await this.getEventSource()
+    const evaluation = (await events.evaluations()).find(
+      (log) => Number(log.returnValues._proposalId) === proposalId
     )
-    const web3 = this.aud.libs.ethWeb3Manager.web3
-    const blockNumber = evaluation[0]?.blockNumber
-    if (!blockNumber) return null
-    const currentBlock = await web3.eth.getBlock(blockNumber)
-    return currentBlock
+    return evaluation ? web3.eth.getBlock(evaluation.blockNumber) : null
   }
 
   async getVotingQuorumPercent() {
@@ -116,41 +118,34 @@ export default class Governance {
     return this.getVoteByProposalAndVoter(proposalId, ownerWallet)
   }
 
-  async getVotesForProposal(
-    proposalId: ProposalId,
-    queryStartBlock: number = QUERY_PROPOSAL_START_BLOCK
-  ) {
-    await this.aud.hasPermissions()
-    const votes: RawVoteEvent[] = await this.getContract().getVotes({
-      proposalId,
-      queryStartBlock
-    })
-    return votes.map(formatVoteEvent).filter(Boolean) as VoteEvent[]
-  }
-
-  async getVoteUpdatesForProposal(
-    proposalId: ProposalId,
-    queryStartBlock: number = QUERY_PROPOSAL_START_BLOCK
-  ) {
-    await this.aud.hasPermissions()
-    const votes: RawVoteEvent[] = await this.getContract().getVoteUpdates({
-      proposalId,
-      queryStartBlock
-    })
-    return votes.map(formatVoteEvent).filter(Boolean) as VoteEvent[]
+  async getVotesForProposal(proposalId: ProposalId, submissionBlock: number) {
+    const { events, web3 } = await this.getEventSource()
+    const toBlock: number = await web3.eth.getBlockNumber()
+    const options = {
+      fromBlock: submissionBlock,
+      toBlock,
+      filter: { _proposalId: proposalId }
+    }
+    const [votes, updates] = await Promise.all([
+      events.read('ProposalVoteSubmitted', options),
+      events.read('ProposalVoteUpdated', options)
+    ])
+    return {
+      votes: this.formatVoteLogs(votes),
+      updates: this.formatVoteLogs(updates)
+    }
   }
 
   async getVotesByAddress(
     addresses: Address[],
     queryStartBlock: number = QUERY_PROPOSAL_START_BLOCK
   ) {
-    await this.aud.hasPermissions()
-    const votes: RawVoteEvent[] =
-      await this.getContract().getVoteSubmissionsByAddress({
-        addresses,
-        queryStartBlock
-      })
-    return votes.map(formatVoteEvent).filter(Boolean) as VoteEvent[]
+    const { events } = await this.getEventSource()
+    const logs = await events.read('ProposalVoteSubmitted', {
+      fromBlock: queryStartBlock,
+      filter: { _voter: addresses }
+    })
+    return this.formatVoteLogs(logs)
   }
 
   async getVoteEventsByAddress(
@@ -168,13 +163,12 @@ export default class Governance {
     addresses: Address[],
     queryStartBlock: number = QUERY_PROPOSAL_START_BLOCK
   ) {
-    await this.aud.hasPermissions()
-    const votes: RawVoteEvent[] =
-      await this.getContract().getVoteUpdatesByAddress({
-        addresses,
-        queryStartBlock
-      })
-    return votes.map(formatVoteEvent).filter(Boolean) as VoteEvent[]
+    const { events } = await this.getEventSource()
+    const logs = await events.read('ProposalVoteUpdated', {
+      fromBlock: queryStartBlock,
+      filter: { _voter: addresses }
+    })
+    return this.formatVoteLogs(logs)
   }
 
   async getVoteUpdateEventsByAddress(
@@ -188,10 +182,11 @@ export default class Governance {
     }))
   }
 
-  async getProposals(queryStartBlock: number = QUERY_PROPOSAL_START_BLOCK) {
-    await this.aud.hasPermissions()
-    const proposals = await this.getContract().getProposals(queryStartBlock)
-    return proposals
+  async getProposals(): Promise<ProposalEvent[]> {
+    const { events } = await this.getEventSource()
+    return (await events.submissions()).map(
+      this.getContract().formatProposalEvent
+    )
   }
 
   async getInProgressProposalIds(
@@ -208,14 +203,13 @@ export default class Governance {
     addresses: Address[],
     queryStartBlock: number = QUERY_PROPOSAL_START_BLOCK
   ): Promise<GovernanceProposalEvent[]> {
-    await this.aud.hasPermissions()
-    const proposals: ProposalEvent[] =
-      await this.getContract().getProposalsForAddresses(
-        addresses,
-        queryStartBlock
-      )
-    return proposals.map((p) => ({
-      ...p,
+    const { events } = await this.getEventSource()
+    const logs = await events.read('ProposalSubmitted', {
+      fromBlock: queryStartBlock,
+      filter: { _proposer: addresses }
+    })
+    return logs.map((log) => ({
+      ...this.getContract().formatProposalEvent(log),
       _type: 'GovernanceProposal'
     }))
   }
@@ -281,6 +275,28 @@ export default class Governance {
   async evaluateProposalOutcome({ proposalId }: { proposalId: ProposalId }) {
     await this.aud.hasPermissions(Permission.WRITE)
     await this.getContract().evaluateProposalOutcome(proposalId)
+  }
+
+  private async getEventSource() {
+    await this.aud.hasPermissions()
+    const client = this.getContract()
+    const address: string = await client.getAddress()
+    if (this.eventSource?.address === address) return this.eventSource
+
+    const web3 = this.eventSource?.web3 ?? new window.Web3(ETH_PROVIDER_URL)
+    const contract = new web3.eth.Contract(client.contractABI, address)
+    const events = createGovernanceEvents(
+      QUERY_PROPOSAL_START_BLOCK,
+      () => web3.eth.getBlockNumber(),
+      (event, options) => contract.getPastEvents(event, options)
+    )
+    this.eventSource = { address, events, web3 }
+    return this.eventSource
+  }
+
+  private formatVoteLogs(logs: GovernanceLog[]) {
+    const votes: RawVoteEvent[] = logs.map(this.getContract().formatVote)
+    return votes.map(formatVoteEvent).filter(Boolean) as VoteEvent[]
   }
 
   getContract() {

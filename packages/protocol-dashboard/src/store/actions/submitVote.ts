@@ -8,6 +8,7 @@ import { ThunkAction, ThunkDispatch } from 'redux-thunk'
 import Audius from 'services/Audius'
 import { fetchProposal } from 'store/cache/proposals/hooks'
 import { fetchVotes } from 'store/cache/votes/hooks'
+import { setUserVote } from 'store/cache/votes/slice'
 import { AppState } from 'store/types'
 import { Status, Vote } from 'types'
 
@@ -26,15 +27,20 @@ function submitAudiusVote(
       } else {
         await aud.Governance.submitVote({ proposalId, vote })
       }
-
-      await dispatch(fetchVotes(proposalId))
-      await dispatch(fetchProposal(proposalId))
-
-      setStatus(Status.Success)
     } catch (err) {
       setStatus(Status.Failure)
       setError(err.message)
+      return
     }
+
+    setStatus(Status.Success)
+    dispatch(setUserVote({ proposalId, vote }))
+    Promise.all([
+      dispatch(fetchProposal(proposalId)),
+      dispatch(fetchVotes(proposalId))
+    ]).catch((error) =>
+      console.error('Unable to refresh the proposal vote', error)
+    )
   }
 }
 
