@@ -1,8 +1,9 @@
 import { LocalStorage } from '@audius/common/services'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+
+import { entropySyncedStorage } from './entropy-storage'
 
 export const localStorage = new LocalStorage({
-  localStorage: AsyncStorage
+  localStorage: entropySyncedStorage
 })
 
 export const localStoragePreloadPromise = localStorage.preloadAccountSyncCache()
